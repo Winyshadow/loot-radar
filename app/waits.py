@@ -14,6 +14,7 @@ reasons() returns {game name: {"code": ..., ...}} for running games that aren't 
   paused      the miner is paused
 The dashboard turns these into sentences.
 """
+import re
 import time
 
 import requests
@@ -86,30 +87,53 @@ def reasons(status: dict, channels: list[dict], campaigns: list[dict], muted: di
     busy = current or muted_game or ""
     skip = {norm(x) for x in (current, muted_game) if x}
 
-    # Channel-restricted campaigns: the miner lists their channels (marked acl_based), but an offline
-    # channel has no game, so ask Twitch which game each one streams.
+    # Channel-restricted campaigns: the miner lists their channels (marked acl_based) but not which
+    # campaign each belongs to. Work it out per channel, most reliable first:
+    #   1. its name is in the campaign's name ("S5 with Datto and Leopard")
+    #   2. it's live with the game, else 3. the game it last streamed (asked from Twitch)
     acl = [c for c in channels or [] if c.get("acl_based") and c.get("id") is not None]
     meta = info([str(c["id"]) for c in acl]) if acl else {}
+    named = {g: " ".join((c.get("name") or "").lower() for c in cs) for g, cs in games.items()}
+    owner: dict[str, set] = {}  # channel id -> the waiting games it counts for
+    for c in acl:
+        cid, m = str(c["id"]), meta.get(str(c["id"])) or {}
+        names = {x.lower() for x in (c.get("name"), m.get("name"), m.get("login")) if x and len(x) >= 3}
+        hit = {g for g, text in named.items()
+               if any(re.search(rf"(?<![a-z0-9]){re.escape(n)}(?![a-z0-9])", text) for n in names)}
+        if not hit:
+            played = norm((_game_of(c) if c.get("online") else "") or m.get("game", ""))
+            hit = {g for g in games if norm(g) == played}
+        owner[cid] = hit
+    orphans = [c for c in acl if not owner[str(c["id"])]]
+
+    def live_here(game):
+        return [c for c in channels or [] if c.get("online") and c.get("drops_enabled") and norm(_game_of(c)) == norm(game)]
+
+    # Channels that fit no game: if exactly one waiting game has neither live channels nor channels
+    # of its own, they're almost certainly its campaign's (the miner only lists channels it wants).
+    unexplained = [g for g in games if not live_here(g) and not any(g in o for o in owner.values())]
+    if orphans and len(unexplained) == 1:
+        for c in orphans:
+            owner[str(c["id"])] = {unexplained[0]}
 
     out = {}
     for game in games:
         g = norm(game)
         if g in skip:
             continue
-        mine = []
-        for c in acl:
-            m = meta.get(str(c["id"])) or {}
-            if norm((_game_of(c) if c.get("online") else "") or m.get("game", "")) == g:
-                mine.append((c, m))
-        live_here = [c for c in channels or [] if c.get("online") and c.get("drops_enabled") and norm(_game_of(c)) == g]
+        mine = [(c, meta.get(str(c["id"])) or {}) for c in acl if game in owner[str(c["id"])]]
+        here = live_here(game)
         if status.get("paused"):
             out[game] = {"code": "paused"}
-        elif live_here or (not mine and live(game)):
+        elif here or (not mine and live(game)):
             out[game] = {"code": "queued", "behind": busy} if busy else {"code": "starting"}
         elif mine:
             out[game] = {"code": "offline",
                          "channels": [{"name": m.get("name") or c.get("name") or "",
                                        "login": m.get("login") or (c.get("name") or "").lower()} for c, m in mine],
+                         # live, but with another game (doesn't count for this campaign)
+                         "elsewhere": [m.get("name") or c.get("name") or "" for c, m in mine
+                                       if c.get("online") and norm(_game_of(c)) != g],
                          "last_live": max((m.get("last_live") or "" for _, m in mine), default="") or None}
         else:
             out[game] = {"code": "no_streams"}

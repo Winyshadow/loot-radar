@@ -1461,6 +1461,8 @@ function waitText(w) {
   if (!w) return "";
   if (w.code === "offline") {
     const n = (w.channels || []).map(c => c.name), last = w.last_live ? ` (last live ${ago(Date.parse(w.last_live) / 1000)})` : "";
+    const away = w.elsewhere || [];
+    if (away.length) return `Only counts on ${orList(n)} while streaming this game; ${orList(away)} ${away.length === 1 ? "is" : "are"} live with another game right now.`;
     return `Only counts on ${orList(n)}, ${n.length === 1 ? "which is" : n.length === 2 ? "both" : "all"} offline${last}.`;
   }
   return { no_streams: "Nobody is streaming it with drops on right now.",
