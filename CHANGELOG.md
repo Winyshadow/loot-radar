@@ -6,6 +6,10 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.1.5 (2026-12-05)
+
+- **Long streamer lists fold away.** When a campaign only counts on more than 3 streamers, the line under the game now says "Only counts on 112 specific streamers…" instead of naming them all, so the row stays its normal size. Open the game and click **Streamers it counts on (112) ▾** to see the full list (and click again to hide it); streamers who are live with another game are listed first and marked. With 3 or fewer streamers, their names show as before.
+
 ## 2.1.4 (2026-12-01)
 
 - **Channel-only drops say so correctly.** Some campaigns only count on a few streamers (like Once Human's "S5 with Datto and Leopard"). Loot Radar matched those streamers to a game by what they last played, so when they'd last played something else, it counted other people's streams of the game and said "Live streams found; the miner should start on it within a few minutes", which never happened. Now it also recognises the streamers named in the campaign's name, and says **Channels offline: Only counts on Datto or Leopard, both offline (last live …)**. If one of them is live with another game, it says that too.
