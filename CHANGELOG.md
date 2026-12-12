@@ -6,6 +6,10 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.1.7 (2026-12-12)
+
+- **Quiet restart, properly.** After `state.json` had to start over (2.1.6), the first check could run while the drop miner was still loading its campaigns. Loot Radar saw an empty list, thought it was done, and then pinged Discord about campaigns that were already running. It now stays quiet until the miner has actually listed its campaigns.
+
 ## 2.1.6 (2026-12-12)
 
 - **Loot Radar starts again after a power cut.** A power cut while Loot Radar was saving could leave `state.json` and its backup full of zeros or junk, and Loot Radar then crashed at start ("'utf-8' codec can't decode byte…"). Now it sets the damaged file aside (`state.damaged-….json`) and starts that file over. Your settings, games and mining order live in `config.json` and aren't affected. The activity log and Completed drops start over, and a note in the activity log says so.

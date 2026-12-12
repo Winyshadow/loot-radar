@@ -597,7 +597,8 @@ def _run_cycle(watcher, force_news: bool) -> None:
             fresh["completed_drops"] = [e for e in completed if e.get("id") not in cleared_now][-300:]
             if newly or wrong:
                 fresh["claimed_total"] = max(0, int(fresh.get("claimed_total") or 0) + newly - len(wrong))
-            fresh["quiet_campaigns"] = False  # the miner answered: everything running is noted now
+            if campaigns:  # a just-started miner answers with no campaigns until it has loaded them
+                fresh["quiet_campaigns"] = False  # everything running is noted now
     else:
         relevant = state.get("campaigns") or []  # miner offline: keep showing the last known list
 
