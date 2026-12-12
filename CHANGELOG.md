@@ -6,6 +6,12 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.1.6 (2026-12-12)
+
+- **Loot Radar starts again after a power cut.** A power cut while Loot Radar was saving could leave `state.json` and its backup full of zeros or junk, and Loot Radar then crashed at start ("'utf-8' codec can't decode byte…"). Now it sets the damaged file aside (`state.damaged-….json`) and starts that file over. Your settings, games and mining order live in `config.json` and aren't affected. The activity log and Completed drops start over, and a note in the activity log says so.
+- **No repeat pings after starting over.** The first check after that notes the drop campaigns and deals that are already running without pinging Discord about them again. New ones after that ping as usual.
+- **Saves survive power cuts.** Each save is now written all the way to the disk before it replaces the old copy, so a power cut leaves either the old or the new file, never junk.
+
 ## 2.1.5 (2026-12-05)
 
 - **Long streamer lists fold away.** When a campaign only counts on more than 3 streamers, the line under the game now says "Only counts on 112 specific streamers…" instead of naming them all, so the row stays its normal size. Open the game and click **Streamers it counts on (112) ▾** to see the full list (and click again to hide it); streamers who are live with another game are listed first and marked. With 3 or fewer streamers, their names show as before.

@@ -152,7 +152,7 @@ def refresh_library() -> int:
     return len(owned)
 
 
-def _hint_possible_match(games: dict, c: dict, hinted: list, hook: str) -> None:
+def _hint_possible_match(games: dict, c: dict, hinted: list, hook: str, quiet: bool = False) -> None:
     """Once per campaign: 'Twitch has drops for X — is that your game Y?'"""
     cid = c.get("id")
     if not cid or cid in hinted or not (c.get("active") or c.get("upcoming")):
@@ -161,6 +161,8 @@ def _hint_possible_match(games: dict, c: dict, hinted: list, hook: str) -> None:
     if not pm:
         return
     hinted.append(cid)
+    if quiet:  # starting over after state.json was lost: you've seen this one already
+        return
     appid, g = pm
     text = (f"Twitch has drops for **{c.get('game_name')}**, which looks like your game **{g['name']}** "
             f"but isn't spelled the same. If it's the same game, open Loot Radar and type "
@@ -440,6 +442,8 @@ def _run_cycle(watcher, force_news: bool) -> None:
     games = cfg.get("games") or {}
     hook = cfg.get("discord_webhook", "")
     now = int(time.time())
+    # state.json was lost (see store.STATE_LOST): note what's running now without pinging about it
+    quiet = bool(state.get("quiet_campaigns"))
 
     # Daily Steam library refresh (picks up new games and playtime)
     if cfg["steam_api_key"] and cfg["steam_id"] and now - state.get("library_updated", 0) > 86400:
@@ -476,11 +480,13 @@ def _run_cycle(watcher, force_news: bool) -> None:
             cid = c.get("id")
             if lib and cid and cid not in alerted and (c.get("active") or c.get("upcoming")) and not fully_claimed(c):
                 alerted.append(cid)
+                if quiet:
+                    continue
                 if hook:
                     notify.send(hook, [notify.campaign_embed(c, "off")])
                 store.log(f"Drops for {c.get('game_name')}, a game you have (not set up in Loot Radar yet).")
             elif not lib:
-                _hint_possible_match(games, c, hinted, hook)
+                _hint_possible_match(games, c, hinted, hook, quiet)
             continue
         appid, g = m
         progress = [(d.get("current_minutes") or 0, d.get("required_minutes") or 0) for d in c.get("drops") or []]
@@ -505,7 +511,7 @@ def _run_cycle(watcher, force_news: bool) -> None:
         cid = c.get("id")
         if cid and cid not in alerted and (c.get("active") or c.get("upcoming")):
             alerted.append(cid)
-            if fully_claimed(c):
+            if fully_claimed(c) or quiet:
                 continue
             if hook and notify.send(hook, [notify.campaign_embed(c, g["mode"])]):
                 store.log(f"Discord: new drop campaign for {c.get('game_name')} — {c.get('name')}.")
@@ -591,6 +597,7 @@ def _run_cycle(watcher, force_news: bool) -> None:
             fresh["completed_drops"] = [e for e in completed if e.get("id") not in cleared_now][-300:]
             if newly or wrong:
                 fresh["claimed_total"] = max(0, int(fresh.get("claimed_total") or 0) + newly - len(wrong))
+            fresh["quiet_campaigns"] = False  # the miner answered: everything running is noted now
     else:
         relevant = state.get("campaigns") or []  # miner offline: keep showing the last known list
 

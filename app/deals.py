@@ -460,6 +460,9 @@ def _check(force: bool, ping: bool) -> dict:
     keyshops = cfg.get("deals_keyshops", True)
     min_disc = int(cfg.get("deals_min_discount") or 50)
     hook = cfg.get("deals_webhook") or cfg.get("discord_webhook") or ""
+    # state.json was lost (see store.STATE_LOST): note today's deals without pinging them again
+    if state.get("quiet_deals"):
+        ping = False
     fx = fx_for({"rows": [{"steam": steam.get(a) or {}, "gg": gg.get(a) or {}} for a in watch]}, cfg) if gg else None
     rows, embeds = [], []
     ceiling = key_ceiling(next((v.get("currency") for v in gg.values() if v.get("currency")), "")) if gg else None
@@ -501,6 +504,8 @@ def _check(force: bool, ping: bool) -> dict:
     store.patch_state(  # after a problem, prices that couldn't be fetched keep their last known values
         deals=block, deal_names=names, deal_alerts=alerts, last_deals_check=now,
         deal_prices={**prev_prices, **new_prices} if errors else new_prices,
+        # a quiet start ends after a check where everything loaded
+        quiet_deals=bool(state.get("quiet_deals")) and bool(errors),
     )
     if errors:
         store.log("Deals check: " + " ".join(errors), "warn")

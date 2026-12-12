@@ -78,7 +78,7 @@ def _parse(path: Path) -> dict | None:
     Raises StoreError if it's there but Windows won't let us read it (OneDrive, antivirus)."""
     for attempt in range(10):  # a lock by OneDrive or antivirus usually lasts a moment
         try:
-            text = path.read_text(encoding="utf-8")
+            raw = path.read_bytes()
             break
         except FileNotFoundError:
             return None
@@ -88,19 +88,23 @@ def _parse(path: Path) -> dict | None:
                                  "it was left as it is.") from exc
             time.sleep(0.2)
     try:
-        loaded = json.loads(text)
+        # ValueError covers both: not text at all (zeros or junk left by a power cut) and broken JSON
+        loaded = json.loads(raw.decode("utf-8-sig"))
     except ValueError:
         return None
     return loaded if isinstance(loaded, dict) else None
 
 
-def _read(path: Path, default: dict) -> dict:
+def _read(path: Path, default: dict, lost: dict | None = None) -> dict:
+    """The file's contents over the defaults. `lost`: extra values to start with when both the
+    file and its backup are damaged (so nothing could be recovered)."""
     data = copy.deepcopy(default)
     loaded = _parse(path)
     if loaded is None and path.exists():
         # Damaged (e.g. cut off by a power cut or a sync conflict): keep it aside, use the
         # previous good copy so nothing is lost.
-        if path not in _damaged:
+        first = path not in _damaged
+        if first:
             _damaged.add(path)
             try:
                 shutil.copy2(path, path.with_name(f"{path.stem}.damaged-{int(time.time())}{path.suffix}"))
@@ -108,7 +112,14 @@ def _read(path: Path, default: dict) -> dict:
                 pass
         loaded = _parse(_backup(path))
         if loaded is not None:
-            print(time.strftime("%H:%M:%S"), "WARN", f"{path.name} was damaged; using its backup.", flush=True)
+            if first:
+                print(time.strftime("%H:%M:%S"), "WARN", f"{path.name} was damaged; using its backup.", flush=True)
+        else:
+            if first:
+                print(time.strftime("%H:%M:%S"), "WARN", f"{path.name} and its backup were both damaged; "
+                      "starting it fresh (the damaged copy is kept next to it).", flush=True)
+            if lost:
+                data.update(copy.deepcopy(lost))
     elif loaded is None:
         loaded = _parse(_backup(path))  # missing: a save may have stopped halfway, see _write
     if loaded:
@@ -119,7 +130,12 @@ def _read(path: Path, default: dict) -> dict:
 def _write(path: Path, data: dict) -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    # Make sure the new copy is really on the disk before it replaces the old one: otherwise a
+    # power cut right after a save can leave both the file and its backup as zeros or junk.
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(json.dumps(data, indent=2, ensure_ascii=False))
+        f.flush()
+        os.fsync(f.fileno())
     # The current file becomes the backup (a rename, so it costs nothing), then the new one goes in.
     # A damaged current file never replaces the good backup.
     try:
@@ -152,9 +168,22 @@ def update_config(**changes) -> dict:
         return cfg
 
 
+# state.json lost (it and its backup damaged): the next checks note what's running and on sale
+# without pinging Discord, since you've already been told about all of it.
+STATE_LOST = {
+    "quiet_campaigns": True, "quiet_deals": True,
+    "log": [{"ts": 0, "level": "warn", "msg": "state.json was damaged (most likely by a power cut) and its backup "
+             "too, so the activity log and Completed drops start over. Your settings and games are fine."}],
+}
+
+
 def load_state() -> dict:
     with _lock:
-        return _read(STATE_PATH, DEFAULT_STATE)
+        state = _read(STATE_PATH, DEFAULT_STATE, STATE_LOST)
+        for e in state.get("log") or []:
+            if not e.get("ts"):
+                e["ts"] = int(time.time())
+        return state
 
 
 def save_state(state: dict) -> None:
