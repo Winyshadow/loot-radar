@@ -6,6 +6,20 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.3.0 (2026-12-13)
+
+- **Seasonal looks.** The dashboard dresses up for the time of year by itself, every year, with no update needed:
+
+  | Look | When | What changes |
+  |---|---|---|
+  | Christmas | 1 December to 6 January | Fairy lights under the menu, pine branches, a present that opens with a golden glow, a wreath turning around a candle, a gold star, a snow globe, candy-cane progress bar, falling snow |
+  | Halloween | 1 October to 1 November | Moon and haunted house with bats, a chained chest, a purple portal with a skull, a jack-o'-lantern, a graveyard hourglass, orange accents, rising embers |
+  | Easter | Palm Sunday to the Sunday after Easter | Sunrise over three crosses, a golden chest with lilies, a crown of thorns around a glowing cross, an open Bible in rays of light, a golden hourglass, purple and gold accents, rising light |
+
+  Outside those dates everything looks as before.
+- **Settings → Preferences → Seasonal look:** keep it automatic, turn it off, or keep one look on all year. The Preview links there show a look without saving anything.
+- The decorations never cover text, pause while the window is hidden, and stand still when Windows' "Show animations" is off.
+
 ## 2.2.0 (2026-12-13)
 
 - **The drop miner looks after itself.** If the miner stops by itself, Loot Radar now notices within about a minute and:

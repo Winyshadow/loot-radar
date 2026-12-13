@@ -48,6 +48,7 @@ DEFAULT_CONFIG = {
     "deals_keyshops": True,         # show and ping key-shop (reseller) prices too
     "deals_webhook": "",            # Discord channel for deals ("" = the main one)
     "deals_extra": [],              # Steam app IDs you added by hand
+    "season_theme": "auto",         # dashboard's seasonal look: auto (follows the calendar) | off | a season's id (always on)
     "games": {},  # appid -> {name, playtime_min, last_played, mode, twitch_name, order}
 }
 

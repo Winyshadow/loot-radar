@@ -355,6 +355,10 @@ def api_now():
     return jsonify(out)
 
 
+# Settings → Preferences → Seasonal look. A season added to SEASONS in index.html goes here too.
+SEASON_THEMES = ("auto", "off", "christmas", "halloween", "easter")
+
+
 @app.post("/api/settings")
 def api_settings():
     data = request.get_json(force=True) or {}
@@ -409,6 +413,9 @@ def api_settings():
             cfg[key] = bool(data[key])
     if "sync_miner_webhook" in data:
         cfg["sync_miner_webhook"] = bool(data["sync_miner_webhook"])
+    if "season_theme" in data:  # the dashboard's seasonal look (SEASONS in index.html)
+        s = str(data["season_theme"]).strip().lower()
+        cfg["season_theme"] = s if s in SEASON_THEMES else "auto"
     if cfg.get("discord_webhook") and cfg["discord_webhook"] != before.get("discord_webhook") \
             and not is_discord_webhook(cfg["discord_webhook"]):
         return _err("That doesn't look like a Discord webhook link (it should start with https://discord.com/api/webhooks/).")
