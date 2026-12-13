@@ -33,6 +33,7 @@ DEFAULT_CONFIG = {
     "miner_memory_limit_mb": 2048,
     "auto_start_miner": True,       # start the built-in miner with Loot Radar
     "auto_update_miner": False,     # install new miner releases without asking
+    "miner_watchdog": True,         # restart a crashed miner / muted mode stands in (minerwatch.py)
     "alert_library_drops": True,    # ping about drops for games you have but haven't set up  # restart the miner above this (0 = off)
     "steam_skipped": False,         # "Skip Steam for now" ticked: no setup reminders for it
     "discord_skipped": False,       # same for Discord

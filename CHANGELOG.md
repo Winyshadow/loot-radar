@@ -6,6 +6,16 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.2.0 (2026-12-13)
+
+- **The drop miner looks after itself.** If the miner stops by itself, Loot Radar now notices within about a minute and:
+  - reads the miner's own log to say why it stopped (shown in Activity);
+  - sets aside damaged files in the miner's data folder. A power cut can fill one with junk, and the miner then crashes every time it reads it. That's what stopped it on 12 December: its drop history file was damaged, so it crashed each time it claimed a drop. Where the miner keeps a backup copy (its Twitch login does), that copy is put back, so you stay logged in;
+  - starts the miner again.
+  A miner that is running but hasn't answered for 10 minutes is restarted too.
+- **Muted mode stands in when the miner keeps crashing.** After 3 crashes within 30 minutes, Loot Radar stops restarting it and lets muted mode watch your miner games, pings Discord, and shows a banner. It tries the miner again every 30 minutes. Once the miner has run fine for 15 minutes, it takes over again and Discord gets an all-clear. Drops earned in muted mode can be claimed in your Twitch inventory, or the miner claims them once it's back.
+- A miner you stop yourself (the Stop button, or closing it from its tray icon) stays stopped. You can switch all of this off in Settings → Preferences.
+
 ## 2.1.7 (2026-12-12)
 
 - **Quiet restart, properly.** After `state.json` had to start over (2.1.6), the first check could run while the drop miner was still loading its campaigns. Loot Radar saw an empty list, thought it was done, and then pinged Discord about campaigns that were already running. It now stays quiet until the miner has actually listed its campaigns.

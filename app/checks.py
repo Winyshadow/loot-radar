@@ -282,6 +282,18 @@ def update_priority(cfg: dict, relevant: list[dict]) -> list[str]:
     return order
 
 
+def _ended(c: dict, now: float) -> bool:
+    """True once a campaign's end time has passed (the list shown while the miner is offline can be old)."""
+    ends = c.get("ends_at")
+    if not ends:
+        return False
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(str(ends).replace("Z", "+00:00")).timestamp() < now
+    except ValueError:
+        return False
+
+
 def sort_priority_by_end() -> list[str]:
     cfg = store.load_config()
     relevant = store.load_state().get("campaigns") or []
@@ -532,9 +544,12 @@ def _run_cycle(watcher, force_news: bool) -> None:
     muted_target = state.get("muted_manual") or None
     if not muted_target:
         rank = {k: i for i, k in enumerate(store.load_config().get("priority") or [])}
+        # The miner keeps crashing (minerwatch.py): muted mode watches the miner's games too.
+        modes = ("muted", "miner") if (state.get("miner_watch") or {}).get("fallback") else ("muted",)
         candidates = sorted(
             (c for c in relevant
-             if c["mode"] == "muted" and c["active"] and c["linked"] and has_watch_work(c)),
+             if c["mode"] in modes and c["active"] and c["linked"] and has_watch_work(c)
+             and not _ended(c, now)),
             key=lambda c: (rank.get(c.get("appid"), 10**6), c.get("ends_at") or ""),
         )
         muted_target = candidates[0]["game_name"] if candidates else None

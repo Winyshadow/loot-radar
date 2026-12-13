@@ -46,5 +46,6 @@ So: whatever is on `main` with a higher `VERSION` reaches zip copies straight aw
 - `app/checks.py`: drop campaigns, alerts, Steam news, mining priority, PC-scan merge. `app/gamescan.py`: other launchers.
 - `app/waits.py`: why a running drop isn't being mined (channel-only campaign offline, no streams, queued), served in `/api/now` as `waits`.
 - `app/minerctl.py` / `miner.py` / `miner_bridge.py` / `memguard.py`: the built-in Twitch Drops Miner (SimpliAj/twitchdropsminer, MIT): install/update, API, Twitch login hand-off, memory guard.
+- `app/minerwatch.py`: miner watchdog (every 30 s). Restarts a crashed miner after reading its crash reason from `%APPDATA%\TwitchDropsMiner\logs` and setting aside damaged JSON files there; after 3 crashes in 30 min, `miner_watch.fallback` makes muted mode watch the miner's games until the miner has been stable for 15 min.
 - `app/watcher.py`: muted-stream mode (plain window of the default Chrome-type browser, else Edge, over DevTools; own profile per browser in `data/browser-profile[-brave]`; no automation flags).
 - Personal data lives in `app/data` (gitignored) or `%LOCALAPPDATA%\Loot Radar`. Never commit it.

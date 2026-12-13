@@ -22,6 +22,7 @@ import checks
 import deals
 import memguard
 import minerctl
+import minerwatch
 import updates
 import notify
 import paths
@@ -261,6 +262,7 @@ def api_state():
         "muted": watcher.status if watcher else {"state": "off"},
         "muted_manual": state.get("muted_manual"),
         "miner_memory": state.get("miner_memory"),
+        "miner_watch": state.get("miner_watch") or {},
         "miner_login": getattr(watcher, "miner_login", {"state": "idle", "note": ""}),
         "miner_account": _miner_account(miner_running),
         "last_check": state.get("last_check", 0),
@@ -401,7 +403,7 @@ def api_settings():
                     cfg[key] = 512  # the miner legitimately needs a few hundred MB
             except (TypeError, ValueError):
                 pass
-    for key in ("auto_start_miner", "auto_update_miner", "alert_library_drops", "priority_auto_sort",
+    for key in ("auto_start_miner", "auto_update_miner", "miner_watchdog", "alert_library_drops", "priority_auto_sort",
                 "steam_skipped", "discord_skipped", "setup_done", "use_browser", "migrated_note_done"):
         if key in data:
             cfg[key] = bool(data[key])
@@ -646,6 +648,7 @@ def api_miner_start():
 
 @app.post("/api/miner/stop")
 def api_miner_stop():
+    store.patch_state(miner_stopped_by_user=True)  # so the watchdog doesn't start it again
     minerctl.stop()
     store.log("Stopped the drop miner.")
     return jsonify({"ok": True})
@@ -787,6 +790,7 @@ def scheduler():
             if deals.due():  # wishlist deals every 6 hours, in the background (it makes a few web calls)
                 _bg(deals.check)
             memguard.check()
+            minerwatch.tick()  # restart a crashed miner, or let muted mode stand in
         except Exception as exc:  # never let the timer die
             store.log(f"Check failed: {exc}", "error")
         time.sleep(30)

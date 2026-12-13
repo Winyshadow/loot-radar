@@ -133,6 +133,8 @@ def start() -> bool:
         return True
     if not EXE.exists():
         return False
+    if store.load_state().get("miner_stopped_by_user"):
+        store.patch_state(miner_stopped_by_user=False)  # started again: the watchdog looks after it again
     import memguard
     memguard.launch_miner(str(EXE))
     store.update_config(miner_exe=str(EXE))

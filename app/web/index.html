@@ -535,6 +535,7 @@
     </div>
     <div class="banner pc-only" id="moved-banner" style="display:none"></div>
     <div class="banner warn" id="link-banner" style="display:none"></div>
+    <div class="banner warn" id="minerwatch-banner" style="display:none"></div>
     <div class="banner violet" id="muted-banner" style="display:none"></div>
     <div class="banner" id="update-banner" style="display:none"></div>
 
@@ -902,6 +903,7 @@
           <label class="check-line pc-only"><input type="checkbox" id="s-win-start"> Start Loot Radar when I sign in to Windows <span class="faint" style="font-size:12px">(quietly in the tray, saved as soon as you tick it)</span></label>
           <label class="check-line pc-only" id="use-browser-line" style="display:none"><input type="checkbox" id="s-use-browser"> Open the dashboard in my browser instead of Loot Radar's own window <span class="faint" style="font-size:12px">(after a restart: tray icon → Restart)</span></label>
           <label class="check-line"><input type="checkbox" id="s-auto-start"> Start the built-in miner when Loot Radar starts</label>
+          <label class="check-line"><input type="checkbox" id="s-watchdog"> If the miner crashes, repair and restart it; if it keeps crashing, let muted mode stand in <span class="faint" style="font-size:12px">(a miner you stop yourself stays stopped)</span></label>
           <label class="check-line"><input type="checkbox" id="s-lib-alerts"> Ping me about drops for games I have but haven't set up (installed from any launcher, or 1h+ on Steam)</label></div>
         <div class="field"><label>Steam news alerts</label>
           <select id="s-news">
@@ -1310,6 +1312,12 @@ function render() {
       paused: '<b>Muted mode paused</b> <span class="muted">— you closed its window.</span> <button class="sm" data-act="muted-resume" style="margin-left:auto">Resume</button>',
       error: `<b>Muted mode:</b> <span class="muted">${esc(mu.note)}</span>` }[mu.state];
   } else mb.style.display = "none";
+  const fb = (S.miner_watch || {}).fallback, wb = $("#minerwatch-banner");
+  wb.style.display = fb && !S.remote ? "" : "none";
+  if (fb) wb.innerHTML = `<b>⚠️ The drop miner keeps crashing</b>
+    <span class="muted">${esc(fb.reason || "")}. Muted mode watches your drop games until it runs again; Loot Radar tries the miner every 30 minutes.
+    Drops earned meanwhile: claim them in your <a href="https://www.twitch.tv/drops/inventory" target="_blank">Twitch inventory</a>, or the miner claims them once it's back.</span>
+    <button class="sm" data-act="miner-start" style="margin-left:auto">Try the miner now</button>`;
 
   fillForms();
   renderStats(); renderRunning(); renderSubs(); renderCompleted(); renderMuted(); renderGames(); renderLog();
@@ -1799,7 +1807,7 @@ function fillForms() {
   $("#s-news").value = st.news_mode || "announcements"; $("#s-news-hours").value = st.news_check_hours || 3;
   $("#s-miner").value = st.miner_url || "http://127.0.0.1:8080"; $("#s-miner-pw").value = st.miner_password || "";
   $("#s-memlimit").value = st.miner_memory_limit_mb ?? 2048;
-  $("#s-auto-start").checked = st.auto_start_miner !== false; $("#s-auto-update").checked = !!st.auto_update_miner;
+  $("#s-auto-start").checked = st.auto_start_miner !== false; $("#s-watchdog").checked = st.miner_watchdog !== false; $("#s-auto-update").checked = !!st.auto_update_miner;
   $("#s-lib-alerts").checked = st.alert_library_drops !== false;
   $("#s-win-start").checked = !!st.start_with_windows;
   $("#s-deals").checked = !!st.deals_enabled; $("#f-gg").value = st.ggdeals_key || ""; $("#f-deals-hook").value = st.deals_webhook || "";
@@ -2212,7 +2220,7 @@ document.addEventListener("click", async e => {
     } else if (b.id === "btn-save-settings") {
       await api("/api/settings", { news_mode: $("#s-news").value, news_check_hours: $("#s-news-hours").value, miner_url: $("#s-miner").value,
         miner_memory_limit_mb: $("#s-memlimit").value, miner_password: $("#s-miner-pw").value, sync_miner_webhook: $("#s-sync-hook").checked,
-        auto_start_miner: $("#s-auto-start").checked, auto_update_miner: $("#s-auto-update").checked });
+        auto_start_miner: $("#s-auto-start").checked, auto_update_miner: $("#s-auto-update").checked, miner_watchdog: $("#s-watchdog").checked });
       toast("Preferences saved.", "ok");
     } else return;
     refresh();
@@ -2262,8 +2270,8 @@ document.addEventListener("change", async e => {
     catch (err) { e.target.checked = !on; toast(err.message, "bad"); }
     return;
   }
-  if (["s-auto-start", "s-auto-update", "s-lib-alerts"].includes(e.target.id)) {
-    try { await api("/api/settings", { auto_start_miner: $("#s-auto-start").checked, auto_update_miner: $("#s-auto-update").checked, alert_library_drops: $("#s-lib-alerts").checked }); toast("Saved.", "ok"); }
+  if (["s-auto-start", "s-auto-update", "s-watchdog", "s-lib-alerts"].includes(e.target.id)) {
+    try { await api("/api/settings", { auto_start_miner: $("#s-auto-start").checked, auto_update_miner: $("#s-auto-update").checked, miner_watchdog: $("#s-watchdog").checked, alert_library_drops: $("#s-lib-alerts").checked }); toast("Saved.", "ok"); }
     catch (err) { toast(err.message, "bad"); }
     return;
   }
