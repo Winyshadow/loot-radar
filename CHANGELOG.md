@@ -6,6 +6,16 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.4.0 (2026-12-13)
+
+- **Loot Radar has its own font.** "Loot Radar Display" was drawn just for Loot Radar: wide, geometric capitals with a sharp angled cut. It's used for the logo name, page titles, card headings (now with a glowing lime accent line), the big numbers and the countdown. Small text stays in the easy-to-read font as before.
+- **New Year look (all of January).** A big banner above Loot Overview:
+  - "Happy New Year" with the year in shining gold, and the message "Wishing you a new year filled with new games, bigger adventures and endless victories";
+  - rockets that rise and burst over a city, sweeping searchlights, falling confetti, and two champagne glasses clinking;
+  - gold accents and gold glitter.
+  The × on the banner hides it until next New Year.
+- **Each season keeps to its own month.** Halloween runs 1–31 October and Christmas 1–31 December (it used to run into January). Easter still runs from Palm Sunday to the Sunday after Easter.
+
 ## 2.3.0 (2026-12-13)
 
 - **Seasonal looks.** The dashboard dresses up for the time of year by itself, every year, with no update needed:

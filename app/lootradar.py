@@ -193,9 +193,9 @@ def index():
 
 @app.get("/<path:name>.<ext>")
 def static_file(name, ext):
-    if ext not in ("png", "ico"):
+    if ext not in ("png", "ico", "woff"):  # woff: the dashboard's headline font (web/fonts)
         return _err("Not found.", 404)
-    return send_from_directory(WEB, f"{name}.{ext}")
+    return send_from_directory(WEB, f"{name}.{ext}", mimetype="font/woff" if ext == "woff" else None)
 
 
 def show_dashboard() -> None:
@@ -356,7 +356,7 @@ def api_now():
 
 
 # Settings → Preferences → Seasonal look. A season added to SEASONS in index.html goes here too.
-SEASON_THEMES = ("auto", "off", "christmas", "halloween", "easter")
+SEASON_THEMES = ("auto", "off", "newyear", "christmas", "halloween", "easter")
 
 
 @app.post("/api/settings")
