@@ -14,7 +14,10 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
   - a **+ Watch** button that adds the game to your deals list, so it's checked every 6 hours and pinged when it's a good deal.
 
   Games already on your wishlist or added by you say so. Pasting a Steam store link still works, and finds that one game. **Close** hides the results. It works on your phone too.
-- The search only finds games sold on Steam. Prices for the same search are remembered for 10 minutes, so searching again is instant.
+- **Every edition, with its own price.** A game sold in more than one edition (Standard, Deluxe, Eclipse Edition…) now shows **"2 editions ▾"** under its name, in search results and on your deals list. Open it to see each edition's Steam price and discount, its key-shop price where GG.deals has one, and a link to that edition on Steam. Loot Radar remembers which games you left open.
+- **Add-ons are kept apart.** In search results, DLC and other extra content are listed under **Add-ons and extras**, with the game they belong to, so they aren't mistaken for the full game.
+- **"On sale" counts every edition.** A game shows under On sale when any of its editions is discounted. Discord pings still follow the game's main price, as before.
+- Editions are looked up once per regular deals check (every 6 hours). A very big wishlist takes turns, 80 games per check. Search only finds games sold on Steam, and the same search within 10 minutes is answered instantly.
 
 ## 2.4.0 (2026-12-13)
 

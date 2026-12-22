@@ -408,9 +408,17 @@
   .dsearch-note { padding: 0 18px 8px; font-size: 12px; }
   .dsearch .empty { padding: 6px 18px 16px; }
   .deal .acts button { border-radius: 99px; }
+  .dsearch-sub { padding: 14px 18px 6px; font-size: 11px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: .6px; border-top: 1px solid var(--line); }
+  .eds { background: rgba(255, 255, 255, .025); }
+  .deal.ed { border-top: 1px dashed var(--line); padding-top: 8px; padding-bottom: 8px; }
+  .deal.ed .ed-mark { color: var(--faint); text-align: right; font-size: 18px; }
+  .deal.ed .price b { font-size: 14px; }
+  .ed-toggle { font-weight: 600; }
+  @media (max-width: 1100px) { .deal.ed { grid-template-columns: repeat(2, minmax(0, 1fr)); } .deal.ed .ed-mark { display: none; }
+    .deal.ed .nm, .deal.ed .acts { grid-column: 1 / -1; } }
   @media (max-width: 760px) { #deal-q { width: auto !important; flex: 1 1 170px; min-width: 0; } #p-deals .phead .right { flex: 1 1 100%; margin-left: 0; } }
   .deal img.cover { width: 150px; height: 56px; object-fit: cover; border-radius: 8px; display: block; }
-  .deal .price b { font-size: 15px; white-space: nowrap; } .deal .price s { font-size: 12px; margin-left: 4px; }
+  .deal .price b { font-size: 15px; white-space: nowrap; } .deal .price s { font-size: 12px; margin-left: 4px; white-space: nowrap; display: inline-block; }
   .deal .acts { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
   .deal .acts a { text-align: center; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 99px; border: 1px solid var(--line2); color: var(--text); }
   .deal .acts a:hover { text-decoration: none; border-color: rgba(182, 240, 60, .55); }
@@ -1597,33 +1605,55 @@ function dealHead(keyshops) {
   return `<div class="deal-head"><span></span><span>Game</span><span>Steam</span><span>${keyshops ? "Key shop (reseller)" : ""}</span><span></span></div>`;
 }
 // One game row, on the deals list and in search results (o.search: the line under the name and a Watch button).
-function dealRow(r, o) {
-  const keyshops = o.keyshops, fx = o.fx;
-  const low = (cur, ever) => cur != null && ever != null && cur <= ever ? ' <span class="tag soon">Lowest ever</span>' : "";
-  // "Lowest ever" needs an official price to compare with (a key for a game nobody sells yet isn't a deal)
-  const official = r => (r.steam || {}).price != null || !!(r.gg || {}).retail;
-  const s = r.steam || {}, g = r.gg || {};
-  const gfx = fx && g.currency && fx.from === String(g.currency).toUpperCase() ? fx : null;
+let ED_OPEN = new Set(store("lr-ed-open") || []);  // games whose editions are shown ("l:123" list, "s:123" search)
+function steamCellOf(s, r, o) {
+  return s.price == null ? `<span class="faint">${r.free ? "Free to play" : r.soon ? "Not out yet" : o.search ? "No Steam price" : "No Steam price yet"}</span>`
+    : `${s.discount ? `<span class="tag live">−${s.discount}%</span> ` : ""}<b>${esc(s.text || money(s.price, s.currency))}</b>${s.discount && s.initial_text ? `<s class="faint">${esc(s.initial_text)}</s>` : ""}`;
+}
+function keyCellOf(g, official, o) {
+  if (!o.keyshops) return "";
+  if (!o.hasGg) return `<span class="faint">needs a GG.deals key</span>`;
+  const fx = o.fx, gfx = fx && g.currency && fx.from === String(g.currency).toUpperCase() ? fx : null;
   const est = v => gfx ? `<div style="font-size:12px">${approx(v, gfx)}</div>` : "";
   const lowEst = v => gfx && v != null ? ` (${approx(v, gfx)})` : "";
-  const steamCell = s.price == null ? `<span class="faint">${r.free ? "Free to play" : r.soon ? "Not out yet" : o.search ? "No Steam price" : "No Steam price yet"}</span>`
-    : `${s.discount ? `<span class="tag live">−${s.discount}%</span> ` : ""}<b>${esc(s.text || money(s.price, s.currency))}</b>${s.discount && s.initial_text ? `<s class="faint">${esc(s.initial_text)}</s>` : ""}`;
   const atLow = g.keyshop != null && g.low_keyshop != null && g.keyshop <= g.low_keyshop;
   const hid = g.key_hidden;
-  const keyCell = !keyshops ? "" : !o.hasGg ? `<span class="faint">needs a GG.deals key</span>`
-    : g.keyshop == null ? (hid ? `<span class="faint" title="${esc(`The cheapest key-shop listing (${money(hid.price, g.currency)}) looks fake: ${hid.why}. Loot Radar ignores it and won't ping it.`)}">Hidden: looks fake</span>` : `<span class="faint">—</span>`)
-    : `<b>${money(g.keyshop, g.currency)}</b>${official(r) ? low(g.keyshop, g.low_keyshop) : ""}${est(g.keyshop)}${atLow || g.low_keyshop == null ? "" : `<div class="faint" style="font-size:11px">lowest ever ${money(g.low_keyshop, g.currency)}${lowEst(g.low_keyshop)}</div>`}<div class="kcheck" title="${esc(KEY_CHECK_TIP)}">⚠️ Check DRM · region · account/key</div>`;
-  const under = o.search
+  if (g.keyshop == null) return hid ? `<span class="faint" title="${esc(`The cheapest key-shop listing (${money(hid.price, g.currency)}) looks fake: ${hid.why}. Loot Radar ignores it and won't ping it.`)}">Hidden: looks fake</span>` : `<span class="faint">—</span>`;
+  // "Lowest ever" needs an official price to compare with (a key for a game nobody sells yet isn't a deal)
+  return `<b>${money(g.keyshop, g.currency)}</b>${official && atLow ? ' <span class="tag soon">Lowest ever</span>' : ""}${est(g.keyshop)}${atLow || g.low_keyshop == null ? "" : `<div class="faint" style="font-size:11px">lowest ever ${money(g.low_keyshop, g.currency)}${lowEst(g.low_keyshop)}</div>`}<div class="kcheck" title="${esc(KEY_CHECK_TIP)}">⚠️ Check DRM · region · account/key</div>`;
+}
+// One game row, on the deals list and in search results (o.search: the line under the name and a Watch button),
+// with its editions (Standard, Deluxe, …) folded underneath when it has more than one.
+function dealRow(r, o) {
+  const s = r.steam || {}, g = r.gg || {}, eds = r.editions || [];
+  const official = s.price != null || !!g.retail;
+  const edKey = (o.search ? "s:" : "l:") + r.appid, edOpen = ED_OPEN.has(edKey);
+  const edDisc = Math.max(0, ...eds.map(e => e.discount || 0));
+  const edLine = eds.length ? `<a href="#" class="ed-toggle" data-ed-toggle="${edKey}">${eds.length} editions${edDisc && !s.discount ? ` <span style="color:var(--lime)">(one on sale)</span>` : ""} ${edOpen ? "▴" : "▾"}</a>` : "";
+  const addon = r.kind === "addon" ? `<span class="tag">Add-on</span>${r.for && r.for.name ? ` for <b>${esc(r.for.name)}</b>` : ""}` : "";
+  const status = o.search
     ? (r.watching === "wishlist" ? "On your wishlist" : r.watching === "added" ? `<span style="color:var(--lime)">✓ Watching</span>` : "Not watched yet")
     : `${r.manual ? `Added by you · <a href="#" data-deal-remove="${r.appid}">remove</a>` : "On your wishlist"}${(r.why || []).length ? ' · <span style="color:var(--lime)">deal pinged</span>' : ""}`;
+  const under = [addon, status, edLine].filter(Boolean).join(" · ");
   const watch = o.search && !r.watching ? `<button class="sm" data-deal-watch="${r.appid}">+ Watch</button>` : "";
-  return `<div class="deal">
+  const main = `<div class="deal">
     ${r.image ? `<img class="cover" loading="lazy" src="${esc(r.image)}" alt=""${r.image_small ? ` data-small="${esc(r.image_small)}"` : ""} onerror="if(this.dataset.small){this.src=this.dataset.small;this.dataset.small=''}else this.style.visibility='hidden'">` : `<span></span>`}
     <div class="nm" style="min-width:0"><b>${esc(r.name)}</b><div class="faint" style="font-size:12px">${under}</div></div>
-    <div class="price"><span class="lbl">Steam</span>${steamCell}</div>
-    <div class="price">${keyshops ? `<span class="lbl">Key shop</span>` : ""}${keyCell}</div>
+    <div class="price"><span class="lbl">Steam</span>${steamCellOf(s, r, o)}</div>
+    <div class="price">${o.keyshops ? `<span class="lbl">Key shop</span>` : ""}${keyCellOf(g, official, o)}</div>
     <div class="acts">${watch}<a href="${esc(r.store_url)}" target="_blank">Steam page</a>${r.gg_url ? `<a href="${esc(r.gg_url)}" target="_blank">All prices</a>` : ""}</div>
   </div>`;
+  if (!eds.length || !edOpen) return main;
+  return main + `<div class="eds">${eds.map(e => {
+    const es = { price: e.price, discount: e.discount, text: e.text, initial_text: e.initial_text, currency: e.currency }, eg = e.gg || {};
+    return `<div class="deal ed">
+      <span class="ed-mark">↳</span>
+      <div class="nm" style="min-width:0"><b>${esc(e.name)}</b>${e.price === eds[0].price ? `<div class="faint" style="font-size:12px">cheapest</div>` : ""}</div>
+      <div class="price"><span class="lbl">Steam</span>${steamCellOf(es, r, o)}</div>
+      <div class="price">${o.keyshops ? `<span class="lbl">Key shop</span>` : ""}${o.hasGg && !eg.url && eg.keyshop == null ? `<span class="faint">—</span>` : keyCellOf(eg, true, o)}</div>
+      <div class="acts"><a href="${esc(e.store_url || r.store_url)}" target="_blank">Steam page</a>${eg.url ? `<a href="${esc(eg.url)}" target="_blank">All prices</a>` : ""}</div>
+    </div>`;
+  }).join("")}</div>`;
 }
 /* Deals search: any game on Steam, with its Steam and key-shop prices. Watch adds it to the list. */
 let DEAL_SEARCH = null, dealSearchN = 0;
@@ -1649,7 +1679,12 @@ function renderDealSearch() {
   else if (!r.rows.length) body = `<div class="empty">No games on Steam match “${esc(r.query)}”. Try fewer words, or paste the game's Steam store link.</div>`;
   else body = (r.errors || []).map(e => `<div class="dsearch-note">⚠️ <span class="muted">${esc(e)}</span></div>`).join("")
     + (keyshops && !r.has_gg ? `<div class="dsearch-note"><span class="muted">Add a free GG.deals key in Settings → Game deals to see key-shop prices too.</span></div>` : "")
-    + dealHead(keyshops) + r.rows.map(x => dealRow(x, { keyshops, hasGg: r.has_gg, fx: r.fx, search: true })).join("");
+    + (() => {
+      const o = { keyshops, hasGg: r.has_gg, fx: r.fx, search: true };
+      const games = r.rows.filter(x => x.kind !== "addon"), addons = r.rows.filter(x => x.kind === "addon");
+      return (games.length ? dealHead(keyshops) + games.map(x => dealRow(x, o)).join("") : "")
+        + (addons.length ? `<div class="dsearch-sub">Add-ons and extras <span class="faint">(${addons.length})</span></div>` + addons.map(x => dealRow(x, o)).join("") : "");
+    })();
   box.innerHTML = `<div class="dsearch">${head}${body}</div>`;
 }
 async function saveDeals(extra) {
@@ -2963,6 +2998,15 @@ document.addEventListener("click", async e => {
     row.parentElement.classList.toggle("open", OPEN.has(name));
     $("#btn-expand").textContent = $$(".game").every(g => g.classList.contains("open")) ? "Collapse all" : "Expand all";
     runSig = ""; return;
+  }
+  const et = e.target.closest("[data-ed-toggle]");
+  if (et) {
+    e.preventDefault();
+    const k = et.dataset.edToggle;
+    ED_OPEN.has(k) ? ED_OPEN.delete(k) : ED_OPEN.add(k);
+    store("lr-ed-open", [...ED_OPEN].filter(x => x.startsWith("l:")));  // the list remembers; search doesn't
+    k.startsWith("s:") ? renderDealSearch() : renderDeals();
+    return;
   }
   const rm = e.target.closest("[data-deal-remove]");
   if (rm) {

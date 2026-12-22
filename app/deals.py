@@ -17,9 +17,11 @@ Frankfurter as a backup), refreshed every 6 hours.
 
 from __future__ import annotations
 
+import html
 import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
@@ -29,6 +31,7 @@ import store
 STEAM_API = "https://api.steampowered.com"
 STORE = "https://store.steampowered.com"
 GG_API = "https://api.gg.deals/v1/prices/by-steam-app-id/"
+GG_SUB_API = "https://api.gg.deals/v1/prices/by-steam-sub-id/"   # one edition (a Steam "package")
 CHECK_SECONDS = 6 * 3600
 RETRY_SECONDS = 30 * 60      # after a check that hit a problem: try again sooner
 WISHLIST_WAITS = (5, 20)     # seconds between tries when Steam can't be reached
@@ -148,8 +151,9 @@ def _num(v):
         return None
 
 
-def ggdeals_prices(key: str, appids: list[int], region: str = "") -> dict[int, dict]:
-    """Cheapest official store and key shop (now and all-time low) per game, from GG.deals."""
+def ggdeals_prices(key: str, appids: list[int], region: str = "", subs: bool = False) -> dict[int, dict]:
+    """Cheapest official store and key shop (now and all-time low) per game, from GG.deals.
+    subs=True: the ids are Steam package ids (one edition each) instead of game ids."""
     out: dict[int, dict] = {}
     for i in range(0, len(appids), 100):
         chunk = appids[i:i + 100]
@@ -157,7 +161,7 @@ def ggdeals_prices(key: str, appids: list[int], region: str = "") -> dict[int, d
         if region:
             params["region"] = region
         try:
-            r = requests.get(GG_API, params=params, headers=HEADERS, timeout=TIMEOUT)
+            r = requests.get(GG_SUB_API if subs else GG_API, params=params, headers=HEADERS, timeout=TIMEOUT)
             j = r.json()
         except (requests.RequestException, ValueError) as exc:
             raise DealsError(f"Couldn't reach GG.deals ({exc.__class__.__name__}).") from exc
@@ -181,6 +185,109 @@ def ggdeals_prices(key: str, appids: list[int], region: str = "") -> dict[int, d
             out[int(k)] = row
         time.sleep(1)
     return out
+
+
+# ------------------------------------------------------------------ editions and add-ons
+# A game's full store details list every way to buy it ("package_groups": Standard, Deluxe, …),
+# each with its own price, and say whether the app is itself an add-on (type "dlc") and for which game.
+DETAILS_SECONDS = 6 * 3600       # editions are looked up again after this
+DETAILS_PER_CHECK = 80           # at most this many lookups per deals check (big wishlists take turns)
+DETAILS_WAIT = 1.0               # seconds between lookups in the background check (Steam limits these)
+ADDON_TYPES = ("dlc", "music", "demo", "video", "episode", "series", "mod")   # shown apart from full games
+_TAG = re.compile(r"<[^>]+>")
+_ORIG = re.compile(r'<span[^>]*discount_original_price[^>]*>(.*?)</span>', re.S)
+_PCT = re.compile(r"(\d+)\s*%")
+
+
+def _plain(text: str) -> str:
+    return " ".join(html.unescape(_TAG.sub(" ", text or "")).split())
+
+
+def editions_from(data: dict, currency: str = "") -> list[dict]:
+    """Every paid way to buy a game, cheapest first: [{sub, name, price, text, initial_text, discount, currency}]."""
+    out, seen = [], set()
+    for grp in data.get("package_groups") or []:
+        for sub in (grp or {}).get("subs") or []:
+            if not isinstance(sub, dict):
+                continue
+            pid, cents = sub.get("packageid"), sub.get("price_in_cents_with_discount")
+            if not str(pid or "").isdigit() or int(pid) in seen or sub.get("is_free_license"):
+                continue
+            if not isinstance(cents, (int, float)) or cents <= 0:
+                continue
+            seen.add(int(pid))
+            raw = str(sub.get("option_text") or "")
+            m = _ORIG.search(raw)
+            orig = _plain(m.group(1)) if m else ""
+            text = _plain(_ORIG.sub(" ", raw))  # "The Blood of Dawnwalker - R 1 039.20"
+            name, final = (text.rsplit(" - ", 1) if " - " in text else (text, ""))
+            if not re.search(r"\d", final):    # not the usual "Name - price" shape: the page formats the price
+                name, final = text, ""
+            pct = int(sub.get("percent_savings") or 0)
+            if not pct:
+                pm = _PCT.search(str(sub.get("percent_savings_text") or ""))
+                pct = int(pm.group(1)) if pm else 0
+            out.append({"sub": int(pid), "name": name.strip() or data.get("name") or "", "price": round(cents / 100, 2),
+                        "text": final.strip(), "initial_text": orig if pct else "", "discount": pct, "currency": currency})
+    out.sort(key=lambda e: e["price"])
+    return out
+
+
+def app_details(appid: int) -> dict | None:
+    """One game's full store details, boiled down: price, editions, add-on or not, picture.
+    None if Steam couldn't be reached (an app Steam doesn't sell here comes back with ok=False)."""
+    try:
+        r = requests.get(f"{STORE}/api/appdetails", params={"appids": appid}, headers=HEADERS, timeout=TIMEOUT)
+        if r.status_code == 429:
+            return None
+        d = (r.json() or {}).get(str(appid)) or {}
+    except (requests.RequestException, ValueError):
+        return None
+    data = d.get("data") if d.get("success") else None
+    if not isinstance(data, dict):
+        return {"ok": False}
+    po = data.get("price_overview") if isinstance(data.get("price_overview"), dict) else None
+    steam = {"price": None} if not po else {
+        "price": po.get("final", 0) / 100, "initial": po.get("initial", 0) / 100,
+        "discount": int(po.get("discount_percent") or 0), "currency": po.get("currency", ""),
+        "text": po.get("final_formatted") or "", "initial_text": po.get("initial_formatted") or "",
+    }
+    full = data.get("fullgame") if isinstance(data.get("fullgame"), dict) else {}
+    eds = editions_from(data, steam.get("currency") or "")
+    return {
+        "ok": True, "name": data.get("name") or "", "image": data.get("header_image") or "",
+        "type": str(data.get("type") or "game").lower(), "free": bool(data.get("is_free")),
+        "soon": bool((data.get("release_date") or {}).get("coming_soon")), "steam": steam,
+        "for": {"appid": int(full["appid"]), "name": full.get("name") or ""} if str(full.get("appid") or "").isdigit() else None,
+        "editions": eds if len(eds) > 1 else [],   # one way to buy it: nothing to choose between
+    }
+
+
+def details_many(appids: list[int], workers: int = 4) -> dict[int, dict]:
+    """app_details for a handful of games at once (the search box: up to 10)."""
+    if not appids:
+        return {}
+    with ThreadPoolExecutor(max_workers=min(workers, len(appids))) as ex:
+        return {a: d for a, d in zip(appids, ex.map(app_details, appids)) if d}
+
+
+def edition_gg(cfg: dict, editions: list[dict], ceiling: float | None, gg: dict[int, dict] | None = None) -> None:
+    """Add each edition's GG.deals prices (in place) from a by-package lookup."""
+    for e in editions:
+        g = (gg or {}).get(e["sub"]) or {}
+        e["gg"] = screen_keyshop(g, {"price": e["price"]}, ceiling) if g else {}
+        e["store_url"] = f"{STORE}/sub/{e['sub']}/"
+
+
+def gg_for_editions(cfg: dict, editions: list[dict]) -> tuple[dict[int, dict], str]:
+    """GG.deals prices per edition ({} and the problem if it couldn't be fetched)."""
+    subs = sorted({e["sub"] for e in editions})
+    if not subs or not cfg.get("ggdeals_key"):
+        return {}, ""
+    try:
+        return ggdeals_prices(cfg["ggdeals_key"], subs, cfg.get("deals_region") or "", subs=True), ""
+    except DealsError as exc:
+        return {}, str(exc)
 
 
 # ------------------------------------------------------------------ currency estimates
@@ -455,6 +562,21 @@ def _check(force: bool, ping: bool) -> dict:
                 looked += 1
                 time.sleep(0.3)
 
+    # Every edition of each game (Standard, Deluxe, …) with its own price: one store lookup per game,
+    # refreshed on each regular check; a big wishlist takes turns (oldest first).
+    eds_state = {k: v for k, v in (state.get("deal_editions") or {}).items() if k.isdigit() and int(k) in watch}
+    due_ids = sorted((a for a in watch if now - ((eds_state.get(str(a)) or {}).get("at") or 0) > DETAILS_SECONDS - 900),
+                     key=lambda a: (eds_state.get(str(a)) or {}).get("at") or 0)[:DETAILS_PER_CHECK]
+    for n, a in enumerate(due_ids):
+        d = app_details(a)
+        if d is None:  # Steam is busy or unreachable: the rest wait for the next check
+            break
+        eds_state[str(a)] = {"at": now, "list": (d.get("editions") or []) if d.get("ok") else []}
+        if n + 1 < len(due_ids):
+            time.sleep(DETAILS_WAIT)
+    all_eds = [e for a in watch for e in (eds_state.get(str(a)) or {}).get("list") or []]
+    eds_gg, _ = gg_for_editions(cfg, all_eds) if all_eds else ({}, "")
+
     prev_prices = state.get("deal_prices") or {}
     alerts = dict(state.get("deal_alerts") or {})
     keyshops = cfg.get("deals_keyshops", True)
@@ -473,9 +595,12 @@ def _check(force: bool, ping: bool) -> dict:
             "store_url": f"{STORE}/app/{a}/", "gg_url": g.get("url") or "", "manual": a in extra and a not in wish,
             "steam": steam.get(a) or {}, "gg": g, "free": bool(info.get("free")), "soon": bool(info.get("soon")),
         }
+        row["editions"] = [dict(e) for e in (eds_state.get(str(a)) or {}).get("list") or []]
+        edition_gg(cfg, row["editions"], ceiling, eds_gg)
         why = reasons(row, min_disc, keyshops, prev_prices.get(str(a)))
         row["why"] = why
-        row["on_sale"] = (row["steam"].get("discount") or 0) > 0
+        # "On sale" also when only one edition is discounted (pings still follow the game's main price)
+        row["on_sale"] = (row["steam"].get("discount") or 0) > 0 or any(e.get("discount") for e in row["editions"])
         row["new_low"] = any(w in ("store_low", "key_low") for w in why)
         rows.append(row)
         last = alerts.get(str(a))
@@ -493,7 +618,8 @@ def _check(force: bool, ping: bool) -> dict:
             sent += len(embeds[i:i + 10])
     if sent:
         store.log(f"Discord: {sent} new game deal{'s' if sent != 1 else ''}.")
-    rows.sort(key=lambda r: (-(r["steam"].get("discount") or 0), not r["new_low"], r["name"].lower()))
+    best = lambda r: max([r["steam"].get("discount") or 0] + [e.get("discount") or 0 for e in r["editions"]])
+    rows.sort(key=lambda r: (-best(r), not r["new_low"], r["name"].lower()))
     block = {
         "updated": now, "errors": errors, "source": source, "wishlist_count": len(wish), "extra_count": len(extra),
         "wishlist_failed": bool(cfg.get("steam_id")) and "wishlist" not in source, "wishlist_stale": wish_stale,
@@ -502,7 +628,7 @@ def _check(force: bool, ping: bool) -> dict:
     new_prices = {str(r["appid"]): {"retail": r["gg"].get("retail"), "keyshop": r["gg"].get("keyshop")}
                   for r in rows if r["gg"] or not errors}
     store.patch_state(  # after a problem, prices that couldn't be fetched keep their last known values
-        deals=block, deal_names=names, deal_alerts=alerts, last_deals_check=now,
+        deals=block, deal_names=names, deal_alerts=alerts, last_deals_check=now, deal_editions=eds_state,
         deal_prices={**prev_prices, **new_prices} if errors else new_prices,
         # a quiet start ends after a check where everything loaded
         quiet_deals=bool(state.get("quiet_deals")) and bool(errors),
@@ -570,37 +696,39 @@ def search(term: str) -> dict:
             games = games[:SEARCH_MAX]
         ids = [g["appid"] for g in games]
         errors: list[str] = []
-        steam: dict[int, dict] = {}
+        det = details_many(ids)  # price, every edition, add-on or not, picture
+        missed = [a for a in ids if a not in det]
+        if ids and len(missed) == len(ids):
+            errors.append("Couldn't get prices from the Steam store just now. Try again in a minute.")
+        sold = [a for a in ids if (det.get(a) or {}).get("ok")]
         gg: dict[int, dict] = {}
-        basics: dict[int, dict] = {}
-        if ids:
+        eds_gg: dict[int, dict] = {}
+        if cfg.get("ggdeals_key") and sold:
             try:
-                steam = steam_prices(ids)
+                gg = ggdeals_prices(cfg["ggdeals_key"], sold, cfg.get("deals_region") or "")
             except DealsError as exc:
                 errors.append(str(exc))
-            if cfg.get("steam_api_key"):  # bigger pictures, and "free" / "not out yet" for games without a price
-                try:
-                    basics = steam_basics_bulk(cfg["steam_api_key"], ids, CURRENCY_COUNTRY.get(cur, "US"))
-                except Exception:
-                    basics = {}
-            if cfg.get("ggdeals_key"):
-                try:
-                    gg = ggdeals_prices(cfg["ggdeals_key"], ids, cfg.get("deals_region") or "")
-                except DealsError as exc:
-                    errors.append(str(exc))
+            if not errors:
+                eds_gg, _ = gg_for_editions(cfg, [e for a in sold for e in det[a]["editions"]])
         ceiling = key_ceiling(next((v.get("currency") for v in gg.values() if v.get("currency")), "")) if gg else None
         rows = []
         for g in games:
-            a, b = g["appid"], basics.get(g["appid"]) or {}
+            a = g["appid"]
+            d = det.get(a) or {"ok": True, "name": g["name"], "image": "", "type": "game", "steam": {}, "editions": [],
+                               "for": None, "free": bool(g.get("free")), "soon": False}  # Steam didn't answer for this one
+            if not d.get("ok"):
+                continue  # Steam doesn't sell it here (removed, or not in your region)
+            edition_gg(cfg, d["editions"], ceiling, eds_gg)
             rows.append({
-                "appid": a, "name": b.get("name") or g["name"] or f"App {a}", "image": b.get("image") or g["image"],
-                "image_small": "" if b.get("image") else g.get("image_small") or "",
-                "store_url": f"{STORE}/app/{a}/", "steam": steam.get(a) or {},
-                "gg": screen_keyshop(gg.get(a) or {}, steam.get(a) or {}, ceiling),
-                "free": bool(b.get("free") or g.get("free")), "soon": bool(b.get("soon")),
+                "appid": a, "name": d["name"] or g["name"] or f"App {a}", "image": d["image"] or g["image"],
+                "image_small": g.get("image_small") or "", "store_url": f"{STORE}/app/{a}/", "steam": d["steam"],
+                "gg": screen_keyshop(gg.get(a) or {}, d["steam"], ceiling), "free": d["free"], "soon": d["soon"],
+                "kind": "addon" if d["type"] in ADDON_TYPES else "game", "for": d["for"], "editions": d["editions"],
             })
         for r in rows:
             r["gg_url"] = r["gg"].get("url") or ""
+        if missed and not errors:
+            errors.append(f"Steam didn't send prices for {len(missed)} of these; search again in a minute.")
         found = {"rows": rows, "errors": errors}
         if not errors:  # don't keep a half-failed search
             _search_cache[key] = (time.time(), found)
