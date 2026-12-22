@@ -512,6 +512,114 @@ def _check(force: bool, ping: bool) -> dict:
     return block
 
 
+# ------------------------------------------------------------------ search (Deals page search box)
+SEARCH_CACHE_SECONDS = 10 * 60   # the same search again within 10 minutes is answered from memory
+SEARCH_MAX = 10                  # Steam's store search returns up to 10 games
+HEADER_IMG = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{}/header.jpg"
+_search_cache: dict[str, tuple[float, dict]] = {}
+
+
+def steam_search(term: str, country: str = "") -> list[dict]:
+    """Games on the Steam store matching a name (Steam's own store search)."""
+    params = {"term": term, "l": "english"}
+    if country:
+        params["cc"] = country
+    try:
+        r = requests.get(f"{STORE}/api/storesearch/", params=params, headers=HEADERS, timeout=TIMEOUT)
+        j = r.json() or {}
+    except (requests.RequestException, ValueError) as exc:
+        raise DealsError(f"Couldn't reach the Steam store to search ({exc.__class__.__name__}).") from exc
+    out, seen = [], set()
+    for it in j.get("items") or []:
+        if not isinstance(it, dict) or it.get("type") != "app" or not str(it.get("id") or "").isdigit():
+            continue
+        a = int(it["id"])
+        if a in seen:
+            continue
+        seen.add(a)
+        # The search's own picture is a small capsule; the store's usual header picture looks better
+        # (the page falls back to the small one if a game has no header at the usual address).
+        out.append({"appid": a, "name": it.get("name") or "", "image": HEADER_IMG.format(a), "image_small": it.get("tiny_image") or ""})
+    return out[:SEARCH_MAX]
+
+
+def search(term: str) -> dict:
+    """Search results for the Deals page: Steam price and, with a GG.deals key, the cheapest key shop.
+
+    A Steam store link or app ID finds that one game. Nothing is saved: Watch (/api/deals/watch)
+    adds a game to the deals list."""
+    term = " ".join(str(term or "").split())[:100]
+    cfg, state = store.load_config(), store.load_state()
+    key = term.lower()
+    hit = _search_cache.get(key)
+    if hit and time.time() - hit[0] < SEARCH_CACHE_SECONDS:
+        found = hit[1]
+    else:
+        block = state.get("deals") or {}
+        cur = next(((r.get("steam") or {}).get("currency") for r in block.get("rows") or []
+                    if (r.get("steam") or {}).get("currency")), "")
+        appid = appid_from(term)
+        games: list[dict] = []
+        if appid:  # a store link, or a number that may be an app ID ("570") or part of a name ("2077")
+            info = (state.get("deal_names") or {}).get(str(appid)) or steam_basics(appid)
+            if info.get("name") or "/app/" in term:
+                games.append({"appid": appid, "name": info.get("name") or f"App {appid}", "image": info.get("image") or "",
+                              "free": bool(info.get("free"))})
+        if "/app/" not in term:
+            games += [g for g in steam_search(term, CURRENCY_COUNTRY.get(cur, "")) if g["appid"] != appid]
+            games = games[:SEARCH_MAX]
+        ids = [g["appid"] for g in games]
+        errors: list[str] = []
+        steam: dict[int, dict] = {}
+        gg: dict[int, dict] = {}
+        basics: dict[int, dict] = {}
+        if ids:
+            try:
+                steam = steam_prices(ids)
+            except DealsError as exc:
+                errors.append(str(exc))
+            if cfg.get("steam_api_key"):  # bigger pictures, and "free" / "not out yet" for games without a price
+                try:
+                    basics = steam_basics_bulk(cfg["steam_api_key"], ids, CURRENCY_COUNTRY.get(cur, "US"))
+                except Exception:
+                    basics = {}
+            if cfg.get("ggdeals_key"):
+                try:
+                    gg = ggdeals_prices(cfg["ggdeals_key"], ids, cfg.get("deals_region") or "")
+                except DealsError as exc:
+                    errors.append(str(exc))
+        ceiling = key_ceiling(next((v.get("currency") for v in gg.values() if v.get("currency")), "")) if gg else None
+        rows = []
+        for g in games:
+            a, b = g["appid"], basics.get(g["appid"]) or {}
+            rows.append({
+                "appid": a, "name": b.get("name") or g["name"] or f"App {a}", "image": b.get("image") or g["image"],
+                "image_small": "" if b.get("image") else g.get("image_small") or "",
+                "store_url": f"{STORE}/app/{a}/", "steam": steam.get(a) or {},
+                "gg": screen_keyshop(gg.get(a) or {}, steam.get(a) or {}, ceiling),
+                "free": bool(b.get("free") or g.get("free")), "soon": bool(b.get("soon")),
+            })
+        for r in rows:
+            r["gg_url"] = r["gg"].get("url") or ""
+        found = {"rows": rows, "errors": errors}
+        if not errors:  # don't keep a half-failed search
+            _search_cache[key] = (time.time(), found)
+        for k in [k for k, (at, _) in _search_cache.items() if time.time() - at > SEARCH_CACHE_SECONDS]:
+            _search_cache.pop(k, None)
+    # Which results you already watch is worked out fresh each time (you may have just pressed Watch)
+    extra = {int(x) for x in cfg.get("deals_extra") or [] if str(x).isdigit()}
+    wish = {int(r["appid"]) for r in (state.get("deals") or {}).get("rows") or [] if r.get("appid") and not r.get("manual")}
+    rows = [{**r, "watching": "wishlist" if r["appid"] in wish else "added" if r["appid"] in extra else ""}
+            for r in found["rows"]]
+    fx = None
+    if any(r["gg"] for r in rows):
+        try:
+            fx = fx_for({"rows": rows}, cfg)
+        except Exception:
+            fx = None
+    return {"query": term, "rows": rows, "errors": found["errors"], "has_gg": bool(cfg.get("ggdeals_key")), "fx": fx}
+
+
 def appid_from(text: str) -> int | None:
     """A Steam store link (…/app/1245620/…) or a plain app ID."""
     text = str(text).strip()

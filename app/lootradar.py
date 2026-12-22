@@ -516,6 +516,18 @@ def api_deals():
     return jsonify({"ok": True, **block, "checking": deals._lock.locked()})
 
 
+@app.get("/api/deals/search")
+def api_deals_search():
+    """Search the Steam store by name (or a store link / app ID) with Steam and key-shop prices."""
+    q = " ".join((request.args.get("q") or "").split())
+    if len(q) < 2:
+        return _err("Type at least 2 letters of a game's name.")
+    try:
+        return jsonify({"ok": True, **deals.search(q)})
+    except deals.DealsError as exc:
+        return _err(str(exc), 502)
+
+
 @app.post("/api/deals/check")
 def api_deals_check():
     if not store.load_config().get("deals_enabled"):

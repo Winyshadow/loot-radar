@@ -6,6 +6,16 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.5.0 (2026-12-22)
+
+- **Search any game on the Deals page.** The box at the top of Game Deals now searches the Steam store by name. Type a name and press **Search** (or Enter) to see up to 10 matching games with:
+  - the Steam price and discount, in your own currency;
+  - the cheapest key-shop price, its lowest ever and an estimate in rand (with a GG.deals key);
+  - a **+ Watch** button that adds the game to your deals list, so it's checked every 6 hours and pinged when it's a good deal.
+
+  Games already on your wishlist or added by you say so. Pasting a Steam store link still works, and finds that one game. **Close** hides the results. It works on your phone too.
+- The search only finds games sold on Steam. Prices for the same search are remembered for 10 minutes, so searching again is instant.
+
 ## 2.4.0 (2026-12-13)
 
 - **Loot Radar has its own font.** "Loot Radar Display" was drawn just for Loot Radar: wide, geometric capitals with a sharp angled cut. It's used for the logo name, page titles, card headings (now with a glowing lime accent line), the big numbers and the countdown. Small text stays in the easy-to-read font as before.
