@@ -123,12 +123,12 @@
     -webkit-mask: conic-gradient(from 0deg at 51% 48.55%, #000 calc(var(--p) * 1%), transparent calc(var(--p) * 1% + .5%));
             mask: conic-gradient(from 0deg at 51% 48.55%, #000 calc(var(--p) * 1%), transparent calc(var(--p) * 1% + .5%)); }
   .k-ring.none { visibility: hidden; }
-  /* the radar sweep: the lit dial again, seen through a turning beam. Only inside the dial, so the rim still shows the progress */
+  /* the radar sweep: the lit dial again, seen through a turning beam. Only inside the dial (progress-dial.png is its exact shape), so the rim still shows the number of drops */
   @property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
   .k-sweep { visibility: hidden; --a: 0deg;
     background: conic-gradient(from var(--a) at 51% 48.55%, transparent 62%, rgba(255, 180, 30, .06) 74%, rgba(255, 190, 45, .55) 99.6%, transparent);
-    -webkit-mask: radial-gradient(29.5% 35.6% at 50.13% 47.22%, #000 97%, transparent), conic-gradient(from var(--a) at 51% 48.55%, transparent 55%, #000 99.6%, transparent); -webkit-mask-composite: source-in;
-            mask: radial-gradient(29.5% 35.6% at 50.13% 47.22%, #000 97%, transparent), conic-gradient(from var(--a) at 51% 48.55%, transparent 55%, #000 99.6%, transparent); mask-composite: intersect; }
+    -webkit-mask: url("/brand/cards/progress-dial.png") 0 0 / 100% 100%, conic-gradient(from var(--a) at 51% 48.55%, transparent 55%, #000 99.6%, transparent); -webkit-mask-composite: source-in;
+            mask: url("/brand/cards/progress-dial.png") 0 0 / 100% 100%, conic-gradient(from var(--a) at 51% 48.55%, transparent 55%, #000 99.6%, transparent); mask-composite: intersect; }
   .k-sweep.on { visibility: visible; animation: k-sweep 5s steps(150) infinite; }  /* 30 steps a second: smooth, and light on the PC */
   @keyframes k-sweep { to { --a: 360deg; } }
   .k-lantern { opacity: 0; transition: opacity .7s; } .k-lantern.on { opacity: 1; animation: k-flicker 3s ease-in-out infinite; }
@@ -972,7 +972,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
       </div>
 
       <div class="stat">
-        <div class="ill layers" data-hide="christmas easter halloween" aria-hidden="true"><div id="k-progress"><!-- a radar that sweeps, in a ring that fills with the average progress -->
+        <div class="ill layers" data-hide="christmas easter halloween" aria-hidden="true"><div id="k-progress"><!-- a radar that sweeps, in a ring that fills one mark per drop, up to 12 -->
           <img src="/brand/cards/progress-empty.png" alt="" loading="lazy"><img src="/brand/cards/progress-full.png" alt="" loading="lazy" class="k-sweep"><img src="/brand/cards/progress-full.png" alt="" loading="lazy" class="k-ring">
         </div></div>
         <svg class="ill" data-only="christmas" viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><!-- an advent wreath with a candle -->
@@ -2201,12 +2201,13 @@ function renderStats() {
 
 /* the normal look's stat cards (layers in web/brand/cards): ring, lanterns and zodiac clock */
 let handTurn = 0;
+const DIAL_MARKS = [37, 63.8, 90.3, 114.3, 141.2, 179.9, 219.1, 246.6, 269.7, 295.6, 322.9];  // where the marks sit, in degrees (the dial is drawn at an angle)
 function drawCards(inProg, liveCount, left) {
-  const timed = inProg.filter(d => d.required > 0);
-  const avg = timed.length ? timed.reduce((a, d) => a + Math.min(1, Math.max(0, d.current / d.required)), 0) / timed.length * 100 : 0;
-  const ring = $("#k-progress .k-ring");
-  ring.style.setProperty("--p", avg); ring.classList.toggle("none", avg <= 0);
-  $("#k-progress .k-sweep").classList.toggle("on", timed.length > 0);  // the radar sweeps while drops are in progress
+  // the ring: one of the dial's 12 marks per drop, full at 12 or more
+  const n = Math.min(12, inProg.length), ring = $("#k-progress .k-ring");
+  ring.style.setProperty("--p", n === 12 ? 100 : n ? (DIAL_MARKS[n - 1] + 2) / 3.6 : 0);  // + 2 degrees: the mark itself lights up too
+  ring.classList.toggle("none", !n);
+  $("#k-progress .k-sweep").classList.toggle("on", n > 0);  // the radar sweeps while drops are in progress
   $$("#k-live .k-lantern").forEach((l, i) => l.classList.toggle("on", i < liveCount));
   const want = (left % 60) * 6;  // one turn is an hour, so it winds back to the rat at the top
   handTurn += ((want - handTurn) % 360 + 540) % 360 - 180;  // the short way round, never a full spin
