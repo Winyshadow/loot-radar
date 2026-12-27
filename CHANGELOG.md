@@ -19,7 +19,8 @@ A new look. Everything works as before and nothing has moved.
   - Live campaigns: a bonsai with a lit lantern for each live campaign, up to eight.
   - Watch time left: a zodiac clock that winds back as the time runs down. One turn is an hour.
 - **The tray icon shows what's going on:** idle, a sweeping radar during a check, a found drop (until you open Loot Radar), or an error when a check fails or the miner keeps crashing. It's also sharper.
-- The Christmas, Easter, Halloween and New Year looks stay. New Year uses the new cards.
+- **New Year has a new banner:** a neon city on the water, with fireworks around the year in neon numbers. It shows in January, and in Settings → Preferences → Seasonal look.
+- The Christmas, Easter and Halloween looks stay.
 - If Windows is set to show fewer animations, the cards stay still.
 
 ## 2.5.0 (2026-12-22)

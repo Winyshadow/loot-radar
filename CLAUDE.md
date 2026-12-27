@@ -43,7 +43,7 @@ So: whatever is on `main` with a higher `VERSION` reaches zip copies straight aw
 - `START.bat`: first-run setup (Python, venv, packages), then `launcher.py --prepare` (visible) and `pythonw launcher.py` (tray, no console).
 - Installed app: `LootRadar.exe` is `launcher.py` frozen by PyInstaller (`build/lootradar.spec`); it starts `LootRadar.exe --run` as Loot Radar itself. `app/window.py`: its own window (pywebview + WebView2; closing hides to the tray; falls back to the browser). `build/installer.iss`: the Inno Setup script.
 - `app/lootradar.py`: Flask server on 127.0.0.1:5577, scheduler, API. `app/web/index.html`: the whole dashboard (single file).
-- `app/web/brand/`: the artwork (page icons, stat card layers, tray states, wolf mask). It's made outside the project: don't draw icons in code, ask the owner for missing ones. `app/tray.py` picks the tray picture.
+- `app/web/brand/`: the artwork (page icons, stat card layers, tray states, wolf mask, New Year banner). It's made outside the project: don't draw icons in code, ask the owner for missing ones. `app/tray.py` picks the tray picture.
 - `app/checks.py`: drop campaigns, alerts, Steam news, mining priority, PC-scan merge. `app/gamescan.py`: other launchers.
 - `app/waits.py`: why a running drop isn't being mined (channel-only campaign offline, no streams, queued), served in `/api/now` as `waits`.
 - `app/minerctl.py` / `miner.py` / `miner_bridge.py` / `memguard.py`: the built-in Twitch Drops Miner (SimpliAj/twitchdropsminer, MIT): install/update, API, Twitch login hand-off, memory guard.
