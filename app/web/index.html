@@ -1155,6 +1155,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
           <button class="pill sm" data-df="live">Live now</button>
           <button class="pill sm" data-df="lib">In my library</button>
           <button class="pill sm" data-df="mine">Added</button>
+          <button class="pill sm" data-df="new">Not added</button>
         </div>
         <div class="right">
           <input id="add-name" placeholder="Not listed? Exact Twitch name" style="width:240px; border-radius:99px; padding:8px 14px">
@@ -2559,6 +2560,7 @@ function renderAllDrops() {
     || x.campaigns.some(c => (c.name || "").toLowerCase().includes(q) || c.rewards.some(r => (r || "").toLowerCase().includes(q))));
   if (dfilter === "live") g = g.filter(x => x.active);
   if (dfilter === "mine") g = g.filter(x => x.mode !== "off");
+  if (dfilter === "new") g = g.filter(x => x.mode === "off");
   if (dfilter === "lib") g = g.filter(x => x.owned);
   $("#dcount").innerHTML = `<b>${g.length}</b> of ${ALL.length} games`;
   const sig = JSON.stringify([q, dfilter, g.map(x => [x.game_name, x.mode])]);

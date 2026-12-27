@@ -8,6 +8,7 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 
 ## 2.5.2 (2026-12-28)
 
+- **Browse Drops has a "Not added" filter**, next to Added: every game with drops that you haven't picked yet.
 - **New Year no longer has specks falling behind the page.** They looked like the Christmas snow in another colour. The page now keeps its normal background, and the fireworks stay in the banner.
 
 ## 2.5.1 (2026-12-28)
