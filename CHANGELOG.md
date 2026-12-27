@@ -6,7 +6,7 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
-## 2.5.1 (2026-12-27)
+## 2.5.1 (2026-12-28)
 
 A new look. Everything works as before and nothing has moved.
 
@@ -15,7 +15,7 @@ A new look. Everything works as before and nothing has moved.
 - **New page icons** in the menu, on the PC and the phone.
 - **New pictures on the four Overview cards, and they show something:**
   - Drops claimed: a stack of coins. A new coin lands on it when a drop is claimed.
-  - Drops in progress: a radar ring that fills up with your average progress.
+  - Drops in progress: a sweeping radar, in a ring that fills up with your average progress.
   - Live campaigns: a bonsai with a lit lantern for each live campaign, up to eight.
   - Watch time left: a zodiac clock that winds back as the time runs down. One turn is an hour.
 - **The tray icon shows what's going on:** idle, a sweeping radar during a check, a found drop (until you open Loot Radar), or an error when a check fails or the miner keeps crashing. It's also sharper.
