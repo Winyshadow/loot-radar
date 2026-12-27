@@ -60,7 +60,7 @@ VSVersionInfo(
 "@
 [IO.File]::WriteAllText("$work\version_info.txt", $info, $utf8)
 
-# --- installer pictures: the radar icon on Loot Radar's dark blue (Inno Setup wants BMP) ---------
+# --- installer pictures: the radar icon on Loot Radar's black (Inno Setup wants BMP) ---------
 $pics = @"
 from PIL import Image
 icon = Image.open(r"$root\art\app-icon.png").convert("RGBA")
@@ -70,7 +70,7 @@ def make(w, h, size, out, bg):
     img.paste(i, ((w - size) // 2, (h - size) // 2 if h < 2 * w else h // 3 - size // 2), i)
     img.save(out)
 for s in (1, 2):
-    make(164 * s, 314 * s, 120 * s, rf"$work\wizard-large-{s}.bmp", (7, 27, 39))
+    make(164 * s, 314 * s, 120 * s, rf"$work\wizard-large-{s}.bmp", (11, 11, 13))
     make(55 * s, 55 * s, 49 * s, rf"$work\wizard-small-{s}.bmp", (255, 255, 255))
 "@
 [IO.File]::WriteAllText("$work\pictures.py", $pics, $utf8)

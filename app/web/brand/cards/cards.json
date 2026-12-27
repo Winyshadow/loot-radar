@@ -1,0 +1,56 @@
+{
+ "canvas": [
+  600,
+  360
+ ],
+ "note": "Every PNG here is a full 600x360 canvas. Stack them at the same size and position. Percentages are of the canvas.",
+ "live_campaigns": {
+  "base": "live-base.png",
+  "lanterns": [
+   "live-lantern-1.png",
+   "live-lantern-2.png",
+   "live-lantern-3.png",
+   "live-lantern-4.png",
+   "live-lantern-5.png",
+   "live-lantern-6.png",
+   "live-lantern-7.png",
+   "live-lantern-8.png"
+  ]
+ },
+ "watch_time_left": {
+  "base": "time-base.png",
+  "glows_clockwise_from_top": [
+   "time-glow-01-rat.png",
+   "time-glow-02-ox.png",
+   "time-glow-03-tiger.png",
+   "time-glow-04-rabbit.png",
+   "time-glow-05-dragon.png",
+   "time-glow-06-snake.png",
+   "time-glow-07-horse.png",
+   "time-glow-08-goat.png",
+   "time-glow-09-monkey.png",
+   "time-glow-10-rooster.png",
+   "time-glow-11-dog.png",
+   "time-glow-12-boar.png"
+  ],
+  "hand": "time-hand.png",
+  "cap": "time-cap.png",
+  "pivot_pct": [
+   50.08,
+   48.86
+  ]
+ },
+ "drops_in_progress": {
+  "empty": "progress-empty.png",
+  "full": "progress-full.png",
+  "centre_pct": [
+   51.0,
+   48.55
+  ]
+ },
+ "drops_claimed": {
+  "base": "claimed-base.png",
+  "coin": "claimed-coin.png",
+  "note": "the coin layer is drawn at its landing spot on top of the stack"
+ }
+}

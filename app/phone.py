@@ -265,17 +265,17 @@ def running() -> bool:
 PIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Loot Radar</title><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">
-<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#071b27">
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#070708">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <style>
- body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(160deg,#0b2a3b,#071b27 70%);
-      color:#e8f3f7;font:16px/1.5 "Segoe UI",system-ui,sans-serif;padding:20px;box-sizing:border-box}
- .box{width:100%;max-width:340px;text-align:center;background:rgba(13,42,58,.7);border:1px solid rgba(160,220,245,.2);border-radius:22px;padding:28px 22px}
- img{width:64px;height:64px;border-radius:16px} h1{font-size:22px;margin:12px 0 4px} p{color:#93b4c2;font-size:14px;margin:0 0 18px}
+ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#070708;
+      color:#efe8dc;font:16px/1.5 "Segoe UI",system-ui,sans-serif;padding:20px;box-sizing:border-box}
+ .box{width:100%;max-width:340px;text-align:center;background:#111014;border:1px solid rgba(239,232,220,.15);border-radius:22px;padding:28px 22px}
+ img{width:64px;height:64px;border-radius:16px} h1{font-size:22px;margin:12px 0 4px} p{color:#a9a2ad;font-size:14px;margin:0 0 18px}
  input{width:100%;box-sizing:border-box;font:inherit;font-size:28px;letter-spacing:10px;text-align:center;padding:12px;border-radius:14px;
-       border:1px solid rgba(160,220,245,.3);background:rgba(4,20,30,.6);color:#e8f3f7}
- button{margin-top:14px;width:100%;font:inherit;font-weight:700;padding:13px;border-radius:99px;border:0;background:#b6f03c;color:#0a2230}
- .err{color:#ff6b7a;font-size:14px;min-height:21px;margin-top:10px}
+       border:1px solid rgba(239,232,220,.25);background:#070708;color:#efe8dc}
+ button{margin-top:14px;width:100%;font:inherit;font-weight:700;padding:13px;border-radius:99px;border:0;background:#e8c547;color:#1a1404}
+ .err{color:#ff6b70;font-size:14px;min-height:21px;margin-top:10px}
 </style></head><body><form class="box" id="f">
 <img src="/icon.png" alt=""><h1>Loot Radar</h1><p>Enter the PIN from Settings &rarr; Phone access on your PC.</p>
 <input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="------" autofocus>

@@ -15,8 +15,8 @@ _win = None
 _ready = threading.Event()
 _state = {"hidden": False}  # is the window hidden in the tray right now?
 TITLE = "Loot Radar"
-CHROME = "#0b2636"  # the menu bar's colour (--chrome in index.html); the title bar gets it too
-TEXT = "#e8f3f7"
+CHROME = "#0b0b0d"  # the menu bar's colour (--chrome in index.html); the title bar gets it too
+TEXT = "#efe8dc"
 
 
 def _colorref(hex_color: str) -> int:
@@ -134,7 +134,7 @@ def run(url: str, hidden: bool, storage: str, on_first_close=None) -> None:
     # ?app=window: the page drops its browser look (rounded card, gap) and fills the window
     url = url.rstrip("/") + "/?app=window"
     _win = webview.create_window(TITLE, url, width=1380, height=900, min_size=(420, 560),
-                                 hidden=hidden, background_color="#071b27", text_select=True)
+                                 hidden=hidden, background_color="#070708", text_select=True)
     _win.events.closing += closing
     _win.events.shown += shown
     _win.events.loaded += ready  # a hidden window loads its page too

@@ -30,6 +30,7 @@ import waits
 import phone
 import steam
 import store
+import tray
 import window
 from miner import Miner, MinerError
 
@@ -136,7 +137,7 @@ def manifest():
     """Lets "Add to Home Screen" on a phone show Loot Radar like an app."""
     return jsonify({
         "name": "Loot Radar", "short_name": "Loot Radar", "start_url": "/#/overview", "display": "standalone",
-        "background_color": "#071b27", "theme_color": "#071b27",
+        "background_color": "#070708", "theme_color": "#070708",
         "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}],
     }), 200, {"Content-Type": "application/manifest+json"}
 
@@ -247,6 +248,8 @@ def api_state():
     settings = {k: v for k, v in cfg.items() if k != "games"}
     settings["start_with_windows"] = autostart.enabled()  # lives in Windows, not in config.json
     remote = phone.is_phone_request(request)
+    if not remote:  # the page only asks while it's on screen
+        tray.seen()
     settings = phone.redact(settings) if remote else {k: v for k, v in settings.items() if k != "phone_token"}
     miner_running, miner_builtin_running = minerctl.run_state()  # one look at the process list
     return jsonify({
@@ -796,10 +799,12 @@ def scheduler():
     """Drops + progress every 2 minutes (Steam news on its own slower timer); a light miner
     pause/resume sync and memory check every 30 seconds."""
     last_full = 0.0
+    failed = False  # stays on until a complete round, drop check included, went well (tray icon)
     time.sleep(3)
     while True:
+        full = time.time() - last_full >= CHECK_SECONDS
         try:
-            if time.time() - last_full >= CHECK_SECONDS:
+            if full:
                 last_full = time.time()
                 checks.run_cycle(watcher)
             checks.sync_pause(watcher)
@@ -810,7 +815,11 @@ def scheduler():
                 _bg(deals.check)
             memguard.check()
             minerwatch.tick()  # restart a crashed miner, or let muted mode stand in
+            failed = failed and not full
+            tray.error(failed or bool((store.load_state().get("miner_watch") or {}).get("fallback")))
         except Exception as exc:  # never let the timer die
+            failed = True
+            tray.error(True)
             store.log(f"Check failed: {exc}", "error")
         time.sleep(30)
 
@@ -850,7 +859,6 @@ def _shutdown(stop_miner: bool = False, code: int = 0) -> None:
             watcher.shutdown()
             time.sleep(2)
     finally:
-        import tray
         t = threading.Thread(target=tray.stop, daemon=True)  # never let the icon block an exit
         t.start()
         t.join(2)
@@ -913,7 +921,6 @@ def main():
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
 
     phone.sync(app)  # phone access, if you switched it on (its own server, port 5578)
-    import tray
     if args.console or not tray.available():
         print(f"\n  Loot Radar is running. Dashboard: {url}\n  Close this window to stop it.\n", flush=True)
         _serve()

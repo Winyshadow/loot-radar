@@ -9,6 +9,7 @@ import time
 import notify
 import steam
 import store
+import tray
 from miner import Miner, MinerError
 
 _cycle_lock = threading.Lock()
@@ -442,9 +443,11 @@ def sync_pause(watcher) -> None:
 def run_cycle(watcher=None, force_news: bool = False) -> None:
     if not _cycle_lock.acquire(blocking=False):
         return  # a check is already running
+    tray.scanning(True)
     try:
         _run_cycle(watcher, force_news)
     finally:
+        tray.scanning(False)
         _cycle_lock.release()
 
 
@@ -494,6 +497,7 @@ def _run_cycle(watcher, force_news: bool) -> None:
                 alerted.append(cid)
                 if quiet:
                     continue
+                tray.found()
                 if hook:
                     notify.send(hook, [notify.campaign_embed(c, "off")])
                 store.log(f"Drops for {c.get('game_name')}, a game you have (not set up in Loot Radar yet).")
@@ -525,6 +529,7 @@ def _run_cycle(watcher, force_news: bool) -> None:
             alerted.append(cid)
             if fully_claimed(c) or quiet:
                 continue
+            tray.found()
             if hook and notify.send(hook, [notify.campaign_embed(c, g["mode"])]):
                 store.log(f"Discord: new drop campaign for {c.get('game_name')} — {c.get('name')}.")
             elif hook:
@@ -610,6 +615,8 @@ def _run_cycle(watcher, force_news: bool) -> None:
         with store.edit_state() as fresh:
             cleared_now = set(fresh.get("cleared_drops") or [])
             fresh["completed_drops"] = [e for e in completed if e.get("id") not in cleared_now][-300:]
+            if newly > len(wrong):
+                tray.found()
             if newly or wrong:
                 fresh["claimed_total"] = max(0, int(fresh.get("claimed_total") or 0) + newly - len(wrong))
             if campaigns:  # a just-started miner answers with no campaigns until it has loaded them

@@ -6,6 +6,22 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.5.1 (2026-12-27)
+
+A new look. Everything works as before and nothing has moved.
+
+- **Black, bone white and gold** instead of blue and lime, in the dashboard, the window's title bar, the phone's PIN page and the installer. Small grey text is easier to read.
+- **New icon:** a gold radar that has found a koban, an old Japanese gold coin.
+- **New page icons** in the menu, on the PC and the phone.
+- **New pictures on the four Overview cards, and they show something:**
+  - Drops claimed: a stack of coins. A new coin lands on it when a drop is claimed.
+  - Drops in progress: a radar ring that fills up with your average progress.
+  - Live campaigns: a bonsai with a lit lantern for each live campaign, up to eight.
+  - Watch time left: a zodiac clock that winds back as the time runs down. One turn is an hour.
+- **The tray icon shows what's going on:** idle, a sweeping radar during a check, a found drop (until you open Loot Radar), or an error when a check fails or the miner keeps crashing. It's also sharper.
+- The Christmas, Easter, Halloween and New Year looks stay. New Year uses the new cards.
+- If Windows is set to show fewer animations, the cards stay still.
+
 ## 2.5.0 (2026-12-22)
 
 - **Search any game on the Deals page.** The box at the top of Game Deals now searches the Steam store by name. Type a name and press **Search** (or Enter) to see up to 10 matching games with:
