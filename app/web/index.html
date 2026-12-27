@@ -754,11 +754,7 @@
   .ny-year { display: flex; justify-content: center; gap: 2px; margin: 4px 0 auto; filter: drop-shadow(0 0 12px rgba(0, 229, 255, .45)); }
   .ny-year img { height: 112px; display: block; }
   .ny-text p { margin: 0; font-family: var(--display); font-size: 14px; line-height: 1.55; letter-spacing: .06em; color: #f4eee3; text-shadow: 0 0 3px #00040c, 0 0 8px #00040c, 0 0 16px #00040c; text-wrap: balance; }
-  .ny-close { position: absolute; top: 12px; right: 12px; z-index: 2; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border-radius: 999px;
-    background: rgba(0, 4, 12, .7); border: 1px solid rgba(255, 255, 255, .16); color: #c9d6e2; cursor: pointer; }
-  .ny-close:hover { color: #fff; border-color: rgba(0, 229, 255, .7); }
-  html.ny-hidden .ny-banner { display: none !important; }
-  html[data-season="newyear"]:not(.ny-hidden) #p-overview > .head { margin-top: 22px; }
+  html[data-season="newyear"] #p-overview > .head { margin-top: 22px; }
   html.asleep .ny-banner :is(img, i, b), html.asleep .ny-banner::after { animation-play-state: paused; }
   @media (prefers-reduced-motion: reduce) { .ny-fw *, .ny-banner::after { animation: none; } .ny-fw i, .ny-fw b, .ny-fw.extra { display: none; } }
   @media (max-width: 1020px) { .ny-fw.wide { display: none; } }
@@ -902,8 +898,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
   <span class="ny-fw wide extra" style="--x:calc(50% - 245px); --y:24cqh; --big:74px; --c:#fff3d0; --d:-5.6s"><b></b><i></i><img src="/brand/new-year/burst-star.png" alt="" loading="lazy"></span>
   <span class="ny-fw extra" style="--x:5%; --y:30cqh; --big:104px; --c:#ff2dc8; --d:-5.2s"><b></b><i></i><img src="/brand/new-year/burst-circuit.png" alt="" loading="lazy"></span>
   <span class="ny-fw wide extra" style="--x:calc(50% + 245px); --y:20cqh; --big:70px; --c:#fff3d0; --d:-.1s"><b></b><i></i><img src="/brand/new-year/burst-star.png" alt="" loading="lazy"></span></div>
-  <div class="ny-text"><div class="ny-kicker">Happy New Year</div><div class="ny-year" role="img"></div><p>Wishing you a new year filled with new games, bigger adventures and endless victories.</p></div>
-  <button class="ny-close" type="button" title="Hide until next New Year" aria-label="Hide the New Year banner until next year"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="ny-text"><div class="ny-kicker">Happy New Year</div><div class="ny-year" role="img"></div><p>Wishing you a new year filled with new games, bigger adventures and endless victories.</p></div></div>
 <!--/S:nybanner-->
     <div class="head">
       <h1>Loot Overview</h1>
@@ -1863,15 +1858,11 @@ function applySeason() {
 }
 
 // New Year: the banner above Overview shows the year (a preview in December shows the coming one).
-// Its × hides it until next New Year; a preview always shows it.
+// It stays for as long as the New Year look does (all of January): there's no way to close it, on purpose.
 function newYearDecorate() {
   const d = new Date(), y = d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear();
   $$(".ny-year").forEach(e => { e.setAttribute("aria-label", y);
     e.innerHTML = [...String(y)].map(n => `<img src="/brand/new-year/${n}.png" alt="">`).join(""); });
-  let closed = false;
-  const hide = () => document.documentElement.classList.toggle("ny-hidden", closed || (!seasonPreview && store("lr-ny-hidden") === y));
-  hide();
-  $(".ny-close").addEventListener("click", () => { if (!seasonPreview) store("lr-ny-hidden", y); closed = true; hide(); });
 }
 
 // Specks on a canvas behind the page: snow falling (Christmas), golden light rising (Easter), embers rising
