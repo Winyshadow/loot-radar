@@ -6,6 +6,10 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.5.2 (2026-12-28)
+
+- **New Year no longer has specks falling behind the page.** They looked like the Christmas snow in another colour. The page now keeps its normal background, and the fireworks stay in the banner.
+
 ## 2.5.1 (2026-12-28)
 
 A new look. Everything works as before and nothing has moved.

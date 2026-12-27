@@ -722,14 +722,10 @@
   html[data-season="halloween"] .stat:hover { border-color: rgba(255, 154, 46, .45); }
   html[data-season="halloween"] :is(.stat, .ncard)::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 16px; pointer-events: none; background: var(--h-ground) left bottom / 160px 16px repeat-x; }
   html[data-season="halloween"] :is(.stat:nth-child(4), #now-points)::after { height: 44px; background: var(--h-pumpkin) right 8px bottom 2px / 54px auto no-repeat, var(--h-ground) left bottom / 160px 16px repeat-x; }
-  /* New Year (January): a big banner above Overview (a neon city with fireworks; art in brand/new-year), gold accents, glitter */
+  /* New Year (January): a big banner above Overview (a neon city with fireworks; art in brand/new-year) and gold accents, on the normal background */
   html:not([data-season="newyear"]) [data-only~="newyear"] { display: none !important; }
   html[data-season="newyear"] [data-hide~="newyear"] { display: none !important; }
   html[data-season="newyear"] { --gold: #f2c14e; }
-  html[data-season="newyear"] body {
-    background: radial-gradient(900px 480px at 66% 0%, rgba(242, 193, 78, .1), transparent 62%), radial-gradient(700px 420px at 30% 0%, rgba(255, 122, 182, .06), transparent 62%),
-      radial-gradient(900px 700px at 90% 90%, rgba(90, 160, 255, .06), transparent 60%), linear-gradient(160deg, var(--bg1), var(--bg0) 70%);
-    background-attachment: fixed; }
   .ny-banner { position: relative; overflow: hidden; margin: 18px 6px 0; min-height: clamp(244px, 19vw, 320px); display: flex; background: #00040c;
     border-radius: var(--r-xl); box-shadow: 0 0 34px rgba(0, 229, 255, .1), 0 0 60px rgba(255, 45, 200, .07), 0 18px 40px rgba(0, 0, 0, .35); }
   .ny-banner::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
@@ -1824,7 +1820,7 @@ function easterSunday(y) {  // the Gregorian computus (anonymous algorithm)
 }
 const dayPlus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const SEASONS = [
-  { id: "newyear", name: "New Year", when: "1 to 31 January", ready: true, sky: "glitter", decorate: newYearDecorate,
+  { id: "newyear", name: "New Year", when: "1 to 31 January", ready: true, decorate: newYearDecorate,  // no sky: nothing falls, the banner has the fireworks
     span: y => [new Date(y, 0, 1), new Date(y, 0, 31)] },
   { id: "christmas", name: "Christmas", when: "1 to 31 December", ready: true, sky: "snow", garland: true, decorate: xmasDecorate,
     span: y => [new Date(y, 11, 1), new Date(y, 11, 31)] },
@@ -1872,7 +1868,6 @@ const CALM = matchMedia("(prefers-reduced-motion: reduce)");
 const SKY = {
   snow:   { max: 120, per: 14000, colors: ["#eef7ff"], v: [10, 26], r: [.6, 1.7], a: [.18, .42], sway: [5, 12], twinkle: 0 },
   light:  { max: 70, per: 22000, colors: ["#ffe7a0", "#fff4cf", "#ffd27a"], v: [-6, -14], r: [.6, 1.6], a: [.2, .5], sway: [4, 10], twinkle: .5 },
-  glitter: { max: 60, per: 24000, colors: ["#ffd76a", "#f2c14e", "#fff3c4", "#e8eef5"], v: [5, 12], r: [.6, 1.4], a: [.25, .5], sway: [4, 10], twinkle: .7 },
   embers: { max: 70, per: 22000, colors: ["#ff8a1f", "#ffb347", "#ff6a1a", "#c486ff"], v: [-14, -34], r: [.6, 1.5], a: [.3, .55], sway: [6, 16], twinkle: .6 },
 };
 const Sky = (() => {
