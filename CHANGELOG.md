@@ -14,7 +14,7 @@ A new look. Everything works as before and nothing has moved.
 - **New icon:** a gold radar that has found a koban, an old Japanese gold coin.
 - **New page icons** in the menu, on the PC and the phone.
 - **New pictures on the four Overview cards, and they show something:**
-  - Drops claimed: a stack of coins. A new coin lands on it when a drop is claimed.
+  - Drops claimed: a glittering stack of coins. A new coin lands on it when a drop is claimed.
   - Drops in progress: a sweeping radar, in a ring that fills up with your average progress.
   - Live campaigns: a bonsai with a lit lantern for each live campaign, up to eight.
   - Watch time left: a zodiac clock that winds back as the time runs down. One turn is an hour.

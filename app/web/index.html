@@ -112,6 +112,12 @@
   .layers img { position: absolute; inset: 0; width: 100%; height: 100%; }
   .k-coin { opacity: 0; } .k-coin.drop { animation: k-coin .75s cubic-bezier(.5, 0, .9, .6); }
   @keyframes k-coin { 0% { opacity: 1; transform: translateY(-110%); } 78% { opacity: 1; transform: none; } 88% { opacity: 1; transform: translateY(-4%); } 100% { opacity: 1; transform: none; } }
+  /* the stack glitters: light glides over the gold, and sparkles (cut from the art) twinkle here and there */
+  .k-shine { filter: brightness(1.75) saturate(1.1); animation: k-shine 6s linear infinite;
+    -webkit-mask: linear-gradient(112deg, transparent 42%, #000 50%, transparent 58%) 100% 0 / 300% 100% no-repeat; mask: linear-gradient(112deg, transparent 42%, #000 50%, transparent 58%) 100% 0 / 300% 100% no-repeat; }
+  @keyframes k-shine { 0%, 12% { -webkit-mask-position: 85% 0; mask-position: 85% 0; } 45%, 100% { -webkit-mask-position: 15% 0; mask-position: 15% 0; } }
+  .layers .k-spark { inset: auto; left: calc(var(--x) - var(--s) / 2); top: calc(var(--y) - var(--s) * 5 / 6); width: var(--s); height: auto; opacity: 0; animation: k-spark 4.8s ease-in-out var(--d) infinite both; }
+  @keyframes k-spark { 0% { opacity: 0; transform: scale(.15) rotate(-25deg); } 9% { opacity: 1; transform: scale(1); } 15% { opacity: .8; transform: scale(.82); } 26%, 100% { opacity: 0; transform: scale(.15) rotate(25deg); } }
   @property --p { syntax: "<number>"; inherits: false; initial-value: 0; }  /* the ring: 0 to 100, clockwise from the top */
   .k-ring { --p: 0; transition: --p .8s ease-out;
     -webkit-mask: conic-gradient(from 0deg at 51% 48.55%, #000 calc(var(--p) * 1%), transparent calc(var(--p) * 1% + .5%));
@@ -121,8 +127,8 @@
   @property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
   .k-sweep { visibility: hidden; --a: 0deg;
     background: conic-gradient(from var(--a) at 51% 48.55%, transparent 62%, rgba(255, 180, 30, .06) 74%, rgba(255, 190, 45, .55) 99.6%, transparent);
-    -webkit-mask: radial-gradient(29.2% 35.4% at 51% 48.2%, #000 97%, transparent), conic-gradient(from var(--a) at 51% 48.55%, transparent 55%, #000 99.6%, transparent); -webkit-mask-composite: source-in;
-            mask: radial-gradient(29.2% 35.4% at 51% 48.2%, #000 97%, transparent), conic-gradient(from var(--a) at 51% 48.55%, transparent 55%, #000 99.6%, transparent); mask-composite: intersect; }
+    -webkit-mask: radial-gradient(29.5% 35.6% at 50.13% 47.22%, #000 97%, transparent), conic-gradient(from var(--a) at 51% 48.55%, transparent 55%, #000 99.6%, transparent); -webkit-mask-composite: source-in;
+            mask: radial-gradient(29.5% 35.6% at 50.13% 47.22%, #000 97%, transparent), conic-gradient(from var(--a) at 51% 48.55%, transparent 55%, #000 99.6%, transparent); mask-composite: intersect; }
   .k-sweep.on { visibility: visible; animation: k-sweep 5s steps(150) infinite; }  /* 30 steps a second: smooth, and light on the PC */
   @keyframes k-sweep { to { --a: 360deg; } }
   .k-lantern { opacity: 0; transition: opacity .7s; } .k-lantern.on { opacity: 1; animation: k-flicker 3s ease-in-out infinite; }
@@ -131,7 +137,7 @@
   .k-hand { transform-origin: 50.08% 48.86%; transition: transform .8s ease-in-out; }
   .k-glow { opacity: 0; transition: opacity .4s; } .k-glow.on { opacity: 1; } .idle > .k-glow.on { opacity: .5; }
   html.asleep .layers img { animation-play-state: paused; }  /* the window is closed to the tray */
-  @media (prefers-reduced-motion: reduce) { .layers img { animation: none !important; transition: none !important; } .k-sweep { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .layers img { animation: none !important; transition: none !important; } .k-sweep, .k-shine, .k-spark { display: none; } }
   .float { animation: float 5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   .float.d2 { animation-delay: -1.6s; } .float.d3 { animation-delay: -3.1s; }
   @keyframes float { 50% { transform: translateY(-6px); } }
@@ -917,8 +923,9 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
 
     <div class="stats">
       <div class="stat">
-        <div class="ill layers" data-hide="christmas easter halloween" aria-hidden="true"><div id="k-claimed"><!-- a stack of koban coins; a claimed drop lands on it -->
-          <img src="/brand/cards/claimed-base.png" alt="" loading="lazy"><img src="/brand/cards/claimed-coin.png" alt="" loading="lazy" class="k-coin">
+        <div class="ill layers" data-hide="christmas easter halloween" aria-hidden="true"><div id="k-claimed"><!-- a glittering stack of koban coins; a claimed drop lands on it -->
+          <img src="/brand/cards/claimed-base.png" alt="" loading="lazy"><img src="/brand/cards/claimed-base.png" alt="" loading="lazy" class="k-shine"><img src="/brand/cards/claimed-coin.png" alt="" loading="lazy" class="k-coin">
+          <img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:42.25%; --y:16.9%; --s:20%; --d:-0.2s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:68.9%; --y:30.1%; --s:18%; --d:-2.7s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:27.5%; --y:61.1%; --s:13%; --d:-1.5s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:68.2%; --y:79.3%; --s:16%; --d:-3.9s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:57%; --y:9.5%; --s:11%; --d:-4.4s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:33%; --y:38%; --s:12%; --d:-3.3s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:60%; --y:47%; --s:10%; --d:-0.9s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:40%; --y:85%; --s:10%; --d:-2.1s">
         </div></div>
         <svg class="ill" data-only="christmas" viewBox="0 0 240 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><!-- a wrapped present -->
           <ellipse cx="120" cy="124" rx="86" ry="16" fill="url(#g-glow-gold)"/>
