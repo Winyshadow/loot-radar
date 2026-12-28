@@ -7,11 +7,12 @@ import threading
 import time
 
 import alerts
+import linkwatch
 import notify
 import steam
 import store
 import tray
-from miner import Miner, MinerError
+from miner import Miner, MinerError, linked
 
 _cycle_lock = threading.Lock()
 
@@ -379,6 +380,21 @@ def sync_miner(miner: Miner, cfg: dict, campaigns: list[dict] | None) -> None:
                                                   "(nothing picked)" if not picked else "(nothing to mine right now)"))
 
 
+def _check_links(cfg: dict, miner: Miner, campaigns: list[dict]) -> None:
+    try:
+        user = (miner.status().get("login") or {}).get("user_login") or ""
+    except MinerError:
+        return
+    games = cfg.get("games") or {}
+    picked = any(g.get("mode") in ("miner", "muted") for g in games.values())
+
+    def mined(name: str) -> bool:
+        m = match_game(games, name)
+        return m[1]["mode"] in ("miner", "muted") if m else not picked  # nothing picked: the miner does them all
+
+    linkwatch.check(cfg, campaigns, user, mined, has_watch_work)
+
+
 # ------------------------------------------------------------------ completed drops
 def _note_claims(camp: dict, completed: list, cleared: set) -> None:
     """Add newly claimed drops to the Completed list (unless you've cleared them)."""
@@ -512,7 +528,7 @@ def _run_cycle(watcher, force_news: bool) -> None:
         relevant.append({
             "id": c.get("id"), "appid": appid, "mode": g["mode"], "game_name": c.get("game_name"),
             "name": c.get("name"), "active": c.get("active"), "upcoming": c.get("upcoming"),
-            "starts_at": c.get("starts_at"), "ends_at": c.get("ends_at"), "linked": c.get("linked"),
+            "starts_at": c.get("starts_at"), "ends_at": c.get("ends_at"), "linked": linked(c),
             "link_url": c.get("link_url"), "claimed_drops": c.get("claimed_drops"),
             "total_drops": c.get("total_drops"), "watched_minutes": sum(p[0] for p in progress),
             "box_art": c.get("game_box_art_url") or "", "subs_only": bool(c.get("subscription_required")),
@@ -550,6 +566,7 @@ def _run_cycle(watcher, force_news: bool) -> None:
             sync_miner(miner, cfg, campaigns)
         except MinerError as exc:
             store.log(f"Couldn't update the miner's game list: {exc}", "warn")
+        _check_links(cfg, miner, campaigns)
 
     # 3) Muted-stream mode: pick what to watch (manual choice first, then soonest-ending campaign)
     muted_target = state.get("muted_manual") or None

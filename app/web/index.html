@@ -1830,7 +1830,7 @@ async function saveDeals(extra) {
 /* ---------------- alerts: free games, deals and news on one page (alerts.py) */
 const AL_KINDS = [["free", "Free games", "/brand/nav/free-games.png"], ["deal", "Deals", "/brand/nav/deals.png"], ["news", "News", "/brand/nav/loot-feed.png"]];
 const AL_ROWS = [["free", "Free games", "Games you can claim for keeps"], ["deals", "Deals", "Games you marked, once per sale"], ["news", "Steam news", "Posts about games you follow"], ["shows", "Game events", "Once, on the day a show or sale starts"],
-  ["drops", "Twitch drops", "Always on the Overview"], ["login", "Twitch sign-in", "Once, when Twitch signs the miner out"], ["system", "System messages", "Always in System logs"]];
+  ["drops", "Twitch drops", "Always on the Overview"], ["login", "Twitch sign-in and links", "Once, when Twitch signs the miner out or drops your game links"], ["system", "System messages", "Always in System logs"]];
 let ALERTS = null, AL_NEW = new Set(), alSig = "";  // AL_NEW: what was new when you came in; keeps its tag until you leave
 let AL = { sort: "new", good: false, ...(store("lr-al") || {}), kind: "free", plat: "", game: "", sub: "trailers", show: "", on: "" };  // sort and "well rated" are remembered
 const alSave = () => store("lr-al", { sort: AL.sort, good: AL.good });
@@ -2826,12 +2826,15 @@ let RECHECKING = false;
 async function recheckLinks(game) {
   if (RECHECKING) return;
   RECHECKING = true; showRecheck();
+  const before = new Set(S.campaigns.filter(c => c.active && !c.linked && ["miner", "muted"].includes(c.mode)).map(c => c.game_name));
   try {
     const r = await api("/api/miner/recheck", {}), left = game ? r.unlinked.filter(g => g === game) : r.unlinked;
     if ($("#p-browse").classList.contains("on") && r.result === "ok") await loadAllDrops();
     const x = game && r.result === "ok" ? ALL.find(d => d.game_name === game) : null, still = x ? x.campaigns.some(c => !c.linked) : left.length > 0;
+    const got = game ? [] : [...before].filter(g => !r.unlinked.includes(g));  // relinking one by one: say what worked, not what's left
     const [text, kind] = {
-      ok: still ? [`Twitch still says ${game || left.join(", ")} isn't linked. Check that you linked this Twitch account: ${(S.miner_account || {}).user || "?"}.`, "bad"]
+      ok: got.length && still ? [`Linked: ${got.join(", ")}. ${left.length} still to go.`, "ok"]
+        : still ? [`Twitch still says ${game || (left.length > 3 ? left.length + " games" : left.join(", "))} ${game || left.length === 1 ? "isn't" : "aren't"} linked. Check that you linked this Twitch account: ${(S.miner_account || {}).user || "?"}.`, "bad"]
                 : [`${game ? game + " is" : "Your games are"} linked.${x && !["miner", "muted"].includes(x.mode) ? "" : " Mining starts by itself."}`, "ok"],
       dead: ["Twitch signed the miner out. Sign in again on the Overview, then your links show up.", "bad"],
       failed: ["The miner couldn't get an answer from Twitch. Try again in a few minutes.", "bad"],
@@ -2851,14 +2854,28 @@ function renderLinkBanner(camps) {
   const need = new Map();
   for (const c of camps) if (c.active && !c.linked && ["miner", "muted"].includes(c.mode) && !need.has(c.game_name))
     need.set(c.game_name, c.link_url || "https://www.twitch.tv/drops/campaigns");
-  const el = $("#link-banner");
-  const show = need.size && !loginDead();  // signed out: what Twitch said about links is old news
+  const el = $("#link-banner"), lost = (S.links_lost || {}).games || [];
+  const show = (need.size || lost.length) && !loginDead();  // signed out: what Twitch said about links is old news
   el.style.display = show ? "" : "none";
   if (!show) return;
+  if (lost.length) return renderLostLinks(el, lost, need);
   el.innerHTML = `<b>⚠️ ${need.size} game${need.size === 1 ? " can't" : "s can't"} mine yet</b>
     <span class="muted">Link your game account on Twitch first: Twitch doesn't count watch time until you do. Loot Radar sees a new link within half an hour, or straight away with Check again.</span>
     <div class="links" style="margin-left:auto">${[...need].map(([g, url]) =>
       `<a href="${esc(url)}" target="_blank"><button class="sm">Link ${esc(g)}</button></a>`).join("")}${recheckBtn("")}</div>`;
+}
+
+// Many links gone at once (linkwatch.py): Twitch did that, not you. Say so once, the urgent games first.
+function renderLostLinks(el, lost, need) {
+  const first = lost.filter(g => g.todo), names = new Set(lost.map(g => g.name)), rest = lost.filter(g => !g.todo).map(g => g.name);
+  for (const [name, url] of need) if (!names.has(name)) first.push({ name, url });
+  const day = iso => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  el.innerHTML = `<b>⚠️ Twitch dropped your links to ${lost.length} game${lost.length === 1 ? "" : "s"}</b>
+    <span class="muted">This can happen after you change your Twitch password. ${first.length ? `Link ${first.length === 1 ? "this one" : "these"} again to keep earning drops${first.length > 1 ? ", the one that ends soonest is first" : ""}.` : "Nothing urgent: you have no drops left to earn there right now."}
+    Does a game say it's still linked? Unlink it there, then link it again.</span>
+    <div class="links">${first.map(g => `<a href="${esc(g.url || "https://www.twitch.tv/drops/campaigns")}" target="_blank"><button class="sm">Link ${esc(g.name)}${g.ends ? ` <span class="faint">until ${esc(day(g.ends))}</span>` : ""}</button></a>`).join("")}
+      ${recheckBtn("")}<button class="sm" data-act="links-ok" title="Hide this message">Got it</button></div>
+    ${rest.length ? `<span class="faint" style="flex-basis:100%"><b>Can wait until their next drops:</b> ${rest.map(esc).join(", ")}</span>` : ""}`;
 }
 
 function renderRunning() {
@@ -3199,7 +3216,7 @@ function renderAllDrops() {
         <td><div class="who">${img(boxArt(x.box_art), "art")}<div><b>${esc(x.game_name)}</b>
           ${x.owned ? `<div class="row" style="gap:6px;margin-top:3px"><span class="store ${esc(x.source)}">${x.source === "steam" ? "On Steam" : (x.installed === false ? "Owned · " : "Installed · ") + esc(STORE[x.source] || x.source)}</span>${!same(x.owned, x.game_name) ? `<span class="faint">${esc(x.owned)}</span>` : ""}</div>` : ""}</div></div></td>
         <td>${camps}</td>
-        <td>${linked ? '<span class="tag ok">Linked</span>' : `<a class="tag warn" href="${esc(link)}" target="_blank">Link account</a><div style="margin-top:8px">${recheckBtn(x.game_name)}</div>`}</td>
+        <td>${linked ? `<span class="tag ok">${x.campaigns.every(c => c.no_link) ? "No link needed" : "Linked"}</span>` : `<a class="tag warn" href="${esc(link)}" target="_blank">Link account</a><div style="margin-top:8px">${recheckBtn(x.game_name)}</div>`}</td>
         <td><div class="seg" data-src="all">${["off","alerts","miner","muted"].map(m => `<button data-m="${m}" class="${x.mode === m ? "on" : ""}">${MODE_LABEL[m]}</button>`).join("")}</div></td></tr>`;
     }).join("")}</tbody></table>`;
 }
@@ -3685,6 +3702,7 @@ document.addEventListener("click", async e => {
     } else if (b.dataset.act === "miner-install") {
       await api("/api/miner/install", {}); toast("Downloading the drop miner…", "ok");
     } else if (b.dataset.act === "miner-signin") { await api("/api/miner/login", {}); toast("A Twitch sign-in window is opening — sign in there.", "ok");
+    } else if (b.dataset.act === "links-ok") { await api("/api/links/ok", {}); S.links_lost = null;
     } else if (b.dataset.recheck !== undefined) { recheckLinks(b.dataset.recheck); return;
     } else if (b.dataset.act === "miner-start") { await api("/api/miner/start", {}); toast("Starting the miner…", "ok");
     } else if (b.dataset.act === "miner-stop") { await api("/api/miner/stop", {}); toast("Miner stopped.");

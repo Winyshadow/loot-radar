@@ -5,10 +5,22 @@ from __future__ import annotations
 import requests
 
 TIMEOUT = 10
+TWITCH_ONLY = {"BADGE", "EMOTE"}  # rewards on Twitch itself
 
 
 class MinerError(Exception):
     pass
+
+
+def link_free(c: dict) -> bool:
+    """Only Twitch badges and emotes: those are yours without linking a game account."""
+    kinds = [str(b.get("type") or "").upper() for d in c.get("drops") or [] for b in d.get("benefits") or []]
+    return bool(kinds) and set(kinds) <= TWITCH_ONLY
+
+
+def linked(c: dict) -> bool:
+    """Nothing left to link for this campaign (a campaign as the miner lists it)."""
+    return bool(c.get("linked")) or link_free(c)
 
 
 class Miner:

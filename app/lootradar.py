@@ -25,6 +25,7 @@ import feedback
 import freegames
 import memguard
 import minerctl
+import linkwatch
 import loginwatch
 import minerwatch
 import updates
@@ -37,7 +38,8 @@ import store
 import trailers
 import tray
 import window
-from miner import Miner, MinerError
+from miner import Miner, MinerError, link_free
+from miner import linked as miner_linked
 
 WEB = paths.WEB_DIR
 PORT = 5577
@@ -276,6 +278,7 @@ def api_state():
         "miner_memory": state.get("miner_memory"),
         "miner_watch": state.get("miner_watch") or {},
         "miner_twitch": state.get("miner_twitch") or {},
+        "links_lost": (state.get("links") or {}).get("lost"),
         "miner_login": getattr(watcher, "miner_login", {"state": "idle", "note": ""}),
         "miner_account": _miner_account(miner_running),
         "last_check": state.get("last_check", 0),
@@ -755,7 +758,8 @@ def api_twitch_drops():
         grp["active"] = grp["active"] or bool(c.get("active"))
         grp["campaigns"].append({
             "name": c.get("name"), "active": c.get("active"), "upcoming": c.get("upcoming"),
-            "starts_at": c.get("starts_at"), "ends_at": c.get("ends_at"), "linked": c.get("linked"),
+            "starts_at": c.get("starts_at"), "ends_at": c.get("ends_at"), "linked": miner_linked(c),
+            "no_link": link_free(c),
             "link_url": c.get("link_url"), "claimed_drops": c.get("claimed_drops"),
             "total_drops": c.get("total_drops"),
             "sub_only": bool(c.get("drops")) and all(checks.is_sub_drop(d) for d in c["drops"]),
@@ -953,6 +957,13 @@ def api_miner_recheck():
     unlinked = sorted({c["game_name"] for c in store.load_state().get("campaigns") or []
                        if c.get("active") and not c.get("linked") and c.get("mode") in ("miner", "muted")})
     return jsonify({"ok": True, "result": result, "unlinked": unlinked})
+
+
+@app.post("/api/links/ok")
+def api_links_ok():
+    """"Got it" on the "Twitch dropped your links" message."""
+    linkwatch.dismiss()
+    return jsonify({"ok": True})
 
 
 @app.post("/api/muted/watch")

@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 
 import requests
 
+from miner import linked
+
 PURPLE = 0x9146FF   # Twitch purple — drop campaigns
 BLUE = 0x1B9AF7     # Steam blue — news
 GREEN = 0x3BA55D
@@ -75,7 +77,7 @@ def campaign_embed(c: dict, mode: str) -> dict:
         {"name": "When", "value": f"{status}\nEnds {_ts(c.get('ends_at', ''))} ({_rel(c.get('ends_at', ''))})", "inline": False},
         {"name": "What you do", "value": MODE_TEXT.get(mode, ""), "inline": False},
     ]
-    if not c.get("linked"):
+    if not linked(c):
         link = c.get("link_url") or "https://www.twitch.tv/drops/campaigns"
         fields.insert(0, {
             "name": "⚠️ Account not linked",
