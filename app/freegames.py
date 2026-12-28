@@ -71,8 +71,25 @@ def platform_of(title: str, platforms: str) -> str:
     for text in re.findall(r"\(([^)]*)\)", title)[::-1] + [p.strip() for p in platforms.split(",")]:
         for word, name in _STORE_WORDS:
             if re.search(rf"\b{re.escape(word)}", text, re.I):
-                return name
+                phone = re.search(r"\(mobile\)", title, re.I) or (re.search(r"\b(android|ios)\b", platforms, re.I) and not re.search(r"\bpc\b", platforms, re.I))
+                return "Epic mobile" if name == "Epic" and phone else name  # free in Epic's phone app only
     return "Other"
+
+
+# Sites that hand out keys. The game is on Steam, but you don't get it there: you need an account on that
+# site, and sometimes points you can only earn there. The page must say so (never "Claim on Steam").
+_KEY_SITES = (("alienware", "Alienware Arena"), ("fanatical", "Fanatical"), ("humble", "Humble Bundle"), ("indiegala", "IndieGala"),
+              ("gleam", "Gleam"), ("steelseries", "SteelSeries"), ("lenovo", "Lenovo"), ("intel", "Intel"), ("discord", "Discord"))
+
+
+def key_site(title: str, instructions: str) -> tuple[str, str]:
+    """("Alienware Arena", "10 ARP") when this is a key from another site, else ("", "")."""
+    if not (re.search(r"\bkeys?\s+giveaway\b", title, re.I)
+            or re.search(r"\b(?:unlock|get|claim|redeem|reveal)\b[^.]*\bkey\b|\bactivate a product\b", instructions, re.I)):
+        return "", ""
+    site = next((name for word, name in _KEY_SITES if re.search(rf"\b{word}\b", f"{title} {instructions}", re.I)), "another site")
+    points = re.search(r"\b(\d+)\s*ARP\b", instructions)
+    return site, f"{points.group(1)} ARP" if points else ""
 
 
 def clean_title(title: str) -> str:
@@ -118,8 +135,10 @@ def from_gamerpower() -> list[dict]:
             continue
         platforms = str(g.get("platforms") or "")
         worth = str(g.get("worth") or "")
+        via, points = key_site(str(g["title"]), str(g.get("instructions") or ""))
         out.append({"id": f"free:gp:{g['id']}", "title": clean_title(str(g["title"])),
                     "platform": platform_of(str(g["title"]), platforms), "url": link,
+                    "via": via, "points": points,
                     "ends": _when(g.get("end_date")), "worth": worth if worth.startswith("$") else "",
                     "steam_key": "steam" in platforms.lower(), "source": "GamerPower"})
     return out
@@ -345,7 +364,7 @@ def check() -> None:
 
 
 def _text(g: dict, now: float) -> str:
-    bits = [f"Free to keep on {g['platform']}" if g["platform"] != "Other" else "Free to keep"]
+    bits = [f"Key from {g['via']}" if g.get("via") else f"Free to keep on {g['platform']}" if g["platform"] != "Other" else "Free to keep"]
     if g.get("ends"):
         left = g["ends"] - now
         bits.append("ends in " + (f"{max(1, round(left / 3600))} hours" if left < 48 * 3600 else f"{round(left / 86400)} days"))
@@ -449,5 +468,8 @@ def _check(now: float) -> None:
 
 
 def wanted(item: dict, cfg: dict) -> bool:
-    """Pop up / post about this one? Your choice: every free game, or only well-rated ones."""
+    """Pop up / post about this one? Your choice: every free game, or only well-rated ones.
+    Never about keys from other sites: those need an account there, and often points."""
+    if item.get("via"):
+        return False
     return cfg.get("free_notify", "good") == "all" or item.get("rating") == "good"

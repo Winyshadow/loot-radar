@@ -6,6 +6,12 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.6.3 (2026-12-28)
+
+- **Steam and Epic pages open in their own app** if it's installed, otherwise in your browser. This now works for claiming free games too. Prefer the browser? Settings → Alerts → **Open Steam and Epic pages in**. Your phone keeps normal web links.
+- **Fixed: "Claim on Steam" that led to another site.** Some giveaways are a Steam key from a site such as Alienware Arena, where you need an account and sometimes points. They now have their own part, **Keys from other sites**, which says what you need. There are no pop-ups about them.
+- **Fixed: games that are free only in Epic's phone app** now say "Epic mobile".
+
 ## 2.6.2 (2026-12-28)
 
 - **More scores on free games**, now also from [IGDB.com](https://www.igdb.com/): players and critics.

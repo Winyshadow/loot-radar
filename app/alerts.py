@@ -125,7 +125,7 @@ def shown(data: dict, cfg: dict) -> list[dict]:
 
 
 def is_unseen(item: dict) -> bool:
-    return not item.get("seen") and not item.get("got") and not item.get("owned")
+    return not item.get("seen") and not item.get("got") and not item.get("owned") and not item.get("via")
 
 
 def summary(cfg: dict) -> dict:

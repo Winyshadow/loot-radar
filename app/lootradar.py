@@ -426,8 +426,8 @@ def api_settings():
         cfg["alert_channels"] = now_on
     if data.get("free_notify") in ("good", "all"):
         cfg["free_notify"] = data["free_notify"]
-    if data.get("open_links") in ("browser", "app"):
-        cfg["open_links"] = data["open_links"]
+    if data.get("open_in") in ("browser", "app"):
+        cfg["open_in"] = data["open_in"]
     if "quiet_hours" in data:
         cfg["quiet_hours"] = bool(data["quiet_hours"])
     for key in ("quiet_from", "quiet_to"):
@@ -666,17 +666,48 @@ def steam_link(url: str) -> str:
     return f"steam://store/{m.group(1)}" if m else f"steam://openurl/{url.strip()}"
 
 
+def epic_link(url: str) -> str:
+    """The same game page in the Epic Games Launcher ("" if it isn't one)."""
+    m = re.fullmatch(r"https://store\.epicgames\.com/(?:[a-z]{2}(?:-[A-Za-z]{2,4})?/)?p/([\w-]+)/?(?:[?#].*)?", str(url).strip())
+    return f"com.epicgames.launcher://store/p/{m.group(1)}" if m else ""
+
+
+def store_page(url: str) -> str:
+    """Where a GamerPower "claim" link leads, asked at the moment you click it (other links: themselves)."""
+    url = str(url).strip()
+    if not re.fullmatch(r"https://www\.gamerpower\.com/open/[\w-]+", url):
+        return url
+    import requests
+    try:
+        r = requests.get(url, headers=freegames.HEADERS, timeout=4, allow_redirects=False)
+    except requests.RequestException:
+        return ""
+    return r.headers.get("Location") or ""
+
+
+def has_program(link: str) -> bool:
+    """Is there a program on this PC for this kind of link? (Without one, Windows would show its own question.)"""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, link.split(":", 1)[0] + r"\shell\open\command"):
+            return True
+    except (ImportError, OSError):
+        return False
+
+
 @app.post("/api/open-app")
 def api_open_app():
-    """Open a Steam page in the Steam program instead of the browser (Settings > Alerts)."""
-    link = steam_link((request.get_json(force=True) or {}).get("url") or "")
-    if not link:
-        return _err("That isn't a Steam page.")
-    try:
-        os.startfile(link)
-    except (OSError, AttributeError):
-        return _err("Windows couldn't open Steam. Is it installed?")
-    return jsonify({"ok": True})
+    """Open a Steam or Epic page in its own program (Settings > Alerts). opened: "" = the page should
+    open the link in the browser: it leads somewhere else, or that program isn't installed."""
+    page = store_page((request.get_json(force=True) or {}).get("url") or "")
+    for name, link in (("Steam", steam_link(page)), ("Epic", epic_link(page))):
+        if link and has_program(link):
+            try:
+                os.startfile(link)
+            except (OSError, AttributeError):
+                break
+            return jsonify({"ok": True, "opened": name})
+    return jsonify({"ok": True, "opened": ""})
 
 
 @app.get("/api/twitch-drops")

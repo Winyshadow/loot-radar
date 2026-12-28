@@ -1407,9 +1407,9 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
           <div class="field"><label for="s-free-notify">Tell me about new free games</label>
             <select id="s-free-notify"><option value="good">Only well-rated ones</option><option value="all">All of them</option></select>
             <div class="hint">For pop-ups and Discord. The Alerts page always lists every free game.</div></div>
-          <div class="field pc-only"><label for="s-open-links">Open Steam pages in</label>
-            <select id="s-open-links"><option value="browser">My browser</option><option value="app">The Steam app</option></select>
-            <div class="hint">On this PC only. Your phone and Discord keep normal web links.</div></div>
+          <div class="field pc-only"><label for="s-open-in">Open Steam and Epic pages in</label>
+            <select id="s-open-in"><option value="app">Their app, if it's installed</option><option value="browser">My browser</option></select>
+            <div class="hint">Also for claiming free games. On this PC only: your phone and Discord keep normal web links.</div></div>
           <div class="field"><label for="s-news">Steam news for my games</label>
             <select id="s-news">
               <option value="announcements">All official announcements (patch notes, events, leagues)</option>
@@ -1802,7 +1802,7 @@ function pickKind(k) {  // #/alerts/free: from a pop-up or a link, so nothing ma
 async function loadAlerts() {
   if (!S) return;  // the page just opened: renderAlertBadge calls this again once the settings are in
   try { ALERTS = await api("/api/alerts"); } catch (e) { ALERTS = { ...(ALERTS || { items: [] }), error: e.message }; }
-  ALERTS.items.forEach(i => { if (!i.seen && !alMine(i)) AL_NEW.add(i.id); });
+  ALERTS.items.forEach(i => { if (!i.seen && !alMine(i) && !alKey(i)) AL_NEW.add(i.id); });
   renderAlerts();
   if (ALERTS.checking) setTimeout(() => { if ($("#p-alerts").classList.contains("on")) loadAlerts(); }, 3000);
 }
@@ -1812,6 +1812,7 @@ function renderAlertBadge() {
   if ($("#p-alerts").classList.contains("on") && (!ALERTS || (S.alerts || {}).rev !== ALERTS.rev)) loadAlerts();
 }
 const alMine = i => i.kind === "free" && !!(i.got || i.owned);  // yours already: goes to the bottom
+const alKey = i => i.kind === "free" && !!i.via && !alMine(i);  // a key from another site: its own part, never "new"
 function alCount(items, key) {
   const m = new Map(); items.forEach(i => { if (i[key]) m.set(i[key], (m.get(i[key]) || 0) + 1); });
   return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -1895,13 +1896,15 @@ function alPic(i) {
 }
 const alNewTag = i => AL_NEW.has(i.id) ? `<span class="tag new">New</span>` : "";
 function alFree(i) {
-  const mine = alMine(i), link = `href="${esc(i.url)}" target="_blank" rel="noopener"`;
+  const mine = alMine(i), key = alKey(i), app = !i.via && ["Steam", "Epic"].includes(i.platform);  // app: has its own program, see /api/open-app
+  const link = `href="${esc(i.url)}" target="_blank" rel="noopener"${app ? " data-app" : ""}`, there = i.via === "another site" ? "the other site" : i.via;
   return `<div class="al free${mine ? " mine" : ""}" data-al="${esc(i.id)}">${alPic(i)}
     <div class="over">${mine ? "" : alNewTag(i) + (i.rating === "good" ? `<span class="tag good">Well rated</span>` : "")}</div>
     <div class="nm"><b>${esc(i.title)}</b>
-      <div class="txt">${mine ? `<b>${i.owned ? `Already owned on ${esc(i.owned)}` : "You got this one"}</b><br>` : ""}${esc(i.platform)}${i.worth ? `<br>Normally ${esc(i.worth)}` : ""}<br>${alEnds(i)}</div></div>
+      <div class="txt">${mine ? `<b>${i.owned ? `Already owned on ${esc(i.owned)}` : "You got this one"}</b><br>` : ""}${key ? `<b>${esc(i.platform === "Other" ? "Key" : i.platform + " key")} from ${esc(i.via)}</b><br>You need an account there${i.points ? ` and ${esc(i.points)}, points you earn on that site` : ""}` : esc(i.platform)}${i.worth ? `<br>Normally ${esc(i.worth)}` : ""}<br>${alEnds(i)}</div></div>
     ${mine ? "" : alScores(i)}
     <div class="acts">${mine ? `<a ${link}>Open page</a>${i.owned ? "" : `<button data-al-got="0">Undo</button>`}`
+      : key ? `<a ${link}>Go to ${esc(there)}</a><button data-al-got="1">Got it</button>`
       : `<a class="go" ${link}>${i.platform === "Other" ? "Claim it" : `Claim on ${esc(i.platform)}`}</a><button data-al-got="1">Got it</button>`}</div></div>`;
 }
 function alDeal(i) {
@@ -1925,14 +1928,14 @@ const alSelect = (id, label, key, all, list) => `<select id="${id}" aria-label="
 function renderAlerts() {
   if (!S) return;
   const d = ALERTS || { items: [] }, of = k => (d.items || []).filter(i => i.kind === k), k = AL.kind, all = of(k), ch = S.settings.alert_channels || {};
-  const free = of("free"), todo = free.filter(i => !alMine(i));
+  const free = of("free"), todo = free.filter(i => !alMine(i) && !alKey(i));
   const sub = { free: `${todo.length} to claim`, deal: `${of("deal").length} on sale`, news: `${of("news").length} post${of("news").length === 1 ? "" : "s"}` };
   const tabs = AL_KINDS.map(([id, name, pic]) => {
-    const n = of(id).filter(i => !i.seen && !alMine(i)).length;
+    const n = of(id).filter(i => !i.seen && !alMine(i) && !alKey(i)).length;
     return `<button role="tab" aria-selected="${id === k}" class="${id === k ? "on" : ""}" data-al-kind="${id}"><img src="${pic}" alt=""><span><b>${name}</b><small>${sub[id]}</small></span>${n ? `<span class="nw">${n}<i style="font-style:normal"> new</i></span>` : ""}</button>`;
   }).join("");
   if ($("#al-tabs").dataset.sig !== tabs) { $("#al-tabs").innerHTML = tabs; $("#al-tabs").dataset.sig = tabs; }
-  $("#btn-al-seen").style.display = (d.items || []).some(i => !i.seen && !alMine(i)) ? "" : "none";
+  $("#btn-al-seen").style.display = (d.items || []).some(i => !i.seen && !alMine(i) && !alKey(i)) ? "" : "none";
   const errs = d.error ? [d.error] : k === "free" ? d.errors || [] : [];
   $("#al-banner").style.display = errs.length ? "" : "none";
   $("#al-banner").innerHTML = errs.length ? `<b>⚠️ Some things couldn't be refreshed</b><span class="muted">${esc(errs.join(" "))} Loot Radar tries again in 30 minutes.</span>` : "";
@@ -1952,9 +1955,10 @@ function renderAlerts() {
     const list = free.filter(i => (!AL.plat || i.platform === AL.plat) && (!AL.good || i.rating === "good"));
     if (AL.sort === "end") list.sort((a, b) => (a.ends || Infinity) - (b.ends || Infinity));
     if (AL.sort === "rate") list.sort((a, b) => alBest(b) - alBest(a));
-    const open = list.filter(i => !alMine(i)), mine = list.filter(alMine);
+    const open = list.filter(i => !alMine(i) && !alKey(i)), keys = list.filter(alKey), mine = list.filter(alMine);
     html = open.length ? `<div class="al-cards">${open.map(alFree).join("")}</div>`
       : empty(!free.length ? (d.checking || !d.checked ? "Looking for free games…" : "No free games right now. Loot Radar looks again every 3 hours.") : todo.length ? "Nothing matches these filters." : "You have them all. New ones show up here.");
+    if (keys.length) html += alH("Keys from other sites", "Free, but you sign up on another site to get the key.") + `<div class="al-cards">${keys.map(alFree).join("")}</div>`;
     if (mine.length) html += alH("Already yours", "They leave this list when the offer ends.") + `<div class="al-cards">${mine.map(alFree).join("")}</div>`;
   } else if (k === "deal") {
     const wait = d.deals_waiting || [];
@@ -2027,11 +2031,13 @@ function renderAlertTable() {  // Settings → Alerts
   t.innerHTML = `<thead><tr><th></th>${cols.map(([, n]) => `<th>${n}</th>`).join("")}</tr></thead><tbody>` + AL_ROWS.map(([k, name, about]) =>
     `<tr><td><b>${name}</b><small>${about}</small></td>${cols.map(([c, n]) => c in (ch[k] || {}) ? `<td><input type="checkbox" data-alch="${k}.${c}" aria-label="${name}: ${n}"${ch[k][c] ? " checked" : ""}></td>` : `<td class="faint">–</td>`).join("")}</tr>`).join("") + "</tbody>";
 }
-document.addEventListener("click", async e => {  // Settings → Alerts → Open Steam pages in the Steam app
-  const a = e.target.closest('a[href^="https://store.steampowered.com/"], a[href^="https://steamcommunity.com/"]');
-  if (!a || !S || S.remote || S.settings.open_links !== "app" || a.href.includes("/dev/")) return;
+document.addEventListener("click", async e => {  // Settings → Alerts → Open Steam and Epic pages in: their app first, else the browser
+  const a = e.target.closest('a[data-app], a[href^="https://store.steampowered.com/"], a[href^="https://steamcommunity.com/"], a[href^="https://store.epicgames.com/"]');
+  if (!a || !S || S.remote || S.settings.open_in === "browser" || a.href.includes("/dev/")) return;
   e.preventDefault();
-  try { await api("/api/open-app", { url: a.href }); } catch (err) { toast(err.message + " Opening your browser instead.", "bad"); window.open(a.href, "_blank", "noopener"); }
+  let opened = "";
+  try { opened = (await api("/api/open-app", { url: a.href })).opened; } catch {}
+  if (opened) toast(`Opening it in ${opened}…`, "ok"); else window.open(a.href, "_blank", "noopener");
 });
 
 /* ---------------- phone access (Settings on the PC) */
@@ -3060,7 +3066,7 @@ function fillForms() {
   $("#s-memlimit").value = st.miner_memory_limit_mb ?? 2048;
   $("#s-auto-start").checked = st.auto_start_miner !== false; $("#s-watchdog").checked = st.miner_watchdog !== false; $("#s-auto-update").checked = !!st.auto_update_miner;
   $("#s-lib-alerts").checked = st.alert_library_drops !== false;
-  $("#s-free-notify").value = st.free_notify || "good"; $("#s-open-links").value = st.open_links || "browser";
+  $("#s-free-notify").value = st.free_notify || "good"; $("#s-open-in").value = st.open_in || "app";
   $("#s-quiet").checked = !!st.quiet_hours; $("#s-quiet-from").value = st.quiet_from || "22:00"; $("#s-quiet-to").value = st.quiet_to || "08:00";
   $("#s-win-start").checked = !!st.start_with_windows;
   $("#s-deals").checked = !!st.deals_enabled; $("#f-gg").value = st.ggdeals_key || ""; $("#f-deals-hook").value = st.deals_webhook || "";
@@ -3539,7 +3545,7 @@ document.addEventListener("change", async e => {
     catch (err) { toast(err.message, "bad"); }
     return;
   }
-  const one = { "s-free-notify": "free_notify", "s-open-links": "open_links", "s-news": "news_mode", "s-news-hours": "news_check_hours",
+  const one = { "s-free-notify": "free_notify", "s-open-in": "open_in", "s-news": "news_mode", "s-news-hours": "news_check_hours",
                 "s-quiet": "quiet_hours", "s-quiet-from": "quiet_from", "s-quiet-to": "quiet_to" }[e.target.id];
   if (one) {  // Settings → Alerts: saved straight away
     const v = e.target.type === "checkbox" ? e.target.checked : e.target.value;
