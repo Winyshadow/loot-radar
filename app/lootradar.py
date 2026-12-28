@@ -537,6 +537,8 @@ def api_deals():
             block["fx"] = deals.fx_for(block, store.load_config())
         except Exception:
             pass
+    marks = deals.marked(store.load_config())
+    block["rows"] = [{**r, "alert": r["appid"] in marks} for r in block.get("rows") or []]
     return jsonify({"ok": True, **block, "checking": deals._lock.locked()})
 
 
@@ -583,17 +585,35 @@ def api_deals_watch():
     elif appid not in extra:
         extra.append(appid)
     store.update_config(deals_extra=extra)
+    deals.set_alert(appid, not data.get("remove"))  # picked by hand, so you want to hear about it
     if store.load_config().get("deals_enabled"):
         _bg(deals.check, True)
     return jsonify({"ok": True, "appid": appid})
+
+
+@app.post("/api/deals/alert")
+def api_deals_alert():
+    """"Alert me" on the Deals page: {"appid": 123, "on": true}."""
+    data = request.get_json(force=True) or {}
+    appid = deals.appid_from(str(data.get("appid") or ""))
+    if not appid:
+        return _err("Which game?")
+    deals.set_alert(appid, bool(data.get("on")))
+    return jsonify({"ok": True})
 
 
 @app.get("/api/alerts")
 def api_alerts():
     """The Alerts page: free games, deals and news, newest first (alerts.py)."""
     cfg, data = store.load_config(), alerts.load()
-    free = data["free"]
-    return jsonify({"ok": True, "items": alerts.shown(data, cfg), "rev": alerts.summary(cfg)["rev"],
+    free, state = data["free"], store.load_state()
+    have = freegames.owned_index(cfg.get("games") or {})
+    for i in data["items"].values():  # worked out fresh: you may have claimed or installed it since the last check
+        if i.get("kind") == "free":
+            i["owned"] = freegames.owned_in(i["title"], have, i.get("appid"))
+    names = {str(r["appid"]): r["name"] for r in (state.get("deals") or {}).get("rows") or []}
+    waiting = sorted(names[str(a)] for a in deals.marked(cfg) if str(a) in names and f"deal:{a}" not in data["items"])
+    return jsonify({"ok": True, "items": alerts.shown(data, cfg), "deals_waiting": waiting, "rev": alerts.summary(cfg)["rev"],
                     "checked": free.get("checked") or 0, "errors": free.get("errors") or [], "checking": freegames.checking()})
 
 

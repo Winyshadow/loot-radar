@@ -14,14 +14,14 @@ Loot Radar reads your Steam library and the games installed from your other laun
 |---|---|
 | Game library | Your Steam library (with hours played) plus games installed with Epic, EA app, Battle.net, Ubisoft Connect, Xbox, Rockstar, Riot and GOG (no logins needed). Set each game to **Off**, **Alerts**, **Auto-mine** or **Muted** |
 | Any Twitch drop | **Browse drops** lists every campaign on Twitch, so you can add events and games that aren't on Steam (e.g. ExileCon) |
-| Alerts | Every game you can claim for free right now (Epic, GOG, Steam, itch.io, IndieGala and more) with player and critic scores, deals on your wishlist, and official Steam announcements, sorted by platform and game |
+| Alerts | Every game you can claim for free right now (Epic, GOG, Steam, itch.io, IndieGala and more) with player and critic scores, deals on the games you mark, and official Steam announcements, each in its own tab |
 | Pop-ups and Discord | Settings → Alerts: choose which alerts also show as a Windows pop-up or go to a Discord channel (both optional), with quiet hours |
 | Auto-mine | Collects drops in the background with the built-in drop miner |
 | Muted mode | Opens a real live stream, muted and at the lowest quality, in its own window of your default browser (Brave, Chrome, Edge or Vivaldi; otherwise Edge), and switches channel when it ends |
 | Overview | Totals, the drop being mined right now with a live countdown, the channel and your channel points, collapsible running drops per game (with why a game isn't mining yet, like "only counts on these channels, both offline", and a Twitch button for each campaign), and a completed-drops list you can clear |
 | System tray | Runs quietly next to the clock: double-click the icon to open the dashboard, right-click to restart or quit |
 | Start with Windows | Optional tick box in Settings → Preferences: Loot Radar starts in the tray when you sign in |
-| Game deals | Optional (Settings → Game deals): search any game on Steam and see its Steam and key-shop prices for every edition (add-ons listed apart), add it with **+ Watch**, and watches your Steam wishlist for Steam sales and, with a free GG.deals key, the cheapest key-shop price (with an estimate in your own currency at the latest exchange rate, and a reminder to check DRM, region and account/key); one alert per sale on big Steam discounts and key-shop all-time lows |
+| Game deals | Optional (Settings → Game deals): search any game on Steam and see its Steam and key-shop prices for every edition (add-ons listed apart), add it with **+ Watch**, and watches your Steam wishlist for Steam sales and, with a free GG.deals key, the cheapest key-shop price (with an estimate in your own currency at the latest exchange rate, and a reminder to check DRM, region and account/key); press **Alert me** on a game for one alert per sale on big Steam discounts and key-shop all-time lows |
 | Phone access | Optional (Settings → Phone access): scan a QR code to see your drops on your phone, on home Wi-Fi or anywhere with Tailscale. PIN-protected; the phone never sees your keys or passwords |
 | Updates | Checks GitHub every 6 hours for new versions of Loot Radar and the miner; one click to update |
 | Memory guard | Restarts the miner if it ever uses too much memory |

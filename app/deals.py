@@ -7,7 +7,8 @@ Every 6 hours (or when you press "Check deals now") it:
     for the cheapest key shop and its all-time low (GG.deals also sends the cheapest official
     store; it's kept in the data but not shown or pinged, since Steam's own price covers that),
   * and pings Discord when a game is at least N% off on Steam, or the key-shop price has just
-    dropped to its lowest ever. One alert per sale: see should_ping for when a game may alert again.
+    dropped to its lowest ever. Only for games you marked with "Alert me" (marked), and one alert
+    per sale: see should_ping for when a game may alert again.
 
 Prices are shown in each source's own currency. GG.deals has no South Africa region, so its prices
 also get an estimate in your currency (your Steam currency, or the one picked in Settings), using the
@@ -441,6 +442,42 @@ REASON_TEXT = {
 }
 
 
+def marked(cfg: dict) -> set[int]:
+    """The games you want deal alerts for ("Alert me" on the Deals page). Never a whole wishlist."""
+    ids = cfg.get("deals_alerts")
+    if not isinstance(ids, list):  # never chosen: the games you added by hand
+        ids = cfg.get("deals_extra") or []
+    return {int(x) for x in ids if str(x).isdigit()}
+
+
+def set_alert(appid: int, on: bool) -> None:
+    """Alerts on or off for one game. A deal that's already running goes straight onto the Alerts page."""
+    with store.edit_config() as cfg:
+        ids = marked(cfg)
+        ids.add(appid) if on else ids.discard(appid)
+        cfg["deals_alerts"] = sorted(ids)
+    row = next((r for r in (store.load_state().get("deals") or {}).get("rows") or [] if r.get("appid") == appid), None)
+    with alert_list.edit() as data:
+        if not on:
+            data["items"].pop(f"deal:{appid}", None)
+        elif row and row.get("why"):
+            alert_list.add(data["items"], alert_item(row, row["why"], int(time.time())), seen=True)
+
+
+def deal_since(old: dict, rows: list[dict], now: int, told: dict) -> dict:
+    """When each running deal was first seen: {appid: {"at", "last"}}, for "Newest deals first".
+    `told` (deal_alerts) fills in the dates the first time this runs."""
+    out = {k: v for k, v in old.items() if now - v["last"] < SALE_OVER_SECONDS}  # a short gap is the same deal
+    for r in rows:
+        g, key = r.get("gg") or {}, str(r["appid"])
+        low = g.get("keyshop") is not None and g.get("low_keyshop") is not None and g["keyshop"] <= g["low_keyshop"]
+        if r.get("on_sale") or low:
+            at = out[key]["at"] if key in out else (told.get(key) or {}).get("at") if not old else None
+            out[key] = {"at": at or now, "last": now}
+            r["since"] = out[key]["at"]
+    return out
+
+
 CHEAPER = 0.9                    # "clearly cheaper": at least 10% under the price we last told you
 SALE_OVER_SECONDS = 3 * 86400    # a sale back within this long is the same sale (or a hiccup)
 KEY_LOW_AGAIN_SECONDS = 90 * 86400
@@ -510,12 +547,16 @@ def alert_item(row: dict, why: list[str], now: int) -> dict:
             "keyshop": g.get("keyshop") if "key_low" in why else None, "key_currency": g.get("currency") or ""}
 
 
-def update_alert_list(rows: list[dict], pinged: set[int], now: int, loaded: bool) -> None:
+def update_alert_list(rows: list[dict], pinged: set[int], now: int, loaded: bool, marks: set[int]) -> None:
     """Bring the Alerts page's deals in line with this check: new ones on top, prices refreshed,
-    ended ones gone. `loaded`: every price source answered (else nothing is taken off)."""
+    ended ones gone. Only games you marked (`marks`). `loaded`: every price source answered (else nothing is taken off)."""
     with alert_list.edit() as data:
         items, keep = data["items"], set()
+        for key in [k for k, i in items.items() if i.get("kind") == "deal" and i.get("appid") not in marks]:
+            items.pop(key)
         for row in rows:
+            if row["appid"] not in marks:
+                continue
             key, why = f"deal:{row['appid']}", row.get("why") or []
             old = items.get(key)
             if row["appid"] in pinged:
@@ -664,6 +705,7 @@ def _check(force: bool, ping: bool) -> dict:
     min_disc = int(cfg.get("deals_min_discount") or 50)
     hook = alert_list.hook("deals", cfg, cfg.get("deals_webhook") or cfg.get("discord_webhook") or "")
     pinged: set[int] = set()
+    marks = marked(cfg)
     # state.json was lost (see store.STATE_LOST): note today's deals without pinging them again
     if state.get("quiet_deals"):
         ping = False
@@ -687,7 +729,7 @@ def _check(force: bool, ping: bool) -> dict:
         rows.append(row)
         last = alerts.get(str(a))
         new = should_ping(why, row, last, now)
-        if new and ping:
+        if new and ping and a in marks:
             pinged.add(a)
             if hook:
                 embeds.append(deal_embed(row, why, keyshops, fx))
@@ -698,12 +740,13 @@ def _check(force: bool, ping: bool) -> dict:
     for i in range(0, len(embeds), 10):
         if notify.send(hook, embeds[i:i + 10]):
             sent += len(embeds[i:i + 10])
-    update_alert_list(rows, pinged, now, loaded=not errors)
+    update_alert_list(rows, pinged, now, loaded=not errors, marks=marks)
+    since = deal_since(state.get("deal_since") or {}, rows, now, state.get("deal_alerts") or {})
     if pinged:
         names_new = [r["name"] for r in rows if r["appid"] in pinged]
         store.log("New deals: " + ", ".join(names_new[:8]) + (f" and {len(names_new) - 8} more" if len(names_new) > 8 else "") + ".")
         alert_list.popup_for("deals", [alert_item(r, r["why"], now) for r in rows if r["appid"] in pinged],
-                             "Deal", "new deals on your wishlist", "alerts/deal", cfg)
+                             "Deal", "deals on games you marked", "alerts/deal", cfg)
     if sent:
         store.log(f"Discord: {sent} new game deal{'s' if sent != 1 else ''}.")
     best = lambda r: max([r["steam"].get("discount") or 0] + [e.get("discount") or 0 for e in r["editions"]])
@@ -716,7 +759,7 @@ def _check(force: bool, ping: bool) -> dict:
     new_prices = {str(r["appid"]): {"retail": r["gg"].get("retail"), "keyshop": r["gg"].get("keyshop")}
                   for r in rows if r["gg"] or not errors}
     store.patch_state(  # after a problem, prices that couldn't be fetched keep their last known values
-        deals=block, deal_names=names, deal_alerts=alerts, last_deals_check=now, deal_editions=eds_state,
+        deals=block, deal_names=names, deal_alerts=alerts, last_deals_check=now, deal_editions=eds_state, deal_since=since,
         deal_prices={**prev_prices, **new_prices} if errors else new_prices,
         # a quiet start ends after a check where everything loaded
         quiet_deals=bool(state.get("quiet_deals")) and bool(errors),

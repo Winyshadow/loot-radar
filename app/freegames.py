@@ -264,18 +264,41 @@ def rating(s: dict, official: bool = False) -> str:
 
 
 # ------------------------------------------------------------------ do you have it already?
-def owned_in(title: str, games: dict, appid: int | None = None) -> str:
-    """Where you already have this game ("Steam", "Epic", ...), "" if Loot Radar doesn't know of it.
-    Steam means your whole library; for other launchers only installed games are known."""
-    want = checks.norm(checks.base_title(title))
+STORE_NAMES = {"steam": "Steam", "epic": "Epic", "gog": "GOG", "ea": "EA", "ubisoft": "Ubisoft", "xbox": "Xbox",
+               "battlenet": "Battle.net", "amazon": "Amazon"}
+
+
+def owned_index(games: dict) -> dict:
+    """Every game you have, by Steam app ID and by name -> where ("Steam", "Epic", ...)."""
+    out = {}
     for key, g in games.items():
         if key.startswith("tw:") or g.get("removed"):  # only on your list for its Twitch drops
             continue
-        if (appid and key == str(appid)) or (want and checks.norm(checks.base_title(g.get("name"))) == want):
-            src = str(g.get("source") or ("steam" if key.isdigit() else key.split(":")[0]))
-            return {"steam": "Steam", "epic": "Epic", "gog": "GOG", "ea": "EA", "ubisoft": "Ubisoft", "xbox": "Xbox",
-                    "battlenet": "Battle.net", "amazon": "Amazon"}.get(src, src.title())
-    return ""
+        src = str(g.get("source") or ("steam" if key.isdigit() else key.split(":")[0]))
+        where = STORE_NAMES.get(src, src.title())
+        for k in (key if key.isdigit() else "", checks.norm(checks.base_title(g.get("name")))):
+            if k:
+                out.setdefault(k if k != key else f"app:{k}", where)
+    return out
+
+
+def owned_in(title: str, index: dict, appid: int | None = None) -> str:
+    """Where you already have this game, "" if Loot Radar doesn't know of it. Steam and GOG Galaxy
+    (with the stores linked to it) mean your whole library; for the rest only installed games are known."""
+    return index.get(f"app:{appid}") or index.get(checks.norm(checks.base_title(title))) or ""
+
+
+def _refresh_steam(found: list[dict], cfg: dict) -> dict:
+    """The Steam library is normally read once a day. While a Steam giveaway is on, read it now, so a
+    game you claimed is recognised at the next check."""
+    index = owned_index(cfg.get("games") or {})
+    if cfg.get("steam_api_key") and cfg.get("steam_id") and any(g["platform"] == "Steam" and not owned_in(g["title"], index) for g in found):
+        try:
+            checks.refresh_library()
+            return owned_index(store.load_config().get("games") or {})
+        except Exception:  # Steam is busy: the daily refresh reports real problems
+            pass
+    return index
 
 
 # ------------------------------------------------------------------ the check
@@ -346,7 +369,7 @@ def _check(now: float) -> None:
     cache = {k: v for k, v in before["scores"].items() if now - v.get("at", 0) < 30 * 86400}
     look_up_scores([g["title"] for g in found], cache, now)
     igdb = igdb_scores()
-    games = cfg.get("games") or {}
+    have = _refresh_steam(found, cfg)
     first = not before["free"].get("ok")  # the very first list: everything is new, so don't pop up about it
 
     fresh, ending = [], []
@@ -356,7 +379,7 @@ def _check(now: float) -> None:
             c = cache.get(checks.norm(g["title"])) or {}
             sc = scores_for(g["title"], cache, igdb)
             g.update(kind="free", game=g["title"], scores=sc, rating=rating(sc, bool(g.get("official"))),
-                     appid=c.get("appid"), owned=owned_in(g["title"], games, c.get("appid")), misses=0)
+                     appid=c.get("appid"), owned=owned_in(g["title"], have, c.get("appid")), misses=0)
             if not g.get("image"):  # GamerPower's own pictures aren't covered by its API terms
                 g["image"] = HEADER_IMG.format(c["appid"]) if c.get("appid") else ""
             g["text"] = _text(g, now)

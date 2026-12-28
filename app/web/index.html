@@ -429,48 +429,64 @@
   .remote .pc-only { display: none !important; }
   .phone-only { display: none; } .remote .phone-only { display: flex; }
   @media (max-width: 760px) { .phone-grid { grid-template-columns: 1fr; } .qr { margin: 0 auto; } }
-  /* ---------- alerts page */
-  .al-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
-  .al-side { padding: 14px 10px; border-right: 1px solid var(--line); }
-  .al-side h3 { margin: 14px 10px 4px; font: 700 11px/1.4 Manrope, system-ui, sans-serif; color: var(--dim); text-transform: uppercase; letter-spacing: .6px; }
-  .al-side h3:first-child { margin-top: 0; }
-  .al-side button { display: flex; gap: 8px; width: 100%; padding: 7px 10px; border: 0; border-radius: 10px; background: none; color: var(--dim); text-align: left; }
-  .al-side button span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .al-side button:hover { color: var(--text); background: var(--glass3); }
-  .al-side button.on { color: var(--lime); background: rgba(232, 197, 71, .12); }
-  .al-picks { display: none; }
-  .al-opts { padding: 12px 18px; border-bottom: 1px solid var(--line); }
-  .al { display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; gap: 16px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--line); }
-  .al:last-child { border-bottom: 0; }
-  .al.got { opacity: .6; }
-  .al .pic { width: 150px; height: 70px; border-radius: 10px; object-fit: cover; display: block; background: var(--bg2); }
-  .al .pic.none { object-fit: contain; padding: 18px; opacity: .5; }
-  .al .nm { min-width: 0; overflow-wrap: anywhere; }
-  .al .nm > b { font-size: 15px; }
-  .al .tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0; }
-  .al .txt { color: var(--dim); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .al .scores { font-size: 12px; color: var(--dim); margin-top: 3px; } .al .scores b { color: var(--text); }
-  .al .acts { display: flex; flex-direction: column; gap: 6px; }
-  .al .acts :is(a, button) { text-align: center; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 99px; border: 1px solid var(--line2); color: var(--text); background: none; }
+  /* ---------- alerts page: three separate lists, each with its own look */
+  .al-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+  .al-tabs button { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--glass); color: var(--dim); text-align: left; }
+  .al-tabs button:hover { border-color: rgba(232, 197, 71, .45); color: var(--text); }
+  .al-tabs button.on { border-color: var(--lime); background: rgba(232, 197, 71, .1); color: var(--text); box-shadow: 0 0 22px rgba(232, 197, 71, .12); }
+  .al-tabs img { width: 34px; height: 34px; object-fit: contain; flex: none; }
+  .al-tabs b { display: block; font-size: 17px; } .al-tabs small { display: block; font-size: 12px; font-weight: 500; color: var(--dim); }
+  .al-tabs .nw { margin-left: auto; flex: none; padding: 3px 10px; border-radius: 99px; background: var(--lime); color: #1a1404; font-size: 12px; font-weight: 700; }
+  .al-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .al-bar p { flex: 1 1 100%; margin: 0 0 4px; color: var(--dim); }
+  .al-bar select { width: auto; } .al-bar .end { margin-left: auto; display: flex; gap: 8px; }
+  .al-bar #al-plat { display: none; }
+  .al-h { display: flex; align-items: baseline; gap: 10px; margin: 26px 2px 12px; font-size: 15px; font-weight: 700; } .al-h span { font-size: 13px; font-weight: 500; color: var(--dim); }
+  .al-h:first-child { margin-top: 4px; }
+  .al .pic { object-fit: cover; display: block; background: var(--bg2); } .al .pic.none { object-fit: contain; opacity: .45; }
+  .al .nm { min-width: 0; overflow-wrap: anywhere; } .al .nm > b { font-size: 15px; }
+  .al .txt { color: var(--dim); font-size: 13px; } .al .txt b { color: var(--text); } .al .soon { color: var(--red); font-weight: 600; }
+  .al .acts { display: flex; gap: 8px; }
+  .al .acts :is(a, button) { flex: 1; text-align: center; font-size: 12.5px; font-weight: 600; padding: 8px 12px; border-radius: 99px; border: 1px solid var(--line2); color: var(--text); background: none; white-space: nowrap; }
   .al .acts a.go { background: var(--lime); border-color: var(--lime); color: #1a1404; }
   .al .acts :is(a, button):hover { text-decoration: none; border-color: rgba(232, 197, 71, .55); }
-  .tag.new { background: var(--lime); color: #1a1404; } .tag.plain { background: var(--glass3); color: var(--dim); }
-  #p-alerts .phead input { width: 200px; border-radius: 99px; padding: 8px 16px; } #p-alerts .phead select { width: auto; }
+  .tag.new { background: var(--lime); color: #1a1404; }
+  /* free games: picture cards */
+  .al-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+  .al.free { position: relative; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--glass); }
+  .al.free .pic { width: 100%; aspect-ratio: 460 / 190; } .al.free .pic.none { padding: 34px; }
+  .al.free .over { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; } .al.free .over .tag { box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
+  .al.free .over .tag.good { background: #14130c; }
+  .al.free .nm { flex: 1; padding: 12px 14px 10px; display: grid; gap: 4px; align-content: start; }
+  .al.free .acts { padding: 0 14px 14px; }
+  .al.free.mine { opacity: .62; } .al.free.mine:hover, .al.free.mine:focus-within { opacity: 1; } .al.free.mine .pic { filter: grayscale(.7); }
+  /* deals and news: rows in a panel */
+  .al.deal2 { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto auto; gap: 18px; align-items: center; padding: 14px 18px; }
+  .al.deal2 + .al.deal2, .al.news + .al.news { border-top: 1px solid var(--line); }
+  .al.deal2 .pic { width: 150px; height: 70px; border-radius: 10px; }
+  .al.deal2 .cost { text-align: right; } .al.deal2 .cost b { font-size: 19px; } .al.deal2 .cost s { margin-left: 6px; } .al.deal2 .cost :is(b, s) { white-space: nowrap; }
+  .al.news { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px 18px; color: var(--text); }
+  .al.news:hover { background: var(--glass3); text-decoration: none; }
+  .al.news .pic { width: 110px; height: 52px; border-radius: 8px; }
+  .al.news .sum { color: var(--dim); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   .al-table { margin: 0 18px; width: calc(100% - 36px); } .al-table :is(th, td):not(:first-child) { text-align: center; width: 110px; }
   .al-table input { width: 20px; height: 20px; accent-color: var(--lime); } .al-table td small { display: block; color: var(--dim); font-size: 12px; }
   #sec-alerts input[type="time"] { width: auto; }
-  @media (max-width: 900px) {
-    .al-body { grid-template-columns: minmax(0, 1fr); } .al-side { display: none; }
-    .al-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 14px 0; } .al-picks select { width: 100%; min-width: 0; }
-    .al-opts { padding: 10px 14px; }
-    .al { grid-template-columns: 92px minmax(0, 1fr); gap: 8px 12px; padding: 12px 14px; align-items: start; }
-    .al .pic { width: 92px; height: 52px; } .al .pic.none { padding: 12px; }
-    .al .acts { grid-column: 1 / -1; flex-direction: row; } .al .acts > * { flex: 1; padding: 9px 8px; }
-  }
   @media (max-width: 760px) {
-    #p-alerts .phead .right { flex: 1 1 100%; min-width: 0; max-width: 100%; margin-left: 0; flex-wrap: nowrap; } #p-alerts .phead input { flex: 1 1 0; width: 0; min-width: 0; }
-    #p-alerts .phead select { flex: 0 0 142px; width: 142px; min-width: 0; }
-    .al-picks.one { grid-template-columns: 1fr; }
+    .al-tabs { gap: 8px; margin-bottom: 14px; }
+    .al-tabs button { position: relative; flex-direction: column; gap: 6px; padding: 12px 6px 10px; text-align: center; border-radius: 14px; }
+    .al-tabs b { font-size: 13.5px; } .al-tabs small { font-size: 11px; } .al-tabs img { width: 26px; height: 26px; }
+    .al-tabs .nw { position: absolute; top: 6px; right: 6px; margin: 0; padding: 1px 7px; font-size: 11px; } .al-tabs .nw i { display: none; }
+    .al-bar .stores { display: none; } .al-bar #al-plat { display: block; } .al-bar .end { margin-left: 0; display: contents; }
+    .al-bar select { flex: 1 1 96px; width: 0; min-width: 0; padding-left: 12px; padding-right: 4px; } .al-bar .pill { padding: 7px 11px; }
+    .al-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .al.free { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 0 12px; padding: 12px; }
+    .al.free .pic { width: 116px; height: 54px; aspect-ratio: auto; border-radius: 8px; } .al.free .pic.none { padding: 10px; }
+    .al.free .over { position: static; grid-column: 1 / -1; grid-row: 1; margin-bottom: 8px; } .al.free .over:empty { display: none; } .al.free .over .tag { box-shadow: none; }
+    .al.free .nm { padding: 0; } .al.free .acts { grid-column: 1 / -1; padding: 10px 0 0; }
+    .al.deal2 { grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; padding: 12px 14px; } .al.deal2 .pic { width: 110px; height: 52px; grid-row: span 2; align-self: start; }
+    .al.deal2 .cost { text-align: left; } .al.deal2 .acts { grid-column: 1 / -1; }
+    .al.news { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 12px 14px; align-items: start; } .al.news .pic { width: 84px; height: 40px; }
     .al-table { margin: 0 10px; width: calc(100% - 20px); } .al-table :is(th, td) { padding-left: 4px; padding-right: 4px; }
     .al-table :is(th, td):not(:first-child) { width: 62px; white-space: normal; font-size: 11px; }
   }
@@ -482,7 +498,7 @@
   .dsearch-head button { margin-left: auto; }
   .dsearch-note { padding: 0 18px 8px; font-size: 12px; }
   .dsearch .empty { padding: 6px 18px 16px; }
-  .deal .acts button { border-radius: 99px; }
+  .deal .acts button { border-radius: 99px; } .deal .acts .bell.on { border-color: rgba(232, 197, 71, .6); color: var(--lime); background: rgba(232, 197, 71, .1); }
   .dsearch-sub { padding: 14px 18px 6px; font-size: 11px; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: .6px; border-top: 1px solid var(--line); }
   .eds { background: rgba(255, 255, 255, .025); }
   .deal.ed { border-top: 1px dashed var(--line); padding-top: 8px; padding-bottom: 8px; }
@@ -1246,7 +1262,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
       <h1>Game Deals</h1>
       <span class="pillbox" id="deals-sub"></span>
       <button class="sm" id="btn-deals-check">Check deals now</button>
-      <div class="sub">Your Steam wishlist (and games you add) is checked every 6 hours on Steam and, with a free GG.deals key, across dozens of key shops. Good deals also show up under <a href="#/alerts/deal">Alerts</a>, once per sale. Prices by <a href="https://gg.deals/" target="_blank">GG.deals</a>.<span id="deals-fx"></span></div>
+      <div class="sub">Your Steam wishlist (and games you add) is checked every 6 hours on Steam and, with a free GG.deals key, across dozens of key shops. Press <b>Alert me</b> on a game to be told when it's on sale, once per sale (see <a href="#/alerts/deal">Alerts</a>). Prices by <a href="https://gg.deals/" target="_blank">GG.deals</a>.<span id="deals-fx"></span></div>
     </div>
     <div class="banner" id="deals-banner" style="display:none"></div>
     <div class="panel">
@@ -1255,6 +1271,8 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
           <button class="pill sm on" data-dealf="all">All</button>
           <button class="pill sm" data-dealf="sale">On sale</button>
           <button class="pill sm" data-dealf="low">Lowest ever</button>
+          <button class="pill sm" data-dealf="alert">Alerts on</button>
+          <select id="deal-sort" aria-label="Sort by" style="width:auto"><option value="off">Biggest discount first</option><option value="new">Newest deals first</option><option value="name">Name, A to Z</option></select>
         </div>
         <div class="right row" style="gap:6px">
           <input id="deal-q" type="search" enterkeyhint="search" placeholder="Search any game, or paste a Steam link" style="width:290px">
@@ -1270,31 +1288,12 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
   <section class="page" id="p-alerts">
     <div class="head">
       <h1>Alerts</h1>
-      <span class="pillbox" id="al-sub"></span>
       <button class="sm" id="btn-al-seen">Mark all as seen</button>
-      <button class="sm" id="btn-al-check">Check free games now</button>
-      <div class="sub"><span class="hide-sm">Every game you can claim for keeps right now, deals on your wishlist, and news about your games. </span>Free games by <a href="https://www.gamerpower.com/" target="_blank">GamerPower.com</a>. Choose what you're told about in <a href="#/settings/alerts">Settings → Alerts</a>.</div>
     </div>
+    <div class="al-tabs" id="al-tabs" role="tablist" aria-label="Alerts"></div>
     <div class="banner" id="al-banner" style="display:none"></div>
-    <div class="panel">
-      <div class="phead">
-        <div class="filters" id="al-kinds" role="group" aria-label="Type of alert"></div>
-        <div class="right row" style="gap:6px">
-          <input id="al-q" type="search" placeholder="Find a game" aria-label="Find a game">
-          <select id="al-sort" aria-label="Sort by"><option value="new">Newest first</option><option value="end">Ending soon first</option><option value="rate">Best rated first</option></select>
-        </div>
-      </div>
-      <div class="al-body">
-        <aside class="al-side" id="al-side" aria-label="Folders"></aside>
-        <div class="al-main">
-          <div class="al-picks">
-            <select id="al-plat" aria-label="Platform"></select><select id="al-game" aria-label="Game"></select>
-          </div>
-          <div class="filters al-opts" id="al-opts" role="group" aria-label="Filters"></div>
-          <div id="al-list"></div>
-        </div>
-      </div>
-    </div>
+    <div class="al-bar" id="al-bar"></div>
+    <div id="al-list"></div>
   </section>
 
   <!-- ===================== SETTINGS -->
@@ -1419,7 +1418,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
         <div class="field"><label>Deals Discord channel (webhook link)</label><input id="f-deals-hook" autocomplete="off" placeholder="https://discord.com/api/webhooks/…">
           <div class="hint">Make a channel for deals, then: ⚙️ Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL. Leave empty to use your main Loot Radar channel.</div></div>
         <div class="field"><label>Alert me when Steam has it at least … % off</label><input id="f-deals-min" type="number" min="5" max="95" step="5">
-          <div class="hint">Also when a key-shop price drops to its lowest ever. One alert per sale, and again only if it gets at least 10% cheaper.</div></div>
+          <div class="hint">Also when a key-shop price drops to its lowest ever. Only for games you pressed Alert me on: one alert per sale, and again only if it gets at least 10% cheaper.</div></div>
         <div class="field"><label>GG.deals price region</label>
           <select id="f-deals-region">
             <option value="">GG.deals default</option><option value="us">United States (USD)</option><option value="eu">Europe (EUR)</option>
@@ -1556,7 +1555,7 @@ function route() {
   if (p === "browse" && !ALL) loadAllDrops();
   if (p === "settings") { loadPhone(); loadDeals(); }
   if (p === "deals") loadDeals();
-  if (p === "alerts") { if (part) pickKind(part); loadAlerts(); } else AL_NEW.clear();
+  if (p === "alerts") { if (part) pickKind(part); else AL.kind = "free"; if (ALERTS && S) renderAlerts(); loadAlerts(); } else AL_NEW.clear();
   scroller().scrollTo({ top: 0 });
   fitLists();
   if (p === "settings" && part) openSect("sec-" + part);
@@ -1668,8 +1667,12 @@ function renderDeals() {
   // "Lowest ever" needs an official price to compare with (a key for a game nobody sells yet isn't a deal)
   const official = r => (r.steam || {}).price != null || !!(r.gg || {}).retail;
   if (dealFilter === "low") list = rows.filter(r => { const g = r.gg || {}; return keyshops && official(r) && g.keyshop != null && g.low_keyshop != null && g.keyshop <= g.low_keyshop; });
+  if (dealFilter === "alert") list = rows.filter(r => r.alert);
+  const order = store("lr-deal-sort") || "off"; $("#deal-sort").value = order;  // the list comes sorted by discount
+  if (order === "new") list = [...list].sort((a, b) => (b.since || 0) - (a.since || 0));
+  if (order === "name") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
   if (!list.length) {
-    $("#deals").innerHTML = `<div class="empty">${!st.deals_enabled ? "Switch deals on to start." : !d.updated ? (d.checking ? "Checking your wishlist…" : "Press <b>Check deals now</b>.") : rows.length ? "Nothing in this filter right now." : "No games to watch yet."}</div>`;
+    $("#deals").innerHTML = `<div class="empty">${!st.deals_enabled ? "Switch deals on to start." : !d.updated ? (d.checking ? "Checking your wishlist…" : "Press <b>Check deals now</b>.") : rows.length ? (dealFilter === "alert" ? "No games marked yet. Press <b>Alert me</b> next to a game." : "Nothing in this filter right now.") : "No games to watch yet."}</div>`;
     return;
   }
   $("#deals").innerHTML = dealHead(keyshops) + list.map(r => dealRow(r, { keyshops, hasGg: d.has_gg, fx })).join("");
@@ -1706,15 +1709,16 @@ function dealRow(r, o) {
   const addon = r.kind === "addon" ? `<span class="tag">Add-on</span>${r.for && r.for.name ? ` for <b>${esc(r.for.name)}</b>` : ""}` : "";
   const status = o.search
     ? (r.watching === "wishlist" ? "On your wishlist" : r.watching === "added" ? `<span style="color:var(--lime)">✓ Watching</span>` : "Not watched yet")
-    : `${r.manual ? `Added by you · <a href="#" data-deal-remove="${r.appid}">remove</a>` : "On your wishlist"}${(r.why || []).length ? ' · <span style="color:var(--lime)">deal</span>' : ""}`;
+    : `${r.manual ? `Added by you · <a href="#" data-deal-remove="${r.appid}">remove</a>` : "On your wishlist"}${r.since ? ` · <span style="color:var(--lime)">deal started ${esc(ago(r.since))}</span>` : ""}`;
   const under = [addon, status, edLine].filter(Boolean).join(" · ");
   const watch = o.search && !r.watching ? `<button class="sm" data-deal-watch="${r.appid}">+ Watch</button>` : "";
+  const bell = o.search ? "" : `<button class="sm bell${r.alert ? " on" : ""}" data-deal-alert="${r.appid}" aria-pressed="${!!r.alert}">${r.alert ? "Alerts on" : "Alert me"}</button>`;
   const main = `<div class="deal">
     ${r.image ? `<img class="cover" loading="lazy" src="${esc(r.image)}" alt=""${r.image_small ? ` data-small="${esc(r.image_small)}"` : ""} onerror="if(this.dataset.small){this.src=this.dataset.small;this.dataset.small=''}else this.style.visibility='hidden'">` : `<span></span>`}
     <div class="nm" style="min-width:0"><b>${esc(r.name)}</b><div class="faint" style="font-size:12px">${under}</div></div>
     <div class="price"><span class="lbl">Steam</span>${steamCellOf(s, r, o)}</div>
     <div class="price">${o.keyshops ? `<span class="lbl">Key shop</span>` : ""}${keyCellOf(g, official, o)}</div>
-    <div class="acts">${watch}<a href="${esc(r.store_url)}" target="_blank">Steam page</a>${r.gg_url ? `<a href="${esc(r.gg_url)}" target="_blank">All prices</a>` : ""}</div>
+    <div class="acts">${watch}${bell}<a href="${esc(r.store_url)}" target="_blank">Steam page</a>${r.gg_url ? `<a href="${esc(r.gg_url)}" target="_blank">All prices</a>` : ""}</div>
   </div>`;
   if (!eds.length || !edOpen) return main;
   return main + `<div class="eds">${eds.map(e => {
@@ -1766,20 +1770,19 @@ async function saveDeals(extra) {
 }
 
 /* ---------------- alerts: free games, deals and news on one page (alerts.py) */
-const AL_KINDS = [["all", "All"], ["free", "Free games"], ["deal", "Deals"], ["news", "News"]];
-const AL_ROWS = [["free", "Free games", "Games you can claim for keeps"], ["deals", "Deals", "Your wishlist, once per sale"], ["news", "Steam news", "Posts about games you follow"],
+const AL_KINDS = [["free", "Free games", "/brand/nav/free-games.png"], ["deal", "Deals", "/brand/nav/deals.png"], ["news", "News", "/brand/nav/loot-feed.png"]];
+const AL_ROWS = [["free", "Free games", "Games you can claim for keeps"], ["deals", "Deals", "Games you marked, once per sale"], ["news", "Steam news", "Posts about games you follow"],
   ["drops", "Twitch drops", "Always on the Overview"], ["system", "System messages", "Always in System logs"]];
 let ALERTS = null, AL_NEW = new Set(), alSig = "";  // AL_NEW: what was new when you came in; keeps its tag until you leave
-let AL = { kind: "all", plat: "", game: "", neu: false, good: false, notOwned: false, got: false, sort: "new", ...(store("lr-alerts") || {}) }, alQ = "";
-const alSave = () => store("lr-alerts", AL);
-function pickKind(k) {  // #/alerts/free (a pop-up was clicked): show that type, with nothing else filtered away
-  if (!AL_KINDS.some(([id]) => id === k)) return;
-  Object.assign(AL, { kind: k, plat: "", game: "", neu: false, good: false, notOwned: false, got: false }); alQ = ""; $("#al-q").value = ""; alSave();
+let AL = { sort: "new", good: false, ...(store("lr-al") || {}), kind: "free", plat: "", game: "" };  // sort and "well rated" are remembered
+const alSave = () => store("lr-al", { sort: AL.sort, good: AL.good });
+function pickKind(k) {  // #/alerts/free: from a pop-up or a link, so nothing may be filtered away
+  if (AL_KINDS.some(([id]) => id === k)) Object.assign(AL, { kind: k, plat: "", game: "", good: false });
 }
 async function loadAlerts() {
   if (!S) return;  // the page just opened: renderAlertBadge calls this again once the settings are in
   try { ALERTS = await api("/api/alerts"); } catch (e) { ALERTS = { ...(ALERTS || { items: [] }), error: e.message }; }
-  ALERTS.items.forEach(i => { if (!i.seen && !i.got) AL_NEW.add(i.id); });
+  ALERTS.items.forEach(i => { if (!i.seen && !alMine(i)) AL_NEW.add(i.id); });
   renderAlerts();
   if (ALERTS.checking) setTimeout(() => { if ($("#p-alerts").classList.contains("on")) loadAlerts(); }, 3000);
 }
@@ -1788,84 +1791,106 @@ function renderAlertBadge() {
   $$("[data-alert-badge]").forEach(b => { b.style.display = n ? "" : "none"; b.textContent = n > 99 ? "99+" : n; b.title = `${n} not seen yet`; });
   if ($("#p-alerts").classList.contains("on") && (!ALERTS || (S.alerts || {}).rev !== ALERTS.rev)) loadAlerts();
 }
-const alGood = i => i.kind !== "free" || i.rating === "good";
-function alMatch(i, skip) {  // skip: leave one filter out, to count what's in its folders
-  return (skip === "kind" || AL.kind === "all" || i.kind === AL.kind) && (skip === "plat" || !AL.plat || i.platform === AL.plat)
-    && (skip === "game" || !AL.game || i.game === AL.game) && !!i.got === AL.got
-    && (!AL.neu || AL_NEW.has(i.id)) && (!AL.good || alGood(i)) && (!AL.notOwned || !i.owned)
-    && (!alQ || i.title.toLowerCase().includes(alQ) || (i.game || "").toLowerCase().includes(alQ));
-}
+const alMine = i => i.kind === "free" && !!(i.got || i.owned);  // yours already: goes to the bottom
 function alCount(items, key) {
   const m = new Map(); items.forEach(i => { if (i[key]) m.set(i[key], (m.get(i[key]) || 0) + 1); });
   return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 function alEnds(i) {
-  if (!i.ends) return "";
-  const left = i.ends - nowS(), soon = left < 2 * 86400;
+  if (!i.ends) return "No end date given";
   // Epic gives the exact time; GamerPower only the day
   const txt = i.official ? "Ends in " + until(new Date(i.ends * 1000).toISOString())
     : "Ends " + new Date(i.ends * 1000).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-  return `<span class="tag ${soon ? "warn" : "plain"}">${esc(txt)}</span>`;
+  return i.ends - nowS() < 2 * 86400 && !alMine(i) ? `<span class="soon">${esc(txt)}</span>` : esc(txt);
 }
 function alScores(i) {
-  if (i.kind !== "free") return "";
   const s = i.scores || {}, out = [];
-  if (s.steam) out.push(`Players <b>${s.steam.pct}%</b> of ${s.steam.count.toLocaleString()} on Steam`);
+  if (s.steam) out.push(`Players <b title="${s.steam.count.toLocaleString()} reviews">${s.steam.pct}%</b> on Steam`);
   if (s.igdb_player) out.push(`Players <b>${s.igdb_player}</b> on IGDB`);
   if (s.metacritic) out.push(`Critics <b>${s.metacritic}</b> on Metacritic`);
   if (s.igdb_critic) out.push(`Critics <b>${s.igdb_critic}</b> on IGDB`);
-  return `<div class="scores">${out.join(" · ") || "No scores found"}</div>`;
+  return out.join(" · ") || "No scores yet";
 }
-function alRow(i) {
-  const tags = [AL_NEW.has(i.id) ? `<span class="tag new">New</span>` : "", `<span class="tag plain">${esc(i.platform)}</span>`,
-    i.owned ? `<span class="tag ok">Already owned on ${esc(i.owned)}</span>` : "", i.kind === "free" && i.rating === "good" ? `<span class="tag good">Well rated</span>` : "",
-    i.kind === "deal" && i.discount ? `<span class="tag good">−${i.discount}%</span>` : "", (i.why || []).includes("key_low") ? `<span class="tag soon">Lowest ever</span>` : "", alEnds(i)].join("");
-  const text = i.kind === "free" ? "Free to keep" + (i.worth ? `, normally ${esc(i.worth)}` : "")
-    : i.kind === "deal" ? [i.price_text ? `<b>${esc(i.price_text)}</b>${i.discount && i.initial_text ? ` <s class="faint">${esc(i.initial_text)}</s>` : ""} on Steam` : "",
-        i.keyshop != null ? `<b>${esc(money(i.keyshop, i.key_currency))}</b> at a key shop` : ""].filter(Boolean).join(" · ")
-    : `<b>${esc(i.game)}</b> · ${esc(ago(i.ts))}${i.text ? " · " + esc(i.text) : ""}`;
-  const go = i.kind === "free" ? (i.platform === "Other" ? "Claim it" : `Claim on ${i.platform}`) : i.kind === "deal" ? "Open on Steam" : "Read it";
-  const pic = i.image ? `<img class="pic" loading="lazy" src="${esc(i.image)}" alt="" onerror="this.onerror=null;this.src='/brand/nav/free-games.png';this.classList.add('none')">`
-    : `<img class="pic none" src="/brand/nav/free-games.png" alt="">`;
-  return `<div class="al${i.got ? " got" : ""}" data-al="${esc(i.id)}">${pic}
-    <div class="nm"><b>${esc(i.title)}</b><div class="tags">${tags}</div><div class="txt">${text}</div>${alScores(i)}</div>
-    <div class="acts"><a class="go" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(go)}</a>${i.gg_url && i.keyshop != null ? `<a href="${esc(i.gg_url)}" target="_blank" rel="noopener">All prices</a>` : ""}
-      <button data-al-got="${i.got ? "0" : "1"}">${i.got ? "Put back" : i.kind === "free" ? "Got it" : "Hide"}</button></div></div>`;
+function alPic(i) {
+  const none = "/brand/nav/free-games.png";
+  return i.image ? `<img class="pic" loading="lazy" src="${esc(i.image)}" alt="" onerror="this.onerror=null;this.src='${none}';this.classList.add('none')">` : `<img class="pic none" src="${none}" alt="">`;
+}
+const alNewTag = i => AL_NEW.has(i.id) ? `<span class="tag new">New</span>` : "";
+function alFree(i) {
+  const mine = alMine(i), link = `href="${esc(i.url)}" target="_blank" rel="noopener"`;
+  return `<div class="al free${mine ? " mine" : ""}" data-al="${esc(i.id)}">${alPic(i)}
+    <div class="over">${mine ? "" : alNewTag(i) + (i.rating === "good" ? `<span class="tag good">Well rated</span>` : "")}</div>
+    <div class="nm"><b>${esc(i.title)}</b>
+      <div class="txt">${esc(i.platform)}${i.worth ? ` · normally ${esc(i.worth)}` : ""}<br>${alEnds(i)}</div>
+      <div class="txt">${mine ? `<b>${i.owned ? `Already owned on ${esc(i.owned)}` : "You got this one"}</b>` : alScores(i)}</div></div>
+    <div class="acts">${mine ? `<a ${link}>Open page</a>${i.owned ? "" : `<button data-al-got="0">Undo</button>`}`
+      : `<a class="go" ${link}>${i.platform === "Other" ? "Claim it" : `Claim on ${esc(i.platform)}`}</a><button data-al-got="1">Got it</button>`}</div></div>`;
+}
+function alDeal(i) {
+  const low = (i.why || []).includes("key_low") && i.keyshop != null;
+  return `<div class="al deal2" data-al="${esc(i.id)}">${alPic(i)}
+    <div class="nm"><b>${esc(i.title)}</b> ${alNewTag(i)}<div class="txt">Started ${esc(ago(i.ts))}${low ? ` · key shop at its lowest ever: <b>${esc(money(i.keyshop, i.key_currency))}</b>` : ""}</div></div>
+    <div class="cost">${i.discount ? `<span class="tag good">−${i.discount}%</span> ` : ""}<b>${esc(i.price_text || "")}</b>${i.discount && i.initial_text ? `<s class="faint">${esc(i.initial_text)}</s>` : ""}</div>
+    <div class="acts"><a class="go" href="${esc(i.url)}" target="_blank" rel="noopener">Steam page</a>${i.gg_url ? `<a href="${esc(i.gg_url)}" target="_blank" rel="noopener">All prices</a>` : ""}<button data-al-stop="${i.appid}" title="No more deal alerts for this game">Stop alerts</button></div></div>`;
+}
+function alNews(i) {
+  return `<a class="al news" data-al="${esc(i.id)}" href="${esc(i.url)}" target="_blank" rel="noopener">${alPic(i)}
+    <div class="nm"><b>${esc(i.title)}</b> ${alNewTag(i)}<div class="txt"><b>${esc(i.game)}</b> · ${esc(ago(i.ts))}</div>${i.text ? `<div class="sum">${esc(i.text)}</div>` : ""}</div></a>`;
+}
+function alDay(ts) {
+  const d = new Date(ts * 1000), t = new Date(), days = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? "This week" : "Earlier";
 }
 const alBest = i => { const s = i.scores || {}; return (i.rating === "good" ? 1000 : 0) + Math.max(s.metacritic || 0, s.igdb_critic || 0, s.igdb_player || 0, (s.steam || {}).pct || 0); };
+const alH = (t, sub) => `<div class="al-h">${t}${sub ? `<span>${sub}</span>` : ""}</div>`;
+const alSelect = (id, label, key, all, list) => `<select id="${id}" aria-label="${label}"><option value="">${all}</option>${list.map(([n, c]) => `<option value="${esc(n)}"${AL[key] === n ? " selected" : ""}>${esc(n)} (${c})</option>`).join("")}</select>`;
 function renderAlerts() {
-  const d = ALERTS || { items: [] }, items = d.items || [], live = items.filter(i => !!i.got === AL.got);
-  $("#al-sub").innerHTML = `<b>${items.filter(i => i.kind === "free" && !i.got).length}</b> free games <span class="faint">· checked ${esc(ago(d.checked))}</span>`;
-  $("#btn-al-check").disabled = !!d.checking; $("#btn-al-check").textContent = d.checking ? "Checking…" : "Check free games now";
-  const errs = d.error ? [d.error] : d.errors || [];
+  if (!S) return;
+  const d = ALERTS || { items: [] }, of = k => (d.items || []).filter(i => i.kind === k), k = AL.kind, all = of(k), ch = S.settings.alert_channels || {};
+  const free = of("free"), todo = free.filter(i => !alMine(i));
+  const sub = { free: `${todo.length} to claim`, deal: `${of("deal").length} on sale`, news: `${of("news").length} post${of("news").length === 1 ? "" : "s"}` };
+  const tabs = AL_KINDS.map(([id, name, pic]) => {
+    const n = of(id).filter(i => !i.seen && !alMine(i)).length;
+    return `<button role="tab" aria-selected="${id === k}" class="${id === k ? "on" : ""}" data-al-kind="${id}"><img src="${pic}" alt=""><span><b>${name}</b><small>${sub[id]}</small></span>${n ? `<span class="nw">${n}<i style="font-style:normal"> new</i></span>` : ""}</button>`;
+  }).join("");
+  if ($("#al-tabs").dataset.sig !== tabs) { $("#al-tabs").innerHTML = tabs; $("#al-tabs").dataset.sig = tabs; }
+  $("#btn-al-seen").style.display = (d.items || []).some(i => !i.seen && !alMine(i)) ? "" : "none";
+  const errs = d.error ? [d.error] : k === "free" ? d.errors || [] : [];
   $("#al-banner").style.display = errs.length ? "" : "none";
   $("#al-banner").innerHTML = errs.length ? `<b>⚠️ Some things couldn't be refreshed</b><span class="muted">${esc(errs.join(" "))} Loot Radar tries again in 30 minutes.</span>` : "";
-  // a folder that emptied since last time: don't leave you in it
-  if (AL.plat && !items.some(i => i.platform === AL.plat)) AL.plat = "";
-  if (AL.game && !items.some(i => i.game === AL.game)) AL.game = "";
-  $("#al-kinds").innerHTML = AL_KINDS.map(([k, n]) => `<button class="pill sm${AL.kind === k ? " on" : ""}" aria-pressed="${AL.kind === k}" data-al-kind="${k}">${n} <span class="faint">${items.filter(i => alMatch(i, "kind") && (k === "all" || i.kind === k)).length}</span></button>`).join("");
-  $("#al-sort").value = AL.sort;
-  const opt = (k, label) => `<button class="pill sm${AL[k] ? " on" : ""}" aria-pressed="${AL[k]}" data-al-opt="${k}">${label}</button>`;
-  const freeish = AL.kind === "all" || AL.kind === "free";
-  $("#al-opts").innerHTML = opt("neu", "New") + (freeish ? opt("good", "Well rated") + opt("notOwned", "Not owned") : "") + opt("got", AL.kind === "free" ? "Claimed" : "Claimed or hidden");
-  const plats = alCount(items.filter(i => alMatch(i, "plat")), "platform");
-  const games = alCount(items.filter(i => alMatch(i, "game") && i.kind !== "free"), "game");  // each free game is its own folder: not useful
-  if (AL.plat && !plats.some(([n]) => n === AL.plat)) plats.push([AL.plat, 0]);
-  if (AL.game && !games.some(([n]) => n === AL.game)) games.push([AL.game, 0]);
-  const btn = (key, v, label, n) => `<button class="${AL[key] === v ? "on" : ""}" aria-pressed="${AL[key] === v}" data-al-${key}="${esc(v)}"><span>${esc(label)}</span><span>${n}</span></button>`;
-  const sum = l => l.reduce((t, [, n]) => t + n, 0);
-  $("#al-side").innerHTML = `<h3>Platforms</h3>` + btn("plat", "", "All platforms", sum(plats)) + plats.map(([n, c]) => btn("plat", n, n, c)).join("")
-    + (games.length ? `<h3>Games</h3>` + btn("game", "", "All games", sum(games)) + games.slice(0, 15).map(([n, c]) => btn("game", n, n, c)).join("") : "");
-  const fill = (id, key, all, list) => { $(id).innerHTML = `<option value="">${all}</option>` + list.map(([n, c]) => `<option value="${esc(n)}">${esc(n)} (${c})</option>`).join(""); $(id).value = AL[key]; };
-  fill("#al-plat", "plat", "All platforms", plats); fill("#al-game", "game", "All games", games);
-  $("#al-game").style.display = games.length ? "" : "none"; $(".al-picks").classList.toggle("one", !games.length);
-  const list = items.filter(i => alMatch(i));
-  if (AL.sort === "end") list.sort((a, b) => (a.ends || Infinity) - (b.ends || Infinity));
-  if (AL.sort === "rate") list.sort((a, b) => alBest(b) - alBest(a));
-  const html = list.map(alRow).join("") || `<div class="empty">${!d.checked && !items.length ? (d.checking ? "Looking for free games…" : "Nothing here yet. Loot Radar looks for free games by itself every 3 hours.")
-    : AL.kind !== "all" && !((S.settings.alert_channels || {})[AL.kind === "deal" ? "deals" : AL.kind] || {}).app ? `Switched off in <a href="#/settings/alerts">Settings → Alerts</a>.`
-    : AL.kind === "deal" && !S.settings.deals_enabled ? `Game deals are off. Switch them on in <a href="#/settings/deals">Settings → Game deals</a>.`
-    : live.length ? "Nothing matches these filters." : AL.got ? "Nothing claimed or hidden." : "You've seen it all. New alerts show up here."}</div>`;
+  const off = !(ch[k === "deal" ? "deals" : k] || {}).app ? `Switched off in <a href="#/settings/alerts">Settings → Alerts</a>.` : "";
+  const empty = t => `<div class="panel"><div class="empty">${off || t}</div></div>`;
+  let bar = "", html = "";
+  if (k === "free") {
+    // a store that emptied since last time: don't leave you in it
+    if (AL.plat && !free.some(i => i.platform === AL.plat)) AL.plat = "";
+    const stores = alCount(todo, "platform");
+    if (AL.plat && !stores.some(([n]) => n === AL.plat)) stores.push([AL.plat, 0]);
+    const pill = (v, n, c) => `<button class="pill sm${AL.plat === v ? " on" : ""}" aria-pressed="${AL.plat === v}" data-al-plat="${esc(v)}">${esc(n)} <span class="faint">${c}</span></button>`;
+    bar = `<p>Claim them once and they're yours to keep. Free games by <a href="https://www.gamerpower.com/" target="_blank">GamerPower.com</a>, checked ${esc(ago(d.checked))}. <a href="#" data-al-check>${d.checking ? "Checking…" : "Check now"}</a></p>
+      <div class="filters stores">${pill("", "Every store", todo.length)}${stores.map(([n, c]) => pill(n, n, c)).join("")}</div>
+      <div class="end">${alSelect("al-plat", "Store", "plat", "Every store", stores)}<button class="pill sm${AL.good ? " on" : ""}" aria-pressed="${AL.good}" data-al-good>Well rated</button>
+      <select id="al-sort" aria-label="Sort by">${[["new", "Newest first"], ["end", "Ending soon first"], ["rate", "Best rated first"]].map(([v, n]) => `<option value="${v}"${AL.sort === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>`;
+    const list = free.filter(i => (!AL.plat || i.platform === AL.plat) && (!AL.good || i.rating === "good"));
+    if (AL.sort === "end") list.sort((a, b) => (a.ends || Infinity) - (b.ends || Infinity));
+    if (AL.sort === "rate") list.sort((a, b) => alBest(b) - alBest(a));
+    const open = list.filter(i => !alMine(i)), mine = list.filter(alMine);
+    html = open.length ? `<div class="al-cards">${open.map(alFree).join("")}</div>`
+      : empty(!free.length ? (d.checking || !d.checked ? "Looking for free games…" : "No free games right now. Loot Radar looks again every 3 hours.") : todo.length ? "Nothing matches these filters." : "You have them all. New ones show up here.");
+    if (mine.length) html += alH("Already yours", "They leave this list when the offer ends.") + `<div class="al-cards">${mine.map(alFree).join("")}</div>`;
+  } else if (k === "deal") {
+    const wait = d.deals_waiting || [];
+    bar = `<p>Only games you pressed <b>Alert me</b> on. Every other deal is on the <a href="#/deals">Deals page</a>.</p>`;
+    html = all.length ? `<div class="panel">${all.map(alDeal).join("")}</div>` : empty(!S.settings.deals_enabled ? `Game deals are off. Switch them on in <a href="#/settings/deals">Settings → Game deals</a>.`
+      : wait.length ? "None of your marked games are on sale right now." : `You haven't marked any games yet. Press <b>Alert me</b> next to a game on the <a href="#/deals">Deals page</a>.`);
+    if (wait.length && !off && S.settings.deals_enabled) html += alH("Waiting for a sale") + `<div class="filters">${wait.map(n => `<span class="tag src" style="font-size:12px">${esc(n)}</span>`).join("")}</div>`;
+  } else {
+    if (AL.game && !all.some(i => i.game === AL.game)) AL.game = "";
+    bar = `<p>Official Steam posts about the games you follow.</p>` + (all.length ? alSelect("al-game", "Game", "game", "All games", alCount(all, "game")) : "");
+    const days = new Map(); all.filter(i => !AL.game || i.game === AL.game).forEach(i => { const t = alDay(i.ts); days.set(t, [...(days.get(t) || []), i]); });
+    html = [...days].map(([t, l]) => alH(t) + `<div class="panel">${l.map(alNews).join("")}</div>`).join("") || empty("No news yet. Posts about your games show up here.");
+  }
+  if ($("#al-bar").dataset.sig !== bar) { $("#al-bar").innerHTML = bar; $("#al-bar").dataset.sig = bar; }
   if (html !== alSig) { $("#al-list").innerHTML = html; alSig = html; }
   $$("#al-list .al").forEach(el => alWatch && alWatch.observe(el));
 }
@@ -1881,23 +1906,41 @@ const alWatch = "IntersectionObserver" in window ? new IntersectionObserver(es =
   }, 1500);
 }), { threshold: .6 }) : null;
 document.addEventListener("click", async e => {
+  const chk = e.target.closest("[data-al-check]");
+  if (chk) {
+    e.preventDefault();
+    try { await api("/api/alerts/check", {}); toast("Looking for free games… this can take a minute."); setTimeout(loadAlerts, 1500); } catch (err) { toast(err.message, "bad"); }
+    return;
+  }
   const b = e.target.closest("#p-alerts button"); if (!b) return;
   const d = b.dataset;
-  if (d.alKind) { AL.kind = d.alKind; AL.plat = AL.game = ""; }
-  else if (d.alOpt) AL[d.alOpt] = !AL[d.alOpt];
+  if (d.alKind) { AL.kind = d.alKind; history.replaceState(null, "", "#/alerts/" + d.alKind); }
   else if (d.alPlat !== undefined) AL.plat = d.alPlat;
-  else if (d.alGame !== undefined) AL.game = d.alGame;
+  else if (d.alGood !== undefined) { AL.good = !AL.good; alSave(); }
   else if (d.alGot) {
     const id = b.closest(".al").dataset.al, on = d.alGot === "1";
-    try { await api("/api/alerts/got", { id, on }); const i = ALERTS.items.find(x => x.id === id); if (i) i.got = i.seen = on; if (i && !on) i.seen = true; renderAlerts(); refresh();
-          toast(on ? "Moved to Claimed or hidden." : "Back on the list.", "ok"); }
+    try { await api("/api/alerts/got", { id, on }); const i = ALERTS.items.find(x => x.id === id); if (i) { i.got = on; i.seen = true; } renderAlerts(); refresh();
+          toast(on ? "Moved to “Already yours” at the bottom." : "Back at the top.", "ok"); }
     catch (err) { toast(err.message, "bad"); }
     return;
-  } else return;
-  alSave(); renderAlerts();
+  } else if (d.alStop) { await dealAlert(d.alStop, false); return loadAlerts(); }
+  else return;
+  renderAlerts();
 });
-$("#al-q").addEventListener("input", e => { alQ = e.target.value.trim().toLowerCase(); renderAlerts(); });
-[["#al-sort", "sort"], ["#al-plat", "plat"], ["#al-game", "game"]].forEach(([id, key]) => $(id).addEventListener("change", e => { e.stopPropagation(); AL[key] = e.target.value; alSave(); renderAlerts(); }));
+document.addEventListener("change", e => {
+  if (e.target.id === "al-sort") { AL.sort = e.target.value; alSave(); }
+  else if (e.target.id === "al-plat") AL.plat = e.target.value;
+  else if (e.target.id === "al-game") AL.game = e.target.value;
+  else return;
+  renderAlerts();
+});
+async function dealAlert(appid, on) {  // "Alert me" on the Deals page
+  try {
+    await api("/api/deals/alert", { appid, on });
+    ((DEALS || {}).rows || []).forEach(x => { if (String(x.appid) === String(appid)) x.alert = on; });
+    toast(on ? "You'll get an alert when it's on sale." : "No more deal alerts for this game.", "ok"); refresh();
+  } catch (err) { toast(err.message, "bad"); }
+}
 function renderAlertTable() {  // Settings → Alerts
   const ch = S.settings.alert_channels || {}, cols = [["app", "Alerts page"], ["windows", "Windows"], ["discord", "Discord"]];
   const sig = JSON.stringify(ch) + !!S.settings.discord_webhook, t = $("#al-table");
@@ -3121,7 +3164,7 @@ function renderWiz() {
       <p>A few quick steps and Loot Radar collects Twitch drops for your games by itself. Optional steps have a <b>Skip</b> button, and you can change everything later in Settings.</p>
       <ul><li><b>Finds drop campaigns</b> for the games you play: Steam, Epic, EA, Battle.net and more</li>
         <li><b>Collects drops</b> in the background with the built-in drop miner</li>
-        <li><b>Tells you about free games</b>, deals on your wishlist and Steam news, on its Alerts page and with Windows pop-ups</li></ul>
+        <li><b>Tells you about free games</b>, deals on games you pick and Steam news, on its Alerts page and with Windows pop-ups</li></ul>
       <div class="wwarn"><b>Good to know:</b> auto-mine earns watch time without playing the video. That goes against Twitch's rules, so there's some risk to the Twitch account you use with it. Muted mode really watches the stream.</div>`,
     miner: `<h2 id="wiz-title">⛏️ Drop miner <span class="tag req">Needed for auto-mine</span></h2>
       <p>The miner does the watching for you. Loot Radar downloads it from its official GitHub (<a href="https://github.com/SimpliAj/twitchdropsminer" target="_blank" rel="noopener">Twitch Drops Miner</a> by SimpliAj), then you sign it in to Twitch once.</p>
@@ -3147,7 +3190,7 @@ function renderWiz() {
       <p>Tick what you'd like. Each one has more options in Settings.</p>
       <div class="wx">
         <label class="check-line"><input type="checkbox" id="w-x-win"${st.start_with_windows || !st.setup_done ? " checked" : ""}><span><b>Start with Windows</b><span class="faint">Loot Radar starts quietly in the tray when you sign in, so no drop is missed.</span></span></label>
-        <label class="check-line"><input type="checkbox" id="w-x-deals"${st.deals_enabled ? " checked" : ""}><span><b>Game deals</b><span class="faint">Watches your Steam wishlist and tells you about big sales, once each. Needs Steam; add a free GG.deals key later for key-shop prices.</span></span></label>
+        <label class="check-line"><input type="checkbox" id="w-x-deals"${st.deals_enabled ? " checked" : ""}><span><b>Game deals</b><span class="faint">Shows the prices of everything on your Steam wishlist, and alerts you about the games you mark. Needs Steam; add a free GG.deals key later for key-shop prices.</span></span></label>
         <label class="check-line"><input type="checkbox" id="w-x-phone"${st.phone_access ? " checked" : ""}><span><b>Phone access</b><span class="faint">Check your drops from your phone (PIN-protected). Scan the QR code in Settings → Phone access. Windows may ask to allow Loot Radar on your network.</span></span></label>
       </div>
       <p class="faint">Want alerts in a Discord channel too? You can connect one any time in Settings → Setup.</p>${MSG}`,
@@ -3263,13 +3306,14 @@ document.addEventListener("click", async e => {
   if (b.dataset.dealf) { dealFilter = b.dataset.dealf; $$("[data-dealf]").forEach(p => p.classList.toggle("on", p === b)); renderDeals(); return; }
   if (b.id === "btn-deal-search") { searchDeals(); return; }
   if (b.dataset.act === "deal-search-close") { DEAL_SEARCH = null; dealSearchN++; renderDealSearch(); return; }
+  if (b.dataset.dealAlert) { const on = b.getAttribute("aria-pressed") !== "true"; b.disabled = true; await dealAlert(b.dataset.dealAlert, on); renderDeals(); return; }
   if (b.dataset.dealWatch) {
     const id = b.dataset.dealWatch; b.disabled = true;
     try {
       await api("/api/deals/watch", { game: id });
       (DEAL_SEARCH && DEAL_SEARCH.rows || []).forEach(x => { if (String(x.appid) === id) x.watching = "added"; });
       renderDealSearch();
-      toast(S && S.settings.deals_enabled ? "Watching. Checking its prices…" : "Added. Switch Deals on in Settings to watch its price.", "ok");
+      toast(S && S.settings.deals_enabled ? "Added, with alerts on. Checking its prices…" : "Added. Switch Deals on in Settings to watch its price.", "ok");
       setTimeout(loadDeals, 600);
     } catch (err) { b.disabled = false; toast(err.message, "bad"); }
     return;
@@ -3355,7 +3399,6 @@ document.addEventListener("click", async e => {
     } else if (b.id === "btn-save-discord") { await api("/api/settings", { discord_webhook: $("#f-hook").value, sync_miner_webhook: $("#s-sync-hook").checked }); toast("Discord saved.", "ok");
     } else if (b.id === "btn-test-discord") { await api("/api/test-discord", { webhook: $("#f-hook").value }); toast("Test message sent — check your Discord channel.", "ok");
     } else if (b.id === "btn-test-popup") { await api("/api/test-popup", {}); toast("Pop-up sent. Look at the bottom right of your screen.", "ok"); return;
-    } else if (b.id === "btn-al-check") { await api("/api/alerts/check", {}); toast("Looking for free games… this can take a minute."); setTimeout(loadAlerts, 1500); return;
     } else if (b.id === "btn-al-seen") { await api("/api/alerts/seen", { all: true }); AL_NEW.clear(); await loadAlerts(); toast("All marked as seen.", "ok");
     } else if (b.dataset.logf) { logFilter = b.dataset.logf; renderLog(); return;
     } else if (b.id === "btn-miner-login") { await api("/api/miner/login", {}); toast("A Twitch sign-in window is opening — sign in there.", "ok");
@@ -3432,6 +3475,7 @@ document.addEventListener("change", async e => {
     catch (err) { e.target.checked = !on; toast(err.message, "bad"); }
     return;
   }
+  if (e.target.id === "deal-sort") { store("lr-deal-sort", e.target.value); renderDeals(); return; }
   if (e.target.id === "s-season") {
     const v = e.target.value, was = S.settings.season_theme || "auto";
     try { await api("/api/settings", { season_theme: v }); S.settings.season_theme = v; seasonPreview = null; applySeason(); renderSeasonField();

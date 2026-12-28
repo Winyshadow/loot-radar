@@ -8,11 +8,13 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 
 ## 2.6.0 (2026-12-28)
 
-- **New Alerts page** (in Activity's place): every game you can claim for free right now, deals on your wishlist, and Steam news about your games. Sort them by platform and game, or show only what's new, well rated or not owned yet.
-- **Free games** from Epic, GOG, Steam, itch.io, IndieGala and more, found through [GamerPower.com](https://www.gamerpower.com/) and the Epic store. Every one is listed. Games you already have say "Already owned", and **Got it** moves a claimed game out of the way.
+- **New Alerts page** (in Activity's place) with three separate tabs: free games, deals and Steam news.
+- **Free games** from Epic, GOG, Steam, itch.io, IndieGala and more, found through [GamerPower.com](https://www.gamerpower.com/) and the Epic store. Every one is listed, and you can pick a store or show only the well-rated ones. Games you already have move to the bottom by themselves (your whole Steam library, GOG Galaxy with the stores linked to it, and anything installed). For the rest, press **Got it**.
 - **Scores next to each free game:** what players say on Steam, and what critics say on Metacritic where there's a score.
 - **Windows pop-ups** for new free games and deals, and a reminder when a well-rated free game you haven't claimed is about to end. Click one to open it in Loot Radar. Quiet hours are optional.
 - **You choose what tells you what:** Settings → Alerts has a box for each kind of alert, on the Alerts page, in Windows and in Discord.
+- **Deal alerts are only for games you mark** with **Alert me** on the Deals page, not your whole wishlist any more, also in Discord. Games you added by hand start out marked.
+- **Deals page:** sort by newest deals, biggest discount or name.
 - **Fixed: the same deal kept coming back.** You now get one alert per sale. It only alerts again when the price drops at least 10% further or a new sale starts.
 - **Discord is an extra now.** The setup guide no longer asks for it and nothing reminds you about it. If you connected it, it keeps working.
 - **System logs** (Settings) is where the technical messages went, with a "Problems only" button.
