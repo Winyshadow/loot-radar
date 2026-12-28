@@ -634,15 +634,17 @@ def api_trailers():
     return jsonify({"ok": True, **trailers.page()})
 
 
-@app.get("/api/feedback")
+@app.post("/api/feedback")
 def api_feedback():
-    """What the Feedback window needs; the page sends the message itself (feedback.py)."""
-    return jsonify({"ok": True, "version": updates.current_version(), **feedback.page()})
+    """May this message go out? The page sends it itself (feedback.py)."""
+    data = request.get_json(force=True) or {}
+    answer = feedback.may_send(str(data.get("text") or ""), str(data.get("email") or ""))
+    return jsonify({"ok": True, "version": updates.current_version(), **answer})
 
 
 @app.post("/api/feedback/sent")
 def api_feedback_sent():
-    feedback.sent()
+    feedback.sent(str((request.get_json(force=True) or {}).get("text") or ""))
     return jsonify({"ok": True})
 
 

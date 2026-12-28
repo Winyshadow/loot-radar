@@ -2176,7 +2176,9 @@ window.addEventListener("hashchange", trClose);
 
 /* ---------------- Feedback: this page sends the message to Web3Forms, which emails it on (feedback.py) */
 const FB_KINDS = ["Bug", "Idea", "Other"], FB_MAX = 2000;
-const FB_WHY = { off: "Feedback is closed at the moment. Please try again another day.", limit: "You've sent 5 messages today. You can send more tomorrow.",
+const FB_WHY = { off: "Feedback is closed at the moment. Please try again another day.", limit: "You've sent 3 messages today. You can send more tomorrow.",
+  repeat: "You already sent this message. Got something new to add? Write only the new part.", blocked: "Sending feedback is switched off for this copy of Loot Radar.",
+  email: "Fill in a real email address first.",
   offline: "Loot Radar can't reach the internet right now. Try again in a moment." };
 let fbDraft = { kind: "Bug", text: "", email: "" }, fbBack = null, fbBusy = false;  // the draft stays when you close the window
 function fbOpen() {
@@ -2188,8 +2190,8 @@ function fbShow() {
     <div class="whead"><h2 id="fb-title">Send feedback</h2><button type="button" class="sm ghost" data-fb="close">Close</button></div>
     <div class="row" role="group" aria-label="What is it about?">${FB_KINDS.map(k => `<button type="button" class="pill sm${k === fbDraft.kind ? " on" : ""}" aria-pressed="${k === fbDraft.kind}" data-fb-kind="${k}">${k}</button>`).join("")}</div>
     <label><b>Your message</b><textarea id="fb-text" maxlength="${FB_MAX}" placeholder="What happened, or what would you like to see?">${esc(fbDraft.text)}</textarea></label>
-    <label><span><b>Your email address</b> (optional, only if you'd like an answer)</span><input type="email" id="fb-email" maxlength="200" autocomplete="off" value="${esc(fbDraft.email)}"></label>
-    <p class="faint" style="font-size:12px">Sent: what you fill in here and your Loot Radar version. Nothing about your games or accounts. Please don't write passwords here. It goes through <a href="https://web3forms.com/privacy" target="_blank" rel="noopener">Web3Forms</a>, which also sees your internet address, like any website you visit.</p>
+    <label><span><b>Your email address</b> (only to answer you and to keep spam out)</span><input type="email" id="fb-email" maxlength="200" autocomplete="email" required value="${esc(fbDraft.email)}"></label>
+    <p class="faint" style="font-size:12px">Sent: what you fill in here, your Loot Radar version and a random number for this copy, so spam can be stopped. Nothing about your games or accounts. Please don't write passwords here. It goes through <a href="https://web3forms.com/privacy" target="_blank" rel="noopener">Web3Forms</a>, which also sees your internet address, like any website you visit.</p>
     <div class="wmsg" id="fb-msg" role="alert"></div>
     <div class="wfoot"><span class="faint" id="fb-count"></span><button class="lime" id="fb-send">Send</button></div></form>`;
   fbCount();
@@ -2205,19 +2207,19 @@ async function fbSend() {
   if (fbBusy) return;
   say("");
   if (text.length < 5) { say("Write your message first."); return $("#fb-text").focus(); }
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say("That email address doesn't look right. You can also leave it empty."); return $("#fb-email").focus(); }
+  if (!email) { say("Fill in your email address too."); return $("#fb-email").focus(); }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { say("That email address doesn't look right."); return $("#fb-email").focus(); }
   fbBusy = true; b.disabled = true; b.textContent = "Sending…";
   let done = false;
   try {
-    const f = await api("/api/feedback");
+    const f = await api("/api/feedback", { text, email });
     if (f.state !== "on") throw new Error(FB_WHY[f.state]);
-    const msg = { access_key: f.key, subject: `Loot Radar feedback: ${fbDraft.kind}`, from_name: "Loot Radar", kind: fbDraft.kind, version: f.version, message: text };
-    if (email) msg.email = email;
+    const msg = { access_key: f.key, subject: `Loot Radar feedback: ${fbDraft.kind}`, from_name: "Loot Radar", kind: fbDraft.kind, version: f.version, copy: f.sender, email, message: text };
     let r = null, j = {};
     try { r = await fetch("https://api.web3forms.com/submit", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, referrerPolicy: "no-referrer", body: JSON.stringify(msg), signal: AbortSignal.timeout(25000) }); j = await r.json(); } catch {}
     if (!r || !r.ok || j.success !== true) throw new Error(r && r.status === 429 ? "Too many messages at once. Wait a few minutes and try again." : "Your message wasn't sent. It's still here, so you can try again in a moment.");
     done = true;
-    api("/api/feedback/sent", {}).catch(() => {});
+    api("/api/feedback/sent", { text }).catch(() => {});
   } catch (err) { say(err.message); }
   fbBusy = false; b.disabled = false; b.textContent = "Send";
   if (done) { fbDraft = { kind: "Bug", text: "", email }; fbClose(); toast("Thank you! Your message was sent.", "ok"); }
