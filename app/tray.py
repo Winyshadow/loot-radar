@@ -45,13 +45,32 @@ def stop() -> None:
         _icon = None
 
 
-def notify(text: str) -> None:
-    """A Windows notification from the tray icon (ignored if it isn't showing)."""
+_click_page = ""        # where clicking the newest notification goes ("" = just open Loot Radar)
+_on_click = None        # opens Loot Radar at a page; set by run()
+CLICKED = 0x0405        # NIN_BALLOONUSERCLICK: Windows says the notification was clicked
+
+
+def _cut(text: str, limit: int) -> str:
+    """Windows takes at most 63 characters of title and 255 of text."""
+    text = " ".join(str(text).split())
+    return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
+
+
+def notify(text: str, title: str = "Loot Radar", page: str = "") -> None:
+    """A Windows notification from the tray icon (ignored if it isn't showing). Clicking it opens
+    Loot Radar at `page`, e.g. "alerts/free"."""
+    global _click_page
     try:
         if _icon is not None:
-            _icon.notify(text, "Loot Radar")
+            _click_page = page
+            _icon.notify(_cut(text, 255) or " ", _cut(title, 63))
     except Exception:
         pass
+
+
+def _clicked() -> None:
+    if _on_click:
+        threading.Thread(target=_on_click, args=(_click_page,), daemon=True).start()
 
 
 def scanning(on: bool) -> None:
@@ -126,6 +145,11 @@ def _icon_class():
                 if self.visible:
                     self._update_icon()
 
+        def _on_notify(self, wparam, lparam):
+            if lparam == CLICKED:  # pystray itself ignores clicks on notifications
+                return _clicked()
+            return super()._on_notify(wparam, lparam)
+
         def _assert_icon_handle(self):
             if self._icon_handle or not self._picture:
                 return
@@ -176,7 +200,7 @@ def run(url: str, on_quit, on_restart, miner_url: str, log_path: Path, first_tim
     """Show the tray icon. Blocks until Quit/Restart (the main thread, or a thread of its own
     when Loot Radar's window needs the main thread). on_open: what "Open Loot Radar" does
     (default: the dashboard in your browser)."""
-    global _icon
+    global _icon, _on_click
     import pystray
     from PIL import Image
 
@@ -187,6 +211,8 @@ def run(url: str, on_quit, on_restart, miner_url: str, log_path: Path, first_tim
             on_open()
         else:
             webbrowser.open(url)
+
+    _on_click = on_open or (lambda page="": webbrowser.open(f"{url}/#/{page}" if page else url))
 
     def open_miner(icon=None, item=None):
         webbrowser.open(miner_url)

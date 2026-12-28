@@ -16,6 +16,7 @@ import os
 import time
 from pathlib import Path
 
+import alerts
 import notify
 import store
 
@@ -191,7 +192,9 @@ def check() -> dict | None:
                + ("Restarted it — it keeps its Twitch login, so farming carries on."
                   if restarted else "Stopped it; start TwitchDropsMiner.exe again."))
         store.log(msg, "warn")
-        hook = store.load_config().get("discord_webhook")
+        cfg = store.load_config()
+        alerts.popup("system", "Drop miner memory", msg, "settings/logs", cfg)
+        hook = alerts.hook("system", cfg)
         if hook:
             notify.simple(hook, "🧹 Miner memory guard", msg, notify.ORANGE)
     return info

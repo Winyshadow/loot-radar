@@ -1,0 +1,405 @@
+"""Free games: everything you can claim for keeps right now, for the Alerts page.
+
+Every 3 hours it asks
+  * GamerPower (https://www.gamerpower.com/api-read; free, no key, needs a link back) for every live
+    giveaway of a full game, on all platforms, and
+  * Epic's own store page data for its official free games: a backup, and the exact end time
+    (GamerPower only gives a day).
+Every giveaway is listed. Scores only help you choose: they never hide a game by themselves.
+
+Scores come from more than one place, because not every game is on Steam:
+  * Steam: how many players recommend it, out of how many reviews,
+  * Metacritic's critic score, when Steam's store page shows one,
+  * IGDB: critic and player scores for any platform. IGDB's key may not be shared, so a scheduled job
+    on GitHub (.github/workflows/scores.yml) looks the current free games up and publishes a small
+    file, which this reads.
+"""
+
+from __future__ import annotations
+
+import calendar
+import re
+import threading
+import time
+from datetime import datetime, timezone
+
+import requests
+
+import alerts
+import checks
+import notify
+import store
+
+GAMERPOWER = "https://www.gamerpower.com/api/giveaways"
+EPIC = "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions"
+SCORES_URL = "https://raw.githubusercontent.com/Winyshadow/loot-radar/scores/scores.json"
+STEAM_SEARCH = "https://store.steampowered.com/api/storesearch/"
+STEAM_DETAILS = "https://store.steampowered.com/api/appdetails"
+STEAM_ITEMS = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
+HEADER_IMG = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{}/header.jpg"
+HEADERS = {"User-Agent": "LootRadar (desktop app; free games check)"}
+TIMEOUT = 25
+CHECK_SECONDS = 3 * 3600
+RETRY_SECONDS = 30 * 60
+SCORE_SECONDS = 3 * 86400   # look a game's scores up again after this long
+SCORES_PER_CHECK = 60
+WARN_SECONDS = 24 * 3600    # "ends soon"
+MISSES = 2                  # gone from this many good checks in a row = over (one may be a hiccup)
+
+# "Well rated": good according to any one of these, or simply very widely played.
+STEAM_GOOD, STEAM_MIN_REVIEWS, STEAM_BIG = 80, 500, 10_000
+CRITIC_GOOD, CRITIC_MIN = 75, 3
+PLAYER_GOOD, PLAYER_MIN = 80, 20
+
+_lock = threading.Lock()
+
+
+# ------------------------------------------------------------------ reading the sources
+_STORE_WORDS = (
+    ("epic", "Epic"), ("steam", "Steam"), ("gog", "GOG"), ("itch", "itch.io"), ("indiegala", "IndieGala"),
+    ("ubisoft", "Ubisoft"), ("uplay", "Ubisoft"), ("stove", "Stove"), ("amazon", "Amazon"), ("prime", "Amazon"),
+    ("origin", "EA"), ("ea app", "EA"), ("battle.net", "Battle.net"), ("microsoft", "Xbox"), ("xbox", "Xbox"),
+    ("playstation", "PlayStation"), ("ps4", "PlayStation"), ("ps5", "PlayStation"),
+    ("switch", "Nintendo"), ("nintendo", "Nintendo"), ("oculus", "Meta Quest"), ("rift", "Meta Quest"),
+    ("android", "Android"), ("ios", "iOS"),
+)
+
+
+def platform_of(title: str, platforms: str) -> str:
+    """The shop you claim it from. The name in brackets says it best ("(IndieGala)"), then the list."""
+    for text in re.findall(r"\(([^)]*)\)", title)[::-1] + [p.strip() for p in platforms.split(",")]:
+        for word, name in _STORE_WORDS:
+            if re.search(rf"\b{re.escape(word)}", text, re.I):
+                return name
+    return "Other"
+
+
+def clean_title(title: str) -> str:
+    """'Dwarven Realms (Steam) Key Giveaway' -> 'Dwarven Realms'."""
+    t = re.sub(r"\s*\b(?:steam\s+)?(?:key\s+)?giveaway\s*$", "", title.strip(), flags=re.I)
+    t = re.sub(r"^(?:get|claim)\s+(.+?)\s+(?:for\s+)?free\b.*$", r"\1", t, flags=re.I)
+    t = re.sub(r"\s*\([^)]*\)\s*(?:key)?\s*$", "", t, flags=re.I)
+    return t.strip(" -:") or title.strip()
+
+
+def _when(text) -> int | None:
+    """GamerPower's '2027-01-10 23:59:00' (no time zone given; read as UTC) -> seconds."""
+    try:
+        return calendar.timegm(time.strptime(str(text), "%Y-%m-%d %H:%M:%S"))
+    except ValueError:
+        return None  # "N/A"
+
+
+def _iso(text) -> int | None:
+    try:
+        return int(datetime.fromisoformat(str(text).replace("Z", "+00:00")).astimezone(timezone.utc).timestamp())
+    except ValueError:
+        return None
+
+
+def _get(url: str, params: dict | None = None):
+    r = requests.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
+    return r.status_code, (r.json() if r.status_code == 200 else None)
+
+
+def from_gamerpower() -> list[dict]:
+    status, data = _get(GAMERPOWER, {"type": "game"})
+    if status == 201:  # their "no active giveaways"
+        return []
+    if not isinstance(data, list):
+        raise ValueError(f"answered {status}")
+    out = []
+    for g in data:
+        if not isinstance(g, dict) or not g.get("id") or not g.get("title"):
+            continue
+        link = str(g.get("open_giveaway_url") or g.get("gamerpower_url") or "")
+        if not link.startswith("https://www.gamerpower.com/"):
+            continue
+        platforms = str(g.get("platforms") or "")
+        worth = str(g.get("worth") or "")
+        out.append({"id": f"free:gp:{g['id']}", "title": clean_title(str(g["title"])),
+                    "platform": platform_of(str(g["title"]), platforms), "url": link,
+                    "ends": _when(g.get("end_date")), "worth": worth if worth.startswith("$") else "",
+                    "steam_key": "steam" in platforms.lower(), "source": "GamerPower"})
+    return out
+
+
+def from_epic(now: float) -> list[dict]:
+    status, data = _get(EPIC, {"locale": "en-US", "country": "US", "allowCountries": "US"})
+    if not isinstance(data, dict):
+        raise ValueError(f"answered {status}")
+    out = []
+    for e in (((data.get("data") or {}).get("Catalog") or {}).get("searchStore") or {}).get("elements") or []:
+        for block in (e.get("promotions") or {}).get("promotionalOffers") or []:
+            for o in block.get("promotionalOffers") or []:
+                start, end = _iso(o.get("startDate")), _iso(o.get("endDate"))
+                if (o.get("discountSetting") or {}).get("discountPercentage") != 0 or not start or not end or not start <= now < end:
+                    continue
+                pages = [m.get("pageSlug") for m in (e.get("offerMappings") or []) + ((e.get("catalogNs") or {}).get("mappings") or [])]
+                slug = next((s for s in [e.get("productSlug"), *pages] if s and re.fullmatch(r"[\w\-/]+", s)), "")
+                pics = {k.get("type"): k.get("url") for k in e.get("keyImages") or []}
+                out.append({"id": f"free:epic:{slug or checks.norm(e.get('title'))}", "title": e.get("title") or "?", "platform": "Epic",
+                            "url": f"https://store.epicgames.com/en-US/p/{slug.removesuffix('/home')}" if slug else "https://store.epicgames.com/en-US/free-games",
+                            "ends": end, "official": True, "source": "Epic",
+                            "image": pics.get("OfferImageWide") or pics.get("DieselStoreFrontWide") or ""})
+    return out
+
+
+def merge(gp: list[dict], epic: list[dict], now: float) -> list[dict]:
+    """GamerPower's list, with Epic's own facts on top for the games both have."""
+    out = [dict(g) for g in gp]
+    for e in epic:
+        same = next((g for g in out if g["platform"] == "Epic" and checks.norm(g["title"]) == checks.norm(e["title"])), None)
+        if same:
+            same.update(ends=e["ends"], official=True, image=e["image"], url=e["url"])
+        else:
+            out.append(dict(e))
+    return [g for g in out if not g.get("ends") or g["ends"] > now]
+
+
+# ------------------------------------------------------------------ scores
+def steam_find(title: str) -> int | None:
+    """The Steam app with exactly this name (never a guess: a wrong score is worse than none)."""
+    status, data = _get(STEAM_SEARCH, {"term": title, "l": "english", "cc": "US"})
+    if not isinstance(data, dict):
+        raise ValueError(f"answered {status}")
+    want = checks.norm(title).replace(" ", "")
+    for i in data.get("items") or []:
+        if i.get("type") == "app" and checks.norm(i.get("name")).replace(" ", "") == want:
+            return int(i["id"])
+    return None
+
+
+def steam_reviews(appids: list[int]) -> dict[int, dict]:
+    """{appid: {"pct": 93, "count": 2288}} for many games in one call."""
+    import json
+    out: dict[int, dict] = {}
+    for n in range(0, len(appids), 50):
+        q = {"ids": [{"appid": a} for a in appids[n:n + 50]], "context": {"language": "english", "country_code": "US"},
+             "data_request": {"include_reviews": True}}
+        _, data = _get(STEAM_ITEMS, {"input_json": json.dumps(q)})
+        for it in ((data or {}).get("response") or {}).get("store_items") or []:
+            s = (it.get("reviews") or {}).get("summary_filtered") or {}
+            if it.get("appid") and s.get("review_count"):
+                out[int(it["appid"])] = {"pct": int(s.get("percent_positive") or 0), "count": int(s["review_count"])}
+    return out
+
+
+def metacritic(appid: int) -> int | None:
+    _, data = _get(STEAM_DETAILS, {"appids": appid, "filters": "metacritic"})
+    d = ((data or {}).get(str(appid)) or {}).get("data")
+    m = d.get("metacritic") if isinstance(d, dict) else None  # an empty list when there is none
+    return int(m["score"]) if isinstance(m, dict) and m.get("score") else None
+
+
+def look_up_scores(titles: list[str], cache: dict, now: float) -> None:
+    """Fill in scores (by normalised title) for games we don't know yet or last asked about days ago."""
+    due = [t for t in dict.fromkeys(titles) if now - (cache.get(checks.norm(t)) or {}).get("at", 0) > SCORE_SECONDS]
+    found: dict[str, int] = {}
+    for t in due[:SCORES_PER_CHECK]:
+        try:
+            appid = steam_find(t)
+        except (requests.RequestException, ValueError):
+            break  # Steam is busy: the rest wait for the next check
+        entry = {**(cache.get(checks.norm(t)) or {}), "at": int(now), "appid": appid}
+        if appid:
+            found[t] = appid
+        cache[checks.norm(t)] = entry
+        time.sleep(0.4)  # be gentle with the store
+    if not found:
+        return
+    try:
+        reviews = steam_reviews(list(found.values()))
+    except (requests.RequestException, ValueError):
+        reviews = {}
+    for t, appid in found.items():
+        entry = cache[checks.norm(t)]
+        if appid in reviews:
+            entry["steam"] = reviews[appid]
+        try:
+            entry["critic"] = metacritic(appid)
+        except (requests.RequestException, ValueError):
+            pass
+        time.sleep(0.3)
+
+
+def igdb_scores() -> dict:
+    """The file our GitHub job publishes; {} when it isn't there (yet)."""
+    try:
+        _, data = _get(SCORES_URL)
+    except (requests.RequestException, ValueError):
+        return {}
+    games = data.get("games") if isinstance(data, dict) else None
+    return games if isinstance(games, dict) else {}
+
+
+def _score(v) -> int | None:
+    return round(v) if isinstance(v, (int, float)) and 0 < v <= 100 else None
+
+
+def scores_for(title: str, cache: dict, igdb: dict) -> dict:
+    c, g = cache.get(checks.norm(title)) or {}, igdb.get(checks.norm(title)) or {}
+    out = {}
+    if c.get("steam"):
+        out["steam"] = c["steam"]
+    if c.get("critic"):
+        out["metacritic"] = c["critic"]
+    if _score(g.get("critic")):
+        out["igdb_critic"], out["igdb_critic_count"] = _score(g["critic"]), int(g.get("critic_count") or 0)
+    if _score(g.get("player")):
+        out["igdb_player"], out["igdb_player_count"] = _score(g["player"]), int(g.get("player_count") or 0)
+    return out
+
+
+def rating(s: dict, official: bool = False) -> str:
+    """good | other | none (no scores found anywhere)."""
+    st = s.get("steam") or {}
+    if (official or st.get("count", 0) >= STEAM_BIG
+            or (st.get("pct", 0) >= STEAM_GOOD and st.get("count", 0) >= STEAM_MIN_REVIEWS)
+            or s.get("metacritic", 0) >= CRITIC_GOOD
+            or (s.get("igdb_critic", 0) >= CRITIC_GOOD and s.get("igdb_critic_count", 0) >= CRITIC_MIN)
+            or (s.get("igdb_player", 0) >= PLAYER_GOOD and s.get("igdb_player_count", 0) >= PLAYER_MIN)):
+        return "good"
+    return "other" if s else "none"
+
+
+# ------------------------------------------------------------------ do you have it already?
+def owned_in(title: str, games: dict, appid: int | None = None) -> str:
+    """Where you already have this game ("Steam", "Epic", ...), "" if Loot Radar doesn't know of it.
+    Steam means your whole library; for other launchers only installed games are known."""
+    want = checks.norm(checks.base_title(title))
+    for key, g in games.items():
+        if key.startswith("tw:") or g.get("removed"):  # only on your list for its Twitch drops
+            continue
+        if (appid and key == str(appid)) or (want and checks.norm(checks.base_title(g.get("name"))) == want):
+            src = str(g.get("source") or ("steam" if key.isdigit() else key.split(":")[0]))
+            return {"steam": "Steam", "epic": "Epic", "gog": "GOG", "ea": "EA", "ubisoft": "Ubisoft", "xbox": "Xbox",
+                    "battlenet": "Battle.net", "amazon": "Amazon"}.get(src, src.title())
+    return ""
+
+
+# ------------------------------------------------------------------ the check
+def due() -> bool:
+    if not alerts.wants("free", "app"):
+        return False
+    info = alerts.load()["free"]
+    every = RETRY_SECONDS if info.get("errors") else CHECK_SECONDS
+    return time.time() - (info.get("checked") or 0) > every
+
+
+def checking() -> bool:
+    return _lock.locked()
+
+
+def check() -> None:
+    if not _lock.acquire(blocking=False):
+        return
+    try:
+        _check(time.time())
+    finally:
+        _lock.release()
+
+
+def _text(g: dict, now: float) -> str:
+    bits = [f"Free to keep on {g['platform']}" if g["platform"] != "Other" else "Free to keep"]
+    if g.get("ends"):
+        left = g["ends"] - now
+        bits.append("ends in " + (f"{max(1, round(left / 3600))} hours" if left < 48 * 3600 else f"{round(left / 86400)} days"))
+    return ", ".join(bits)
+
+
+def _embed(g: dict) -> dict:
+    s, lines = g.get("scores") or {}, []
+    if s.get("steam"):
+        lines.append(f"Steam players: {s['steam']['pct']}% of {s['steam']['count']:,}")
+    if s.get("metacritic") or s.get("igdb_critic"):
+        lines.append(f"Critics: {s.get('metacritic') or s['igdb_critic']}")
+    if g.get("ends"):
+        lines.append(f"Ends <t:{int(g['ends'])}:R>")
+    embed = {"title": f"🎁 Free on {g['platform']}: {g['title']}", "url": g["url"], "color": notify.GREEN,
+             "description": "\n".join(lines) or "Free to keep.",
+             "footer": {"text": "Free games by GamerPower.com" if g.get("source") == "GamerPower" else "From the Epic Games Store"}}
+    if g.get("image"):
+        embed["image"] = {"url": g["image"]}
+    return embed
+
+
+def _check(now: float) -> None:
+    cfg = store.load_config()
+    before = alerts.load()
+    errors, gp, epic = [], None, None
+    try:
+        gp = from_gamerpower()
+    except (requests.RequestException, ValueError) as exc:
+        errors.append(f"GamerPower didn't answer ({exc.__class__.__name__}).")
+    try:
+        epic = from_epic(now)
+    except (requests.RequestException, ValueError) as exc:
+        errors.append(f"Epic didn't answer ({exc.__class__.__name__}).")
+    if gp is None and epic is None:
+        with alerts.edit() as data:
+            data["free"].update(checked=int(now), errors=errors)
+        store.log("Free games check: " + " ".join(errors), "warn")
+        return
+
+    found = merge(gp or [], epic or [], now)
+    cache = {k: v for k, v in before["scores"].items() if now - v.get("at", 0) < 30 * 86400}
+    look_up_scores([g["title"] for g in found], cache, now)
+    igdb = igdb_scores()
+    games = cfg.get("games") or {}
+    first = not before["free"].get("ok")  # the very first list: everything is new, so don't pop up about it
+
+    fresh, ending = [], []
+    with alerts.edit() as data:
+        items = data["items"]
+        for g in found:
+            c = cache.get(checks.norm(g["title"])) or {}
+            sc = scores_for(g["title"], cache, igdb)
+            g.update(kind="free", game=g["title"], scores=sc, rating=rating(sc, bool(g.get("official"))),
+                     appid=c.get("appid"), owned=owned_in(g["title"], games, c.get("appid")), misses=0)
+            if not g.get("image"):  # GamerPower's own pictures aren't covered by its API terms
+                g["image"] = HEADER_IMG.format(c["appid"]) if c.get("appid") else ""
+            g["text"] = _text(g, now)
+            # the same giveaway under another id (Epic's list first, GamerPower's a bit later): one item
+            twin = next((i for i in items.values() if i["kind"] == "free" and i["id"] != g["id"] and i["platform"] == g["platform"]
+                         and checks.norm(i["title"]) == checks.norm(g["title"])), None)
+            if twin and g["id"] not in items:
+                g["id"] = twin["id"]
+            new = alerts.add(items, g)
+            item = items[g["id"]]
+            if new:
+                fresh.append(item)
+            if item.get("ends") and item["ends"] - now < WARN_SECONDS and not item.get("warned"):
+                item["warned"] = True
+                if not new and not item["got"] and not item["owned"]:
+                    ending.append(item)
+        ids = {g["id"] for g in found}
+        for i in [i for i in items.values() if i["kind"] == "free" and i["id"] not in ids]:
+            over = i.get("ends") and i["ends"] <= now
+            if i.get("source") == ("GamerPower" if gp is None else "Epic" if epic is None else ""):
+                if not over:
+                    continue  # its source didn't answer: that says nothing about the giveaway
+            i["misses"] = (i.get("misses") or 0) + 1
+            if over or i["misses"] >= MISSES:
+                items.pop(i["id"])
+        data["scores"] = cache
+        data["free"].update(checked=int(now), errors=errors, ok=int(now))
+        fresh, ending = [dict(i) for i in fresh], [dict(i) for i in ending]
+
+    if errors:
+        store.log("Free games check: " + " ".join(errors), "warn")
+    if fresh:
+        store.log(f"Free games: {len(fresh)} new on the Alerts page.")
+    if first:
+        return
+    mine = [i for i in fresh if not i["owned"] and wanted(i, cfg)]
+    alerts.popup_for("free", mine, "Free game", "new free games", "alerts/free", cfg)
+    alerts.popup_for("free", [i for i in ending if wanted(i, cfg)], "Ends soon", "free games end soon", "alerts/free", cfg)
+    link = alerts.hook("free", cfg)
+    if link and mine and not notify.send(link, [_embed(i) for i in mine[:10]]):
+        store.log("Discord message failed: check the webhook link in Settings.", "warn")
+
+
+def wanted(item: dict, cfg: dict) -> bool:
+    """Pop up / post about this one? Your choice: every free game, or only well-rated ones."""
+    return cfg.get("free_notify", "good") == "all" or item.get("rating") == "good"

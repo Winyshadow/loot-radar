@@ -8,6 +8,7 @@ of the setup guide, ...) are kept in data/webview, like a browser would.
 
 from __future__ import annotations
 
+import json
 import os
 import threading
 
@@ -76,8 +77,8 @@ def active() -> bool:
     return _win is not None
 
 
-def show() -> None:
-    """Bring the window to the front (safe from any thread)."""
+def show(page: str = "") -> None:
+    """Bring the window to the front (safe from any thread), at a page such as "alerts/free"."""
     if _win is None:
         return
     _ready.wait(10)
@@ -87,6 +88,12 @@ def show() -> None:
     except Exception:
         pass
     _paint_title_bar()
+    if page:
+        try:
+            to = json.dumps("#/" + page)  # already there: route() again, so its filters start fresh
+            _win.evaluate_js(f"if (location.hash === {to}) route(); else location.hash = {to};")
+        except Exception:
+            pass
     _tell_page(hidden=False)
 
 

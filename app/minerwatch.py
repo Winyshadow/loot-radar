@@ -22,6 +22,7 @@ import shutil
 import time
 from pathlib import Path
 
+import alerts
 import minerctl
 import notify
 import store
@@ -142,7 +143,9 @@ def _expected(cfg: dict, state: dict) -> bool:
 
 
 def _notify(title: str, msg: str, color) -> None:
-    hook = store.load_config().get("discord_webhook")
+    cfg = store.load_config()
+    alerts.popup("system", re.sub(r"^\W+", "", title), msg, "settings/logs", cfg)
+    hook = alerts.hook("system", cfg)
     if hook:
         notify.simple(hook, title, msg, color)
 

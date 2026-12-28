@@ -17,9 +17,11 @@ from pathlib import Path
 
 from flask import Flask, jsonify, request, send_from_directory
 
+import alerts
 import autostart
 import checks
 import deals
+import freegames
 import memguard
 import minerctl
 import minerwatch
@@ -199,12 +201,12 @@ def static_file(name, ext):
     return send_from_directory(WEB, f"{name}.{ext}", mimetype="font/woff" if ext == "woff" else None)
 
 
-def show_dashboard() -> None:
-    """Bring up the dashboard: Loot Radar's own window, or a browser tab."""
+def show_dashboard(page: str = "") -> None:
+    """Bring up the dashboard: Loot Radar's own window, or a browser tab. page: "alerts/free", ..."""
     if window.active():
-        window.show()
+        window.show(page)
     else:
-        webbrowser.open(URL)
+        webbrowser.open(f"{URL}/#/{page}" if page else URL)
 
 
 @app.post("/api/show")
@@ -247,6 +249,7 @@ def api_state():
     games.sort(key=lambda g: -(g.get("playtime_min") or 0))
     settings = {k: v for k, v in cfg.items() if k != "games"}
     settings["start_with_windows"] = autostart.enabled()  # lives in Windows, not in config.json
+    settings["alert_channels"] = alerts.channels(cfg)  # with the defaults filled in
     remote = phone.is_phone_request(request)
     if not remote:  # the page only asks while it's on screen
         tray.seen()
@@ -259,7 +262,8 @@ def api_state():
         "campaigns": state.get("campaigns") or [],
         "completed": list(reversed(state.get("completed_drops") or [])),
         "claimed_total": state.get("claimed_total") or 0,
-        "log": list(reversed(state.get("log") or []))[:80],
+        "log": list(reversed(state.get("log") or [])),
+        "alerts": alerts.summary(cfg),
         "miner_status": state.get("miner_status", "unknown"),
         "miner_paused_by_us": state.get("miner_paused_by_us", False),
         "muted": watcher.status if watcher else {"state": "off"},
@@ -414,6 +418,23 @@ def api_settings():
                 "steam_skipped", "discord_skipped", "setup_done", "use_browser", "migrated_note_done"):
         if key in data:
             cfg[key] = bool(data[key])
+    if isinstance(data.get("alert_channels"), dict):  # only the boxes sent; the rest stay as they are
+        now_on = alerts.channels(cfg)
+        for row, cols in data["alert_channels"].items():
+            if row in now_on and isinstance(cols, dict):
+                now_on[row].update({c: bool(v) for c, v in cols.items() if c in now_on[row]})
+        cfg["alert_channels"] = now_on
+    if data.get("free_notify") in ("good", "all"):
+        cfg["free_notify"] = data["free_notify"]
+    if data.get("open_links") in ("browser", "app"):
+        cfg["open_links"] = data["open_links"]
+    if "quiet_hours" in data:
+        cfg["quiet_hours"] = bool(data["quiet_hours"])
+    for key in ("quiet_from", "quiet_to"):
+        if key in data:
+            if alerts._minutes(data[key]) is None:
+                return _err("Quiet hours need a time like 22:00.")
+            cfg[key] = str(data[key]).strip()
     if "sync_miner_webhook" in data:
         cfg["sync_miner_webhook"] = bool(data["sync_miner_webhook"])
     if "season_theme" in data:  # the dashboard's seasonal look (SEASONS in index.html)
@@ -565,6 +586,77 @@ def api_deals_watch():
     if store.load_config().get("deals_enabled"):
         _bg(deals.check, True)
     return jsonify({"ok": True, "appid": appid})
+
+
+@app.get("/api/alerts")
+def api_alerts():
+    """The Alerts page: free games, deals and news, newest first (alerts.py)."""
+    cfg, data = store.load_config(), alerts.load()
+    free = data["free"]
+    return jsonify({"ok": True, "items": alerts.shown(data, cfg), "rev": alerts.summary(cfg)["rev"],
+                    "checked": free.get("checked") or 0, "errors": free.get("errors") or [], "checking": freegames.checking()})
+
+
+@app.post("/api/alerts/seen")
+def api_alerts_seen():
+    """{"ids": [...]} or {"all": true}."""
+    data = request.get_json(force=True) or {}
+    ids = data.get("ids")
+    if not data.get("all") and not isinstance(ids, list):
+        return _err("Say which alerts.")
+    return jsonify({"ok": True, "marked": alerts.mark_seen(None if data.get("all") else ids)})
+
+
+@app.post("/api/alerts/got")
+def api_alerts_got():
+    data = request.get_json(force=True) or {}
+    if not alerts.mark_got(str(data.get("id") or ""), bool(data.get("on", True))):
+        return _err("That one isn't on the list anymore.", 404)
+    return jsonify({"ok": True})
+
+
+@app.post("/api/alerts/check")
+def api_alerts_check():
+    if not alerts.wants("free", "app"):
+        return _err("Free games are switched off in Settings > Alerts.")
+    _bg(freegames.check)
+    return jsonify({"ok": True})
+
+
+@app.post("/api/test-popup")
+def api_test_popup():
+    if not tray.available():
+        return _err("Loot Radar's tray icon isn't running, and pop-ups come from there.")
+    tray.notify("This is what a pop-up looks like. Click it to open your alerts.", "Loot Radar works", "alerts")
+    return jsonify({"ok": True})
+
+
+def steam_link(url: str) -> str:
+    """The same page in the Steam program: a steam:// link ("" if it isn't a Steam page)."""
+    from urllib.parse import urlsplit
+    try:
+        u = urlsplit(str(url).strip())
+    except ValueError:
+        return ""
+    if u.scheme != "https" or (u.hostname or "").lower() not in ("store.steampowered.com", "steamcommunity.com") or u.username or u.port:
+        return ""
+    if re.search(r"[^\w\-./?=&%~:+,@#]", url):  # nothing odd is ever handed to Windows
+        return ""
+    m = re.fullmatch(r"/app/(\d+)(?:/.*)?", u.path) if u.hostname.lower() == "store.steampowered.com" else None
+    return f"steam://store/{m.group(1)}" if m else f"steam://openurl/{url.strip()}"
+
+
+@app.post("/api/open-app")
+def api_open_app():
+    """Open a Steam page in the Steam program instead of the browser (Settings > Alerts)."""
+    link = steam_link((request.get_json(force=True) or {}).get("url") or "")
+    if not link:
+        return _err("That isn't a Steam page.")
+    try:
+        os.startfile(link)
+    except (OSError, AttributeError):
+        return _err("Windows couldn't open Steam. Is it installed?")
+    return jsonify({"ok": True})
 
 
 @app.get("/api/twitch-drops")
@@ -811,6 +903,8 @@ def scheduler():
             updates.check()  # only actually checks GitHub every 6 hours
             if os.name == "nt" and time.time() - (store.load_state().get("pc_scanned") or 0) > 6 * 3600:
                 checks.scan_pc()
+            if freegames.due():
+                _bg(freegames.check)
             if deals.due():  # wishlist deals every 6 hours, in the background (it makes a few web calls)
                 _bg(deals.check)
             memguard.check()

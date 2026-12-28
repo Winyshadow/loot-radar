@@ -31,6 +31,7 @@ import requests
 
 import autostart
 import minerctl
+import alerts
 import notify
 import paths
 import store
@@ -147,7 +148,8 @@ def _notify(info: dict) -> None:
     """One Discord ping per new version."""
     state = store.load_state()
     told = list(state.get("update_notified") or [])
-    hook = store.load_config().get("discord_webhook")
+    cfg = store.load_config()
+    hook = alerts.hook("system", cfg)
     lines = []
     lr, mn = info.get("loot_radar") or {}, info.get("miner") or {}
     if lr.get("available") and f"lr:{lr['latest']}" not in told:
@@ -160,6 +162,7 @@ def _notify(info: dict) -> None:
         return
     store.patch_state(update_notified=told[-50:])
     store.log("Update available: " + " ".join(l.replace("**", "") for l in lines))
+    alerts.popup("system", "Update available", " ".join(l.replace("**", "") for l in lines), "settings", cfg)
     if hook:
         notify.simple(hook, "⬆️ Update available",
                       "\n".join(lines) + "\nOpen Loot Radar → Settings → Updates to install it in one click.",

@@ -6,6 +6,7 @@ import re
 import threading
 import time
 
+import alerts
 import notify
 import steam
 import store
@@ -455,7 +456,8 @@ def _run_cycle(watcher, force_news: bool) -> None:
     cfg = store.load_config()
     state = store.load_state()
     games = cfg.get("games") or {}
-    hook = cfg.get("discord_webhook", "")
+    hook = alerts.hook("drops", cfg)
+    news_hook = alerts.hook("news", cfg)
     now = int(time.time())
     # state.json was lost (see store.STATE_LOST): note what's running now without pinging about it
     quiet = bool(state.get("quiet_campaigns"))
@@ -476,7 +478,7 @@ def _run_cycle(watcher, force_news: bool) -> None:
     completed = list(state.get("completed_drops") or [])
     cleared = set(state.get("cleared_drops") or [])
     claimed_before = len(completed)
-    relevant, campaigns = [], None
+    relevant, campaigns, new_drops = [], None, []
     try:
         campaigns = miner.campaigns()
         miner_status = "ok"
@@ -500,6 +502,7 @@ def _run_cycle(watcher, force_news: bool) -> None:
                 tray.found()
                 if hook:
                     notify.send(hook, [notify.campaign_embed(c, "off")])
+                new_drops.append(c)
                 store.log(f"Drops for {c.get('game_name')}, a game you have (not set up in Loot Radar yet).")
             elif not lib:
                 _hint_possible_match(games, c, hinted, hook, quiet)
@@ -535,7 +538,10 @@ def _run_cycle(watcher, force_news: bool) -> None:
             elif hook:
                 store.log("Discord message failed — check the webhook link in Settings.", "warn")
             else:
-                store.log(f"New drop campaign for {c.get('game_name')} (add a Discord webhook to get pinged).")
+                store.log(f"New drop campaign for {c.get('game_name')} — {c.get('name')}.")
+            new_drops.append(c)
+    alerts.popup_for("drops", [{"title": c.get("game_name") or "?", "text": c.get("name") or ""} for c in new_drops],
+                     "New Twitch drops", "new drop campaigns", "overview", cfg)
 
     # 2) Keep the mining order and the miner's game list in sync with your picks
     if campaigns is not None:
@@ -578,6 +584,7 @@ def _run_cycle(watcher, force_news: bool) -> None:
     seen_news = dict(state.get("seen_news") or {})
     news_due = now - state.get("last_news_check", 0) > cfg.get("news_check_hours", 3) * 3600
     if cfg.get("news_mode", "announcements") != "off" and (force_news or news_due):
+        news_items = []
         for appid, g in games.items():
             if g.get("mode", "off") == "off" or not appid.isdigit():
                 continue  # Steam only has news for Steam games (not Twitch-only or other stores)
@@ -595,13 +602,23 @@ def _run_cycle(watcher, force_news: bool) -> None:
                 important = steam.looks_important(item)
                 if cfg.get("news_mode") == "important" and not important:
                     continue
-                if hook and notify.send(hook, [notify.news_embed(g["name"], appid, item, important)]):
+                news_items.append({
+                    "id": f"news:{appid}:{item['gid']}", "kind": "news", "title": item["title"], "game": g["name"], "platform": "Steam",
+                    "text": item.get("summary") or "", "url": item["url"], "image": steam.header_image(appid), "appid": int(appid),
+                    "ts": int(item.get("date") or now), "important": important, "source": "Steam"})
+                if news_hook and notify.send(news_hook, [notify.news_embed(g["name"], appid, item, important)]):
                     store.log(f"Discord: {g['name']} news — {item['title']}")
                 else:
                     store.log(f"{g['name']} news: {item['title']}")
             # Everything shown now counts as seen, also posts beyond the 3 newest (those were
             # skipped on purpose, not saved for later).
             seen_news[appid] = ([i["gid"] for i in items if i["gid"] not in seen] + seen)[:60]
+        if news_items:
+            with alerts.edit() as data:
+                for item in news_items:
+                    alerts.add(data["items"], item)
+            alerts.popup_for("news", [{"title": i["game"], "text": i["title"]} for i in news_items],
+                             "Steam news", "new Steam posts", "alerts/news", cfg)
         store.patch_state(last_news_check=now)
 
     if campaigns is not None:

@@ -48,6 +48,12 @@ DEFAULT_CONFIG = {
     "deals_keyshops": True,         # show and ping key-shop (reseller) prices too
     "deals_webhook": "",            # Discord channel for deals ("" = the main one)
     "deals_extra": [],              # Steam app IDs you added by hand
+    "alert_channels": {},           # which alerts go where: only your changes to alerts.CHANNELS
+    "free_notify": "good",          # pop-ups and Discord for free games: good (well rated) | all
+    "quiet_hours": False,           # no Windows pop-ups between these times
+    "quiet_from": "22:00",
+    "quiet_to": "08:00",
+    "open_links": "browser",        # Steam pages: browser | app (the Steam program, on this PC only)
     "season_theme": "auto",         # dashboard's seasonal look: auto (follows the calendar) | off | a season's id (always on)
     "games": {},  # appid -> {name, playtime_min, last_played, mode, twitch_name, order}
 }

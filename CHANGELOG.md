@@ -6,6 +6,18 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.6.0 (2026-12-28)
+
+- **New Alerts page** (in Activity's place): every game you can claim for free right now, deals on your wishlist, and Steam news about your games. Sort them by platform and game, or show only what's new, well rated or not owned yet.
+- **Free games** from Epic, GOG, Steam, itch.io, IndieGala and more, found through [GamerPower.com](https://www.gamerpower.com/) and the Epic store. Every one is listed. Games you already have say "Already owned", and **Got it** moves a claimed game out of the way.
+- **Scores next to each free game:** what players say on Steam, and what critics say on Metacritic where there's a score.
+- **Windows pop-ups** for new free games and deals, and a reminder when a well-rated free game you haven't claimed is about to end. Click one to open it in Loot Radar. Quiet hours are optional.
+- **You choose what tells you what:** Settings → Alerts has a box for each kind of alert, on the Alerts page, in Windows and in Discord.
+- **Fixed: the same deal kept coming back.** You now get one alert per sale. It only alerts again when the price drops at least 10% further or a new sale starts.
+- **Discord is an extra now.** The setup guide no longer asks for it and nothing reminds you about it. If you connected it, it keeps working.
+- **System logs** (Settings) is where the technical messages went, with a "Problems only" button.
+- **Open Steam pages in the Steam app** instead of your browser, if you like (Settings → Alerts).
+
 ## 2.5.2 (2026-12-28)
 
 - **Browse Drops has a "Not added" filter**, next to Added: every game with drops that you haven't picked yet.
