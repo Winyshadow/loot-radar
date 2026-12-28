@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import json
 import re
 
 import requests
@@ -125,4 +126,22 @@ def looks_important(item: dict) -> bool:
 
 
 def header_image(appid: str) -> str:
+    """The usual address of a game's banner. Newer games have theirs somewhere else: see banner()."""
     return f"https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/header.jpg"
+
+
+def asset_url(assets: dict | None) -> str:
+    """The banner's real address, from the "assets" part of Steam's store item answer."""
+    fmt, header = (assets or {}).get("asset_url_format") or "", (assets or {}).get("header") or ""
+    return "https://shared.akamai.steamstatic.com/store_item_assets/" + fmt.replace("${FILENAME}", header) if fmt and header else ""
+
+
+def banner(appid: str) -> str:
+    """A game's banner, asked from Steam; the usual address if Steam doesn't answer."""
+    q = {"ids": [{"appid": int(appid)}], "context": {"language": "english", "country_code": "US"}, "data_request": {"include_assets": True}}
+    try:
+        r = requests.get("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/", params={"input_json": json.dumps(q)}, timeout=15)
+        items = (r.json().get("response") or {}).get("store_items") or [{}]
+        return asset_url(items[0].get("assets")) or header_image(appid)
+    except (requests.RequestException, ValueError):
+        return header_image(appid)

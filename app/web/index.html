@@ -455,6 +455,22 @@
   .al-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
   .al.free { position: relative; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--glass); }
   .al.free .pic { width: 100%; aspect-ratio: 460 / 190; } .al.free .pic.none { padding: 34px; }
+  .al.free .pic.title { position: relative; overflow: hidden; display: grid; place-items: center; padding: 34px 18px 14px; text-align: center;
+    background: radial-gradient(120% 140% at 85% 0%, rgba(232, 197, 71, .22), transparent 60%), linear-gradient(135deg, #1d1a10, #0d0d0f); }
+  .al.free .pic.title span { position: relative; font-family: var(--display); font-weight: 700; font-size: 17px; line-height: 1.25; letter-spacing: .05em; color: var(--text); overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .al.free .pic.title img { position: absolute; right: -14px; bottom: -18px; width: 96px; height: 96px; opacity: .2; }
+  /* scores: a small button on the card, and the window it opens */
+  .al-sc { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; max-width: 100%; margin-top: 4px; padding: 6px 12px; border: 1px solid var(--line2); border-radius: 12px; background: none; color: var(--dim); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+  .al-sc:is(:hover, [aria-expanded="true"]) { border-color: rgba(232, 197, 71, .55); }
+  .al-sc span { font-weight: 700; color: var(--text); } .al-sc i { font-style: normal; white-space: nowrap; }
+  .al :is(.al-sc) b.hi, .al-pop .hi { color: var(--lime); } .al :is(.al-sc) b.mid, .al-pop .mid { color: var(--text); } .al :is(.al-sc) b.lo, .al-pop .lo { color: var(--red); }
+  .al-pop { position: fixed; z-index: 44; width: 300px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: auto; padding: 14px 16px; border: 1px solid var(--line2); border-radius: 16px; background: #141416; box-shadow: 0 18px 50px rgba(0, 0, 0, .65); visibility: hidden; opacity: 0; transition: opacity .12s; }
+  .al-pop.on { visibility: visible; opacity: 1; }
+  .al-pop h4 { margin: 0; font-size: 15px; } .al-pop .g { color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
+  .al-pop .r { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); } .al-pop .t { display: flex; align-items: baseline; gap: 8px; } .al-pop .t span { color: var(--dim); font-size: 13px; } .al-pop .t strong { margin-left: auto; font-size: 19px; } .al-pop .t small { font-size: 12px; font-weight: 500; color: var(--dim); }
+  .al-pop .bar { height: 5px; margin: 8px 0 6px; border-radius: 9px; background: rgba(255, 255, 255, .1); overflow: hidden; } .al-pop .bar i { display: block; height: 100%; background: currentColor; }
+  .al-pop p { margin: 0; color: var(--dim); font-size: 12.5px; }
   .al.free .over { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; } .al.free .over .tag { box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
   .al.free .over .tag.good { background: #14130c; }
   .al.free .nm { flex: 1; padding: 12px 14px 10px; display: grid; gap: 4px; align-content: start; }
@@ -481,7 +497,7 @@
     .al-bar select { flex: 1 1 96px; width: 0; min-width: 0; padding-left: 12px; padding-right: 4px; } .al-bar .pill { padding: 7px 11px; }
     .al-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
     .al.free { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 0 12px; padding: 12px; }
-    .al.free .pic { width: 116px; height: 54px; aspect-ratio: auto; border-radius: 8px; } .al.free .pic.none { padding: 10px; }
+    .al.free .pic { width: 116px; height: 54px; aspect-ratio: auto; border-radius: 8px; } .al.free .pic.title { padding: 0; } .al.free .pic.title span { display: none; } .al.free .pic.title img { position: static; width: 30px; height: 30px; opacity: .75; }
     .al.free .over { position: static; grid-column: 1 / -1; grid-row: 1; margin-bottom: 8px; } .al.free .over:empty { display: none; } .al.free .over .tag { box-shadow: none; }
     .al.free .nm { padding: 0; } .al.free .acts { grid-column: 1 / -1; padding: 10px 0 0; }
     .al.deal2 { grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; padding: 12px 14px; } .al.deal2 .pic { width: 110px; height: 52px; grid-row: span 2; align-self: start; }
@@ -1490,6 +1506,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
 </div>
 
 <div class="wiz" id="wiz" role="dialog" aria-modal="true" aria-labelledby="wiz-title"><div class="wbox" id="wiz-box"></div></div>
+<div class="al-pop" id="al-pop" role="tooltip"></div>
 <div class="toast" id="toast"></div>
 <!--S:corners-->
 <div class="x-corner l" data-only="easter" aria-hidden="true"><svg width="100%" height="100%" viewBox="0 0 230 150" preserveAspectRatio="xMinYMax meet"><path d="M0 150 V124 L20 112 L52 116 L74 130 L90 150 Z" fill="url(#e-rock)"/><path d="M30 122 Q31.3 106.5 24.8 92.5 Q23.5 107.9 30 122 Z" fill="#3f7a35"/><path d="M30 122 L24.8 92.5" stroke="#2a5a26" stroke-width=".6"/><path d="M40 124 Q50 114.7 53 101.5 Q43 110.7 40 124 Z" fill="#3f7a35"/><path d="M40 124 L53 101.5" stroke="#2a5a26" stroke-width=".6"/><path d="M20 126 Q15.4 114.2 4.6 107.6 Q9.2 119.4 20 126 Z" fill="#3f7a35"/><path d="M20 126 L4.6 107.6" stroke="#2a5a26" stroke-width=".6"/><g transform="translate(34 100) rotate(-15) scale(1.000 0.780)" opacity="1.0"><path transform="rotate(0)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(0)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(75)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(75)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(120)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(120)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(195)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(195)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(240)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(240)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(315)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(315)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><circle r="5" fill="#cfe7a0"/><circle r="2.6" fill="#9cc65a"/><path d="M0 0 L3.1 -8.5" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="3.1" cy="-8.5" rx="1.6" ry="1" fill="#e8892a" transform="rotate(-70 3.1 -8.5)"/><path d="M0 0 L8.9 -1.6" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="8.9" cy="-1.6" rx="1.6" ry="1" fill="#e8892a" transform="rotate(-10 8.9 -1.6)"/><path d="M0 0 L5.8 6.9" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="5.8" cy="6.9" rx="1.6" ry="1" fill="#e8892a" transform="rotate(50 5.8 6.9)"/><path d="M0 0 L-3.1 8.5" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-3.1" cy="8.5" rx="1.6" ry="1" fill="#e8892a" transform="rotate(110 -3.1 8.5)"/><path d="M0 0 L-8.9 1.6" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-8.9" cy="1.6" rx="1.6" ry="1" fill="#e8892a" transform="rotate(170 -8.9 1.6)"/><path d="M0 0 L-5.8 -6.9" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-5.8" cy="-6.9" rx="1.6" ry="1" fill="#e8892a" transform="rotate(230 -5.8 -6.9)"/></g><g transform="translate(60 116) rotate(25) scale(0.700 0.546)" opacity="1.0"><path transform="rotate(0)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(0)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(75)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(75)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(120)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(120)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(195)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(195)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(240)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(240)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(315)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(315)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><circle r="5" fill="#cfe7a0"/><circle r="2.6" fill="#9cc65a"/><path d="M0 0 L3.1 -8.5" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="3.1" cy="-8.5" rx="1.6" ry="1" fill="#e8892a" transform="rotate(-70 3.1 -8.5)"/><path d="M0 0 L8.9 -1.6" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="8.9" cy="-1.6" rx="1.6" ry="1" fill="#e8892a" transform="rotate(-10 8.9 -1.6)"/><path d="M0 0 L5.8 6.9" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="5.8" cy="6.9" rx="1.6" ry="1" fill="#e8892a" transform="rotate(50 5.8 6.9)"/><path d="M0 0 L-3.1 8.5" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-3.1" cy="8.5" rx="1.6" ry="1" fill="#e8892a" transform="rotate(110 -3.1 8.5)"/><path d="M0 0 L-8.9 1.6" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-8.9" cy="1.6" rx="1.6" ry="1" fill="#e8892a" transform="rotate(170 -8.9 1.6)"/><path d="M0 0 L-5.8 -6.9" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-5.8" cy="-6.9" rx="1.6" ry="1" fill="#e8892a" transform="rotate(230 -5.8 -6.9)"/></g></svg></div><div class="x-corner r" data-only="easter" aria-hidden="true"><svg width="100%" height="100%" viewBox="0 0 230 150" preserveAspectRatio="xMaxYMax meet"><path d="M230 150 V116 L206 104 L170 112 L146 128 L130 150 Z" fill="url(#e-rock)"/><path d="M196 114 Q202.9 98 201.9 80.5 Q195 96.6 196 114 Z" fill="#3f7a35"/><path d="M196 114 L201.9 80.5" stroke="#2a5a26" stroke-width=".6"/><path d="M186 118 Q182 103 171 92 Q175 107 186 118 Z" fill="#3f7a35"/><path d="M186 118 L171 92" stroke="#2a5a26" stroke-width=".6"/><path d="M210 116 Q222.1 107.8 228 94.6 Q215.9 102.7 210 116 Z" fill="#3f7a35"/><path d="M210 116 L228 94.6" stroke="#2a5a26" stroke-width=".6"/><path d="M170 124 Q163.4 113.2 151.6 108.6 Q158.2 119.4 170 124 Z" fill="#3f7a35"/><path d="M170 124 L151.6 108.6" stroke="#2a5a26" stroke-width=".6"/><g transform="translate(196 92) rotate(10) scale(1.150 0.897)" opacity="1.0"><path transform="rotate(0)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(0)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(75)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(75)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(120)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(120)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(195)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(195)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(240)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(240)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(315)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(315)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><circle r="5" fill="#cfe7a0"/><circle r="2.6" fill="#9cc65a"/><path d="M0 0 L3.1 -8.5" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="3.1" cy="-8.5" rx="1.6" ry="1" fill="#e8892a" transform="rotate(-70 3.1 -8.5)"/><path d="M0 0 L8.9 -1.6" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="8.9" cy="-1.6" rx="1.6" ry="1" fill="#e8892a" transform="rotate(-10 8.9 -1.6)"/><path d="M0 0 L5.8 6.9" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="5.8" cy="6.9" rx="1.6" ry="1" fill="#e8892a" transform="rotate(50 5.8 6.9)"/><path d="M0 0 L-3.1 8.5" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-3.1" cy="8.5" rx="1.6" ry="1" fill="#e8892a" transform="rotate(110 -3.1 8.5)"/><path d="M0 0 L-8.9 1.6" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-8.9" cy="1.6" rx="1.6" ry="1" fill="#e8892a" transform="rotate(170 -8.9 1.6)"/><path d="M0 0 L-5.8 -6.9" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-5.8" cy="-6.9" rx="1.6" ry="1" fill="#e8892a" transform="rotate(230 -5.8 -6.9)"/></g><g transform="translate(170 108) rotate(-25) scale(0.800 0.624)" opacity="1.0"><path transform="rotate(0)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(0)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(75)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(75)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(120)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(120)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(195)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(195)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(240)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(240)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(315)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(315)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><circle r="5" fill="#cfe7a0"/><circle r="2.6" fill="#9cc65a"/><path d="M0 0 L3.1 -8.5" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="3.1" cy="-8.5" rx="1.6" ry="1" fill="#e8892a" transform="rotate(-70 3.1 -8.5)"/><path d="M0 0 L8.9 -1.6" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="8.9" cy="-1.6" rx="1.6" ry="1" fill="#e8892a" transform="rotate(-10 8.9 -1.6)"/><path d="M0 0 L5.8 6.9" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="5.8" cy="6.9" rx="1.6" ry="1" fill="#e8892a" transform="rotate(50 5.8 6.9)"/><path d="M0 0 L-3.1 8.5" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-3.1" cy="8.5" rx="1.6" ry="1" fill="#e8892a" transform="rotate(110 -3.1 8.5)"/><path d="M0 0 L-8.9 1.6" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-8.9" cy="1.6" rx="1.6" ry="1" fill="#e8892a" transform="rotate(170 -8.9 1.6)"/><path d="M0 0 L-5.8 -6.9" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-5.8" cy="-6.9" rx="1.6" ry="1" fill="#e8892a" transform="rotate(230 -5.8 -6.9)"/></g><g transform="translate(214 112) rotate(40) scale(0.700 0.546)" opacity="1.0"><path transform="rotate(0)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(0)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(75)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(75)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(120)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(120)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(195)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(195)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(240)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(240)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><path transform="rotate(315)" d="M0 0 C5 -5 6 -15 1 -24 C0 -25.5 -0.5 -25.5 -1 -24 C-6 -15 -5 -5 0 0 Z" fill="url(#e-petal)" stroke="#d8d0b8" stroke-width=".5"/><path transform="rotate(315)" d="M0 -3 L0 -17" stroke="#e6dfc8" stroke-width=".7"/><circle r="5" fill="#cfe7a0"/><circle r="2.6" fill="#9cc65a"/><path d="M0 0 L3.1 -8.5" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="3.1" cy="-8.5" rx="1.6" ry="1" fill="#e8892a" transform="rotate(-70 3.1 -8.5)"/><path d="M0 0 L8.9 -1.6" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="8.9" cy="-1.6" rx="1.6" ry="1" fill="#e8892a" transform="rotate(-10 8.9 -1.6)"/><path d="M0 0 L5.8 6.9" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="5.8" cy="6.9" rx="1.6" ry="1" fill="#e8892a" transform="rotate(50 5.8 6.9)"/><path d="M0 0 L-3.1 8.5" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-3.1" cy="8.5" rx="1.6" ry="1" fill="#e8892a" transform="rotate(110 -3.1 8.5)"/><path d="M0 0 L-8.9 1.6" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-8.9" cy="1.6" rx="1.6" ry="1" fill="#e8892a" transform="rotate(170 -8.9 1.6)"/><path d="M0 0 L-5.8 -6.9" stroke="#e8e2c0" stroke-width=".7"/><ellipse cx="-5.8" cy="-6.9" rx="1.6" ry="1" fill="#e8892a" transform="rotate(230 -5.8 -6.9)"/></g></svg></div>
@@ -1804,14 +1821,66 @@ function alEnds(i) {
   return i.ends - nowS() < 2 * 86400 && !alMine(i) ? `<span class="soon">${esc(txt)}</span>` : esc(txt);
 }
 function alScores(i) {
-  const s = i.scores || {}, out = [];
-  if (s.steam) out.push(`Players <b title="${s.steam.count.toLocaleString()} reviews">${s.steam.pct}%</b> on Steam`);
-  if (s.igdb_player) out.push(`Players <b>${s.igdb_player}</b> on IGDB`);
-  if (s.metacritic) out.push(`Critics <b>${s.metacritic}</b> on Metacritic`);
-  if (s.igdb_critic) out.push(`Critics <b>${s.igdb_critic}</b> on IGDB`);
-  return out.join(" · ") || "No scores yet";
+  // on the card: "Scores" and one number per site; hover, tap or Enter opens the window that explains them
+  const s = alSites(i);
+  if (!s.length) return `<span class="faint">No scores yet</span>`;
+  const more = s.length - 2;
+  return `<button class="al-sc" data-al-scores aria-expanded="false" aria-label="Scores for ${esc(i.title)}: ${esc(s.map(x => `${x.site} ${x.who.toLowerCase()} ${x.val}`).join(", "))}"><span>Scores</span>${
+    s.slice(0, 2).map(x => `<i>${x.site} <b class="${alTone(x.n)}">${x.val}</b></i>`).join("")}${more > 0 ? `<i>+${more}</i>` : ""}</button>`;
+}
+const alTone = n => n >= 75 ? "hi" : n >= 50 ? "mid" : "lo";
+function alSites(i) {
+  const s = i.scores || {}, out = [], num = (n, one) => `${(+n).toLocaleString()} ${one}${+n === 1 ? "" : "s"}`;
+  if (s.steam) out.push({ site: "Steam", who: "Players", n: s.steam.pct, val: s.steam.pct + "%", note: `${s.steam.pct}% of ${num(s.steam.count, "player review")} ${s.steam.count === 1 ? "is" : "are"} positive${s.steam.count < 50 ? ". That's only a few, so don't read too much into it" : ""}.` });
+  if (s.metacritic) out.push({ site: "Metacritic", who: "Critics", n: s.metacritic, val: `${s.metacritic}`, note: "Average of the game critics' reviews, out of 100." });
+  if (s.igdb_critic) out.push({ site: "IGDB", who: "Critics", n: s.igdb_critic, val: `${s.igdb_critic}`, note: `Average of ${s.igdb_critic_count ? num(s.igdb_critic_count, "critic review") : "critic reviews"}, out of 100.` });
+  if (s.igdb_player) out.push({ site: "IGDB", who: "Players", n: s.igdb_player, val: `${s.igdb_player}`, note: `Average of ${s.igdb_player_count ? num(s.igdb_player_count, "player rating") : "player ratings"}, out of 100.` });
+  return out;
+}
+/* The scores window: one for the whole page, next to the button it belongs to. */
+let alPopBtn = null, alPopPinned = false, alPopTimer = 0;
+function alPopClose() {
+  clearTimeout(alPopTimer);
+  if (alPopBtn) { alPopBtn.setAttribute("aria-expanded", "false"); alPopBtn.removeAttribute("aria-describedby"); }
+  alPopBtn = null; alPopPinned = false; $("#al-pop").classList.remove("on");
+}
+function alPopOpen(b, pin) {
+  const i = ((ALERTS || {}).items || []).find(x => x.id === b.closest(".al").dataset.al); if (!i) return;
+  if (alPopBtn !== b) alPopClose();
+  clearTimeout(alPopTimer);
+  alPopBtn = b; alPopPinned = pin; b.setAttribute("aria-expanded", "true"); b.setAttribute("aria-describedby", "al-pop");
+  const p = $("#al-pop"), r = b.getBoundingClientRect();
+  p.innerHTML = `<h4>Scores</h4><div class="g">${esc(i.title)}</div>` + alSites(i).map(x => `<div class="r"><div class="t"><b>${x.site}</b><span>${x.who}</span><strong class="${alTone(x.n)}">${x.val}${x.val.endsWith("%") ? "" : "<small>/100</small>"}</strong></div>
+    <div class="bar"><i class="${alTone(x.n)}" style="width:${Math.min(100, x.n)}%"></i></div><p>${x.note}</p></div>`).join("");
+  p.classList.add("on");
+  const w = p.offsetWidth, h = p.offsetHeight, up = r.top - h - 8;
+  p.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + "px";
+  p.style.top = Math.max(12, up >= 12 ? up : Math.min(r.bottom + 8, innerHeight - h - 12)) + "px";
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-al-scores]");
+  if (b) return alPopBtn === b && alPopPinned ? alPopClose() : alPopOpen(b, true);
+  if (alPopBtn && !e.target.closest("#al-pop")) alPopClose();
+});
+document.addEventListener("pointerover", e => {
+  if (e.pointerType !== "mouse") return;
+  const b = e.target.closest("[data-al-scores]");
+  if (b) { if (alPopBtn !== b) alPopOpen(b, false); else clearTimeout(alPopTimer); }
+  else if (e.target.closest("#al-pop")) clearTimeout(alPopTimer);
+  else if (alPopBtn && !alPopPinned) { clearTimeout(alPopTimer); alPopTimer = setTimeout(alPopClose, 180); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && alPopBtn) alPopClose(); });
+document.addEventListener("scroll", e => { if (alPopBtn && !(e.target.closest && e.target.closest("#al-pop"))) alPopClose(); }, true);
+window.addEventListener("resize", () => alPopBtn && alPopClose());
+window.addEventListener("hashchange", () => alPopBtn && alPopClose());
+/* No picture anywhere: a banner with the game's name. */
+const alTitle = i => `<div class="pic title" aria-hidden="true"><img src="/brand/nav/free-games.png" alt=""><span>${esc(i.title)}</span></div>`;
+function alNoPic(img) {
+  const i = ((ALERTS || {}).items || []).find(x => x.id === img.closest(".al").dataset.al);
+  if (i) img.outerHTML = alTitle(i);
 }
 function alPic(i) {
+  if (i.kind === "free") return i.image ? `<img class="pic" loading="lazy" src="${esc(i.image)}" alt="" onerror="alNoPic(this)">` : alTitle(i);
   const none = "/brand/nav/free-games.png";
   return i.image ? `<img class="pic" loading="lazy" src="${esc(i.image)}" alt="" onerror="this.onerror=null;this.src='${none}';this.classList.add('none')">` : `<img class="pic none" src="${none}" alt="">`;
 }
@@ -1822,7 +1891,7 @@ function alFree(i) {
     <div class="over">${mine ? "" : alNewTag(i) + (i.rating === "good" ? `<span class="tag good">Well rated</span>` : "")}</div>
     <div class="nm"><b>${esc(i.title)}</b>
       <div class="txt">${esc(i.platform)}${i.worth ? ` · normally ${esc(i.worth)}` : ""}<br>${alEnds(i)}</div>
-      <div class="txt">${mine ? `<b>${i.owned ? `Already owned on ${esc(i.owned)}` : "You got this one"}</b>` : alScores(i)}</div></div>
+      <div class="${mine ? "txt" : "txt sc"}">${mine ? `<b>${i.owned ? `Already owned on ${esc(i.owned)}` : "You got this one"}</b>` : alScores(i)}</div></div>
     <div class="acts">${mine ? `<a ${link}>Open page</a>${i.owned ? "" : `<button data-al-got="0">Undo</button>`}`
       : `<a class="go" ${link}>${i.platform === "Other" ? "Claim it" : `Claim on ${esc(i.platform)}`}</a><button data-al-got="1">Got it</button>`}</div></div>`;
 }
@@ -1891,7 +1960,7 @@ function renderAlerts() {
     html = [...days].map(([t, l]) => alH(t) + `<div class="panel">${l.map(alNews).join("")}</div>`).join("") || empty("No news yet. Posts about your games show up here.");
   }
   if ($("#al-bar").dataset.sig !== bar) { $("#al-bar").innerHTML = bar; $("#al-bar").dataset.sig = bar; }
-  if (html !== alSig) { $("#al-list").innerHTML = html; alSig = html; }
+  if (html !== alSig) { alPopClose(); $("#al-list").innerHTML = html; alSig = html; }
   $$("#al-list .al").forEach(el => alWatch && alWatch.observe(el));
 }
 /* An alert counts as seen once it has been on your screen for a moment. */

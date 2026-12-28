@@ -28,6 +28,7 @@ import requests
 import alerts
 import checks
 import notify
+import steam
 import store
 
 GAMERPOWER = "https://www.gamerpower.com/api/giveaways"
@@ -171,17 +172,18 @@ def steam_find(title: str) -> int | None:
 
 
 def steam_reviews(appids: list[int]) -> dict[int, dict]:
-    """{appid: {"pct": 93, "count": 2288}} for many games in one call."""
+    """{appid: {"pct": 93, "count": 2288, "image": banner}} for many games in one call (no pct without reviews)."""
     import json
     out: dict[int, dict] = {}
     for n in range(0, len(appids), 50):
         q = {"ids": [{"appid": a} for a in appids[n:n + 50]], "context": {"language": "english", "country_code": "US"},
-             "data_request": {"include_reviews": True}}
+             "data_request": {"include_reviews": True, "include_assets": True}}
         _, data = _get(STEAM_ITEMS, {"input_json": json.dumps(q)})
         for it in ((data or {}).get("response") or {}).get("store_items") or []:
             s = (it.get("reviews") or {}).get("summary_filtered") or {}
-            if it.get("appid") and s.get("review_count"):
-                out[int(it["appid"])] = {"pct": int(s.get("percent_positive") or 0), "count": int(s["review_count"])}
+            if it.get("appid"):
+                out[int(it["appid"])] = {"image": steam.asset_url(it.get("assets")),
+                                         **({"pct": int(s.get("percent_positive") or 0), "count": int(s["review_count"])} if s.get("review_count") else {})}
     return out
 
 
@@ -194,7 +196,9 @@ def metacritic(appid: int) -> int | None:
 
 def look_up_scores(titles: list[str], cache: dict, now: float) -> None:
     """Fill in scores (by normalised title) for games we don't know yet or last asked about days ago."""
-    due = [t for t in dict.fromkeys(titles) if now - (cache.get(checks.norm(t)) or {}).get("at", 0) > SCORE_SECONDS]
+    def is_due(c: dict) -> bool:
+        return now - c.get("at", 0) > SCORE_SECONDS or bool(c.get("appid") and "image" not in c)  # 2.6.0 didn't keep the banner
+    due = [t for t in dict.fromkeys(titles) if is_due(cache.get(checks.norm(t)) or {})]
     found: dict[str, int] = {}
     for t in due[:SCORES_PER_CHECK]:
         try:
@@ -215,12 +219,29 @@ def look_up_scores(titles: list[str], cache: dict, now: float) -> None:
     for t, appid in found.items():
         entry = cache[checks.norm(t)]
         if appid in reviews:
-            entry["steam"] = reviews[appid]
+            r = dict(reviews[appid])
+            entry["image"] = r.pop("image", "")
+            if r:
+                entry["steam"] = r
         try:
             entry["critic"] = metacritic(appid)
         except (requests.RequestException, ValueError):
             pass
         time.sleep(0.3)
+
+
+def gog_picture(g: dict) -> str:
+    """The banner from the game's page on GOG, for games Steam doesn't have."""
+    if g["platform"] != "GOG":
+        return ""
+    try:
+        r = requests.get(g["url"], headers=HEADERS, timeout=TIMEOUT)
+    except requests.RequestException:
+        return ""
+    if r.status_code != 200 or not re.match(r"https://www\.gog\.com/", r.url):
+        return ""
+    m = re.search(r'property="og:image"\s+content="(https://images[\w.-]*\.gog-statics\.com/[^"]+)"', r.text)
+    return m.group(1) if m else ""
 
 
 def igdb_scores() -> dict:
@@ -334,9 +355,9 @@ def _text(g: dict, now: float) -> str:
 def _embed(g: dict) -> dict:
     s, lines = g.get("scores") or {}, []
     if s.get("steam"):
-        lines.append(f"Steam players: {s['steam']['pct']}% of {s['steam']['count']:,}")
+        lines.append(f"Steam: {s['steam']['pct']}% of {s['steam']['count']:,} player reviews are positive")
     if s.get("metacritic") or s.get("igdb_critic"):
-        lines.append(f"Critics: {s.get('metacritic') or s['igdb_critic']}")
+        lines.append(f"Critic score: {s.get('metacritic') or s['igdb_critic']} out of 100" + (" (Metacritic)" if s.get("metacritic") else " (IGDB)"))
     if g.get("ends"):
         lines.append(f"Ends <t:{int(g['ends'])}:R>")
     embed = {"title": f"🎁 Free on {g['platform']}: {g['title']}", "url": g["url"], "color": notify.GREEN,
@@ -368,6 +389,10 @@ def _check(now: float) -> None:
     found = merge(gp or [], epic or [], now)
     cache = {k: v for k, v in before["scores"].items() if now - v.get("at", 0) < 30 * 86400}
     look_up_scores([g["title"] for g in found], cache, now)
+    for g in found:
+        c = cache.setdefault(checks.norm(g["title"]), {})
+        if not g.get("image") and not c.get("appid") and c.get("at") and "image" not in c:
+            c["image"] = gog_picture(g)
     igdb = igdb_scores()
     have = _refresh_steam(found, cfg)
     first = not before["free"].get("ok")  # the very first list: everything is new, so don't pop up about it
@@ -381,7 +406,7 @@ def _check(now: float) -> None:
             g.update(kind="free", game=g["title"], scores=sc, rating=rating(sc, bool(g.get("official"))),
                      appid=c.get("appid"), owned=owned_in(g["title"], have, c.get("appid")), misses=0)
             if not g.get("image"):  # GamerPower's own pictures aren't covered by its API terms
-                g["image"] = HEADER_IMG.format(c["appid"]) if c.get("appid") else ""
+                g["image"] = c.get("image") or (HEADER_IMG.format(c["appid"]) if c.get("appid") else "")
             g["text"] = _text(g, now)
             # the same giveaway under another id (Epic's list first, GamerPower's a bit later): one item
             twin = next((i for i in items.values() if i["kind"] == "free" and i["id"] != g["id"] and i["platform"] == g["platform"]

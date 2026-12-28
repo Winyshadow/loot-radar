@@ -598,13 +598,14 @@ def _run_cycle(watcher, force_news: bool) -> None:
                 seen_news[appid] = [i["gid"] for i in items]
                 continue
             new = [i for i in items if i["gid"] not in seen][:3]
+            image = steam.banner(appid) if new else ""
             for item in reversed(new):
                 important = steam.looks_important(item)
                 if cfg.get("news_mode") == "important" and not important:
                     continue
                 news_items.append({
                     "id": f"news:{appid}:{item['gid']}", "kind": "news", "title": item["title"], "game": g["name"], "platform": "Steam",
-                    "text": item.get("summary") or "", "url": item["url"], "image": steam.header_image(appid), "appid": int(appid),
+                    "text": item.get("summary") or "", "url": item["url"], "image": image, "appid": int(appid),
                     "ts": int(item.get("date") or now), "important": important, "source": "Steam"})
                 if news_hook and notify.send(news_hook, [notify.news_embed(g["name"], appid, item, important)]):
                     store.log(f"Discord: {g['name']} news — {item['title']}")
