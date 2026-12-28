@@ -6,6 +6,11 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.6.2 (2026-12-28)
+
+- **More scores on free games**, now also from [IGDB.com](https://www.igdb.com/): players and critics.
+- **A fairer players' score.** Every rating counts equally, so a handful of ratings on one site can't outweigh thousands on another. Scores based on 0 ratings are left out.
+
 ## 2.6.1 (2026-12-28)
 
 - **Clearer scores on free games.** Each game has a small **Scores** box with one number for players and one for critics, each the average of the sites that have a score. Point at it or tap it to see which site says what, and how many reviews that's based on.

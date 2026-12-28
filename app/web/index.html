@@ -1824,15 +1824,20 @@ function alEnds(i) {
   return i.ends - nowS() < 2 * 86400 && !alMine(i) ? `<span class="soon">${esc(txt)}</span>` : esc(txt);
 }
 const alTone = n => n >= 75 ? "hi" : n >= 50 ? "mid" : "lo";
-/* Every score we found, in two groups. Each group's number is the plain average of its sites. */
+/* Every score we found, in two groups. Players: every rating counts equally, so 8 ratings on one site can't outweigh
+   2,000 on another. Critics: the plain average of the sites (Metacritic doesn't say how many reviews it has). */
 function alGroups(i) {
   const s = i.scores || {}, num = (n, one) => `${(+n).toLocaleString()} ${one}${+n === 1 ? "" : "s"}`;
   const players = [], critics = [];
-  if (s.steam) players.push({ site: "Steam", n: s.steam.pct, val: s.steam.pct + "%", note: `${s.steam.pct}% of ${num(s.steam.count, "player review")} ${s.steam.count === 1 ? "is" : "are"} positive${s.steam.count < 50 ? ". That's only a few, so don't read too much into it" : ""}.` });
-  if (s.igdb_player) players.push({ site: "IGDB", n: s.igdb_player, val: `${s.igdb_player}`, note: s.igdb_player_count ? `From ${num(s.igdb_player_count, "player rating")}.` : "From player ratings." });
+  if (s.steam) players.push({ site: "Steam", w: s.steam.count, n: s.steam.pct, val: s.steam.pct + "%", note: `${s.steam.pct}% of ${num(s.steam.count, "player review")} ${s.steam.count === 1 ? "is" : "are"} positive${s.steam.count < 50 ? ". That's only a few, so don't read too much into it" : ""}.` });
+  if (s.igdb_player) players.push({ site: "IGDB", w: s.igdb_player_count || 1, n: s.igdb_player, val: `${s.igdb_player}`, note: s.igdb_player_count ? `From ${num(s.igdb_player_count, "player rating")}.` : "From player ratings." });
   if (s.metacritic) critics.push({ site: "Metacritic", n: s.metacritic, val: `${s.metacritic}`, note: "From game critics' reviews." });
   if (s.igdb_critic) critics.push({ site: "IGDB", n: s.igdb_critic, val: `${s.igdb_critic}`, note: s.igdb_critic_count ? `From ${num(s.igdb_critic_count, "critic review")}.` : "From critic reviews." });
-  return [["Players", players], ["Critics", critics]].map(([who, l]) => ({ who, sites: l, avg: l.length ? Math.round(l.reduce((t, x) => t + x.n, 0) / l.length) : null }));
+  return [["Players", players], ["Critics", critics]].map(([who, l]) => {
+    const all = l.reduce((t, x) => t + (x.w || 1), 0);
+    return { who, sites: l, avg: l.length ? Math.round(l.reduce((t, x) => t + x.n * (x.w || 1), 0) / all) : null,
+             how: l.length < 2 ? "" : who === "Players" ? `Average of all ${all.toLocaleString()} ratings below.` : `Average of the ${l.length} sites below.` };
+  });
 }
 function alScores(i) {  // the small box on the card; hover, tap or Enter opens the window with the breakdown
   const g = alGroups(i);
@@ -1854,7 +1859,7 @@ function alPopOpen(b, by) {
   const p = $("#al-pop"), r = b.getBoundingClientRect();
   p.innerHTML = `<h4>Scores</h4><div class="g">${esc(i.title)}</div>` + alGroups(i).map(g => `<div class="r"><div class="t"><b>${g.who}</b>${
     g.avg === null ? `<span class="nope">None yet</span>` : `<strong class="${alTone(g.avg)}">${g.avg}<small>/100</small></strong>`}</div>${
-    g.avg === null ? "" : `<div class="bar"><i class="${alTone(g.avg)}" style="width:${Math.min(100, g.avg)}%"></i></div>${g.sites.length > 1 ? `<p>Average of the ${g.sites.length} sites below.</p>` : ""}`}${
+    g.avg === null ? "" : `<div class="bar"><i class="${alTone(g.avg)}" style="width:${Math.min(100, g.avg)}%"></i></div>${g.how ? `<p>${g.how}</p>` : ""}`}${
     g.sites.map(x => `<div class="s"><div><b>${x.site}</b><b>${x.val}</b></div><p>${x.note}</p></div>`).join("")}</div>`).join("");
   p.classList.toggle("mouse", by === "mouse"); p.classList.add("on");
   const w = p.offsetWidth, h = p.offsetHeight, up = r.top - h - 8;

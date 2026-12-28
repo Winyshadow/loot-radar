@@ -265,9 +265,9 @@ def scores_for(title: str, cache: dict, igdb: dict) -> dict:
         out["steam"] = c["steam"]
     if c.get("critic"):
         out["metacritic"] = c["critic"]
-    if _score(g.get("critic")):
+    if _score(g.get("critic")) and g.get("critic_count"):  # IGDB sometimes gives a round score from 0 ratings
         out["igdb_critic"], out["igdb_critic_count"] = _score(g["critic"]), int(g.get("critic_count") or 0)
-    if _score(g.get("player")):
+    if _score(g.get("player")) and g.get("player_count"):
         out["igdb_player"], out["igdb_player_count"] = _score(g["player"]), int(g.get("player_count") or 0)
     return out
 
