@@ -28,8 +28,10 @@ def pick(title: str, games: list[dict]) -> dict | None:
 
 
 def entry(g: dict, now: int) -> dict:
-    return {"critic": round(g.get("aggregated_rating") or 0), "critic_count": g.get("aggregated_rating_count") or 0,
-            "player": round(g.get("rating") or 0), "player_count": g.get("rating_count") or 0, "at": now}
+    critics, players = g.get("aggregated_rating_count") or 0, g.get("rating_count") or 0
+    # IGDB sometimes gives a round score (70, 80) from 0 ratings: that isn't a score
+    return {"critic": round(g.get("aggregated_rating") or 0) if critics else 0, "critic_count": critics,
+            "player": round(g.get("rating") or 0) if players else 0, "player_count": players, "at": now}
 
 
 def main(old_file: str, new_file: str) -> int:
