@@ -32,6 +32,7 @@ import waits
 import phone
 import steam
 import store
+import trailers
 import tray
 import window
 from miner import Miner, MinerError
@@ -617,6 +618,12 @@ def api_alerts():
                     "checked": free.get("checked") or 0, "errors": free.get("errors") or [], "checking": freegames.checking()})
 
 
+@app.get("/api/trailers")
+def api_trailers():
+    """News: trailers from the big shows, and what's coming up (trailers.py)."""
+    return jsonify({"ok": True, **trailers.page()})
+
+
 @app.post("/api/alerts/seen")
 def api_alerts_seen():
     """{"ids": [...]} or {"all": true}."""
@@ -958,6 +965,9 @@ def scheduler():
                 _bg(freegames.check)
             if deals.due():  # wishlist deals every 6 hours, in the background (it makes a few web calls)
                 _bg(deals.check)
+            if trailers.due():
+                _bg(trailers.check)
+            trailers.announce()
             memguard.check()
             minerwatch.tick()  # restart a crashed miner, or let muted mode stand in
             failed = failed and not full

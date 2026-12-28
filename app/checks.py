@@ -619,7 +619,7 @@ def _run_cycle(watcher, force_news: bool) -> None:
                 for item in news_items:
                     alerts.add(data["items"], item)
             alerts.popup_for("news", [{"title": i["game"], "text": i["title"]} for i in news_items],
-                             "Steam news", "new Steam posts", "alerts/news", cfg)
+                             "Steam news", "new Steam posts", "alerts/posts", cfg)
         store.patch_state(last_news_check=now)
 
     if campaigns is not None:

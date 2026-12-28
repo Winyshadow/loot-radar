@@ -6,6 +6,13 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.7.0 (unreleased)
+
+- **Watch the new trailers from the big game shows** in Alerts → **News**: The Game Awards, Summer Game Fest, gamescom Opening Night Live, Nintendo Direct, State of Play and the Xbox shows, for games on every platform. Pick a show or a platform. Games that aren't out yet come first, the most wanted at the top. Trailers play inside Loot Radar, on your phone too.
+- **Coming up:** the next big game shows and Steam sales, with one pop-up on the day. Switch it off in Settings → Alerts → **Game events**.
+- **Steam news about your own games** moved to the **My games** button on the same page.
+- Shows and trailers come from [IGDB.com](https://www.igdb.com/) and play from YouTube.
+
 ## 2.6.3 (2026-12-28)
 
 - **Steam and Epic pages open in their own app** if it's installed, otherwise in your browser. This now works for claiming free games too. Prefer the browser? Settings → Alerts → **Open Steam and Epic pages in**. Your phone keeps normal web links.

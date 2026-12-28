@@ -1,0 +1,12 @@
+{
+  "about": "Dates shown under News > Coming up. Checked by hand on the official page in \"url\"; days are YYYY-MM-DD. Nintendo Direct, State of Play and Xbox shows come from IGDB by themselves. Changing this file needs no new version: the scores job picks it up.",
+  "events": [
+    {"name": "Steam Winter Sale", "kind": "sale", "end": "2027-01-04", "url": "https://store.steampowered.com/"},
+    {"name": "Steam Spring Sale", "kind": "sale", "start": "2027-03-18", "end": "2027-03-25", "url": "https://store.steampowered.com/"},
+    {"name": "Steam Summer Sale", "kind": "sale", "start": "2027-06-24", "end": "2027-07-08", "url": "https://store.steampowered.com/"},
+    {"name": "gamescom Opening Night Live", "kind": "show", "start": "2027-08-24", "url": "https://www.gamescom.global/en"},
+    {"name": "gamescom", "kind": "show", "start": "2027-08-23", "end": "2027-08-29", "url": "https://www.gamescom.global/en"},
+    {"name": "Tokyo Game Show", "kind": "show", "start": "2027-09-16", "end": "2027-09-20", "url": "https://tgs.cesa.or.jp/en/"}
+  ],
+  "undated": ["Summer Game Fest", "The Game Awards"]
+}
