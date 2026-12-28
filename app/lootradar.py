@@ -21,6 +21,7 @@ import alerts
 import autostart
 import checks
 import deals
+import feedback
 import freegames
 import memguard
 import minerctl
@@ -628,6 +629,18 @@ def api_alerts():
 def api_trailers():
     """News: trailers from the big shows, and what's coming up (trailers.py)."""
     return jsonify({"ok": True, **trailers.page()})
+
+
+@app.get("/api/feedback")
+def api_feedback():
+    """What the Feedback window needs; the page sends the message itself (feedback.py)."""
+    return jsonify({"ok": True, "version": updates.current_version(), **feedback.page()})
+
+
+@app.post("/api/feedback/sent")
+def api_feedback_sent():
+    feedback.sent()
+    return jsonify({"ok": True})
 
 
 @app.post("/api/alerts/seen")

@@ -6,6 +6,10 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.8.0 (not released yet)
+
+- **Feedback button** at the top of the page (on your phone: in Settings). Found a bug or have an idea? Write it down and press **Send**. It sends only what you fill in and your Loot Radar version. An email address is optional, for if you'd like an answer.
+
 ## 2.7.1 (2026-12-28)
 
 - **Loot Radar notices when Twitch signs the miner out.** That can happen when you turn on two-factor or change your password. The miner kept saying "Signed in" while it could no longer mine or see new account links. Now you get one pop-up, and a warning on the Overview with a **Sign in again** button. Switch the pop-up off in Settings → Alerts → **Twitch sign-in**.

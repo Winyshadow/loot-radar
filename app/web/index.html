@@ -62,6 +62,7 @@
   .status { display: flex; gap: 6px; margin-left: auto; align-items: center; }
   .dot { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 99px; background: rgba(4, 4, 6, .45); border: 1px solid var(--line); color: var(--dim); font-size: 12px; font-weight: 500; white-space: nowrap; }
   .dot i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+  button.dot { color: var(--text); } button.dot:hover { border-color: rgba(232, 197, 71, .55); }
   .dot.ok i { background: var(--lime); box-shadow: 0 0 10px var(--limeglow); }
   .dot.warn i { background: var(--amber); } .dot.bad i { background: var(--red); }
   .dot.live i { background: var(--lime); animation: pulse 1.6s infinite; }
@@ -77,9 +78,10 @@
   button.sm { padding: 6px 12px; font-size: 12px; }
   button.round { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; flex: none; }
   button:disabled { opacity: .45; cursor: default; }
-  input, select { font: inherit; color: var(--text); background: rgba(4, 4, 6, .55); border: 1px solid var(--line2); border-radius: 12px; padding: 10px 12px; width: 100%; }
-  input::placeholder { color: var(--dim); }
-  input:focus, select:focus { outline: none; border-color: var(--lime); box-shadow: 0 0 0 3px rgba(232, 197, 71, .12); }
+  input, select, textarea { font: inherit; color: var(--text); background: rgba(4, 4, 6, .55); border: 1px solid var(--line2); border-radius: 12px; padding: 10px 12px; width: 100%; }
+  textarea { display: block; min-height: 130px; resize: vertical; line-height: 1.5; }
+  input::placeholder, textarea::placeholder { color: var(--dim); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--lime); box-shadow: 0 0 0 3px rgba(232, 197, 71, .12); }
   select option { background: #15141a; }
   .share-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(4, 4, 6, .35); }
   .share-line .share-url { display: inline-block; margin-top: 4px; font-size: 13px; word-break: break-all; }
@@ -389,6 +391,8 @@
   .wx .check-line span { display: grid; } .wx .check-line b { color: var(--text); font-weight: 600; }
   .wmsg { color: var(--red); font-size: 13px; }
   .wmsg:empty { display: none; }
+  .fb label { display: grid; gap: 6px; font-size: 13px; color: var(--dim); } .fb label b { color: var(--text); font-weight: 600; }
+  .fb .wfoot .faint { margin-right: auto; font-size: 12px; }
   .wfoot { display: flex; align-items: center; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
   .wdots { display: flex; gap: 6px; margin-right: auto; }
   .wdots i { width: 8px; height: 8px; border-radius: 99px; background: var(--glass3); border: 1px solid var(--line2); transition: width .2s; }
@@ -577,6 +581,7 @@
   .ts-wait b { color: var(--dim); }
   .ts-ready { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(232, 197, 71, .1); border: 1px solid rgba(232, 197, 71, .35); }
 
+  @media (max-width: 1480px) { nav.top { gap: 12px; } .tabs a { padding: 8px 12px; } .dot { padding: 0 10px; } }  /* pages, lights and Feedback on one row */
   @media (max-width: 1100px) {
     .stats { grid-template-columns: repeat(2, 1fr); }
     .now { grid-template-columns: 1fr 1fr; } .now .ncard:first-child { grid-column: 1 / -1; }
@@ -589,7 +594,7 @@
     .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
     .stat .ill { height: 110px; } .stat .num { font-size: 26px; }
     .cards3, .grid2, .legend, .now { grid-template-columns: 1fr; }
-    .status { width: 100%; margin-left: 0; overflow-x: auto; }
+    .status { width: 100%; margin-left: 0; overflow-x: auto; } .status button.dot { display: none; }
     .tabs { width: 100%; }
     .grow { grid-template-columns: 40px 1fr; gap: 8px 10px; } .grow .hide-sm { display: none; }
     .grow .gacts { grid-column: 2; justify-content: flex-start; }
@@ -984,6 +989,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
       <span class="dot" id="c-discord"><i></i>Discord</span>
       <span class="dot" id="c-miner"><i></i>Miner</span>
       <span class="dot" id="c-muted"><i></i>Muted</span>
+      <button class="dot" data-fb="open">Feedback</button>
     </div>
   </nav>
   <nav class="dock" id="dock" aria-label="Menu"></nav>
@@ -1344,7 +1350,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
 
   <!-- ===================== SETTINGS -->
   <section class="page" id="p-settings">
-    <div class="head"><h1>Settings</h1></div>
+    <div class="head"><h1>Settings</h1><button class="sm" data-fb="open">Send feedback</button></div>
     <div class="banner violet phone-only">
       <b>You're on your phone</b><span class="muted">Steam, Discord, the Twitch login and phone access can only be changed on the PC. Everything else works here.</span>
     </div>
@@ -1540,6 +1546,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
 
 <div class="tv" id="tv" role="dialog" aria-modal="true" aria-labelledby="tv-name"></div>
 <div class="wiz" id="wiz" role="dialog" aria-modal="true" aria-labelledby="wiz-title"><div class="wbox" id="wiz-box"></div></div>
+<div class="wiz" id="fb" role="dialog" aria-modal="true" aria-labelledby="fb-title"></div>
 <div class="al-pop" id="al-pop" role="tooltip"></div>
 <div class="toast" id="toast"></div>
 <!--S:corners-->
@@ -2166,6 +2173,70 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") trClose(); });
 window.addEventListener("hashchange", trClose);
+
+/* ---------------- Feedback: this page sends the message to Web3Forms, which emails it on (feedback.py) */
+const FB_KINDS = ["Bug", "Idea", "Other"], FB_MAX = 2000;
+const FB_WHY = { off: "Feedback is closed at the moment. Please try again another day.", limit: "You've sent 5 messages today. You can send more tomorrow.",
+  offline: "Loot Radar can't reach the internet right now. Try again in a moment." };
+let fbDraft = { kind: "Bug", text: "", email: "" }, fbBack = null, fbBusy = false;  // the draft stays when you close the window
+function fbOpen() {
+  fbBack = document.activeElement;
+  fbShow(); $("#fb").classList.add("on"); $("#fb-text").focus();
+}
+function fbShow() {
+  $("#fb").innerHTML = `<form class="wbox fb" id="fb-form" novalidate>
+    <div class="whead"><h2 id="fb-title">Send feedback</h2><button type="button" class="sm ghost" data-fb="close">Close</button></div>
+    <div class="row" role="group" aria-label="What is it about?">${FB_KINDS.map(k => `<button type="button" class="pill sm${k === fbDraft.kind ? " on" : ""}" aria-pressed="${k === fbDraft.kind}" data-fb-kind="${k}">${k}</button>`).join("")}</div>
+    <label><b>Your message</b><textarea id="fb-text" maxlength="${FB_MAX}" placeholder="What happened, or what would you like to see?">${esc(fbDraft.text)}</textarea></label>
+    <label><span><b>Your email address</b> (optional, only if you'd like an answer)</span><input type="email" id="fb-email" maxlength="200" autocomplete="off" value="${esc(fbDraft.email)}"></label>
+    <p class="faint" style="font-size:12px">Sent: what you fill in here and your Loot Radar version. Nothing about your games or accounts. Please don't write passwords here. It goes through <a href="https://web3forms.com/privacy" target="_blank" rel="noopener">Web3Forms</a>, which also sees your internet address, like any website you visit.</p>
+    <div class="wmsg" id="fb-msg" role="alert"></div>
+    <div class="wfoot"><span class="faint" id="fb-count"></span><button class="lime" id="fb-send">Send</button></div></form>`;
+  fbCount();
+}
+function fbCount() { $("#fb-count").textContent = `${fbDraft.text.length} of ${FB_MAX} characters`; }
+function fbClose() {
+  const fb = $("#fb"); if (!fb.classList.contains("on") || fbBusy) return;
+  fb.classList.remove("on"); fb.innerHTML = "";
+  if (fbBack && fbBack.isConnected) fbBack.focus({ preventScroll: true });
+}
+async function fbSend() {
+  const text = fbDraft.text.trim(), email = fbDraft.email.trim(), say = m => { $("#fb-msg").textContent = m; }, b = $("#fb-send");
+  if (fbBusy) return;
+  say("");
+  if (text.length < 5) { say("Write your message first."); return $("#fb-text").focus(); }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say("That email address doesn't look right. You can also leave it empty."); return $("#fb-email").focus(); }
+  fbBusy = true; b.disabled = true; b.textContent = "Sending…";
+  let done = false;
+  try {
+    const f = await api("/api/feedback");
+    if (f.state !== "on") throw new Error(FB_WHY[f.state]);
+    const msg = { access_key: f.key, subject: `Loot Radar feedback: ${fbDraft.kind}`, from_name: "Loot Radar", kind: fbDraft.kind, version: f.version, message: text };
+    if (email) msg.email = email;
+    let r = null, j = {};
+    try { r = await fetch("https://api.web3forms.com/submit", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, referrerPolicy: "no-referrer", body: JSON.stringify(msg), signal: AbortSignal.timeout(25000) }); j = await r.json(); } catch {}
+    if (!r || !r.ok || j.success !== true) throw new Error(r && r.status === 429 ? "Too many messages at once. Wait a few minutes and try again." : "Your message wasn't sent. It's still here, so you can try again in a moment.");
+    done = true;
+    api("/api/feedback/sent", {}).catch(() => {});
+  } catch (err) { say(err.message); }
+  fbBusy = false; b.disabled = false; b.textContent = "Send";
+  if (done) { fbDraft = { kind: "Bug", text: "", email }; fbClose(); toast("Thank you! Your message was sent.", "ok"); }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-fb], [data-fb-kind]");
+  if (e.target === $("#fb") || (b && b.dataset.fb === "close")) return fbClose();
+  if (!b) return;
+  if (b.dataset.fb === "open") return fbOpen();
+  if (fbBusy) return;
+  fbDraft.kind = b.dataset.fbKind;
+  $$("[data-fb-kind]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "fb-text") { fbDraft.text = e.target.value; fbCount(); } else if (e.target.id === "fb-email") fbDraft.email = e.target.value;
+});
+document.addEventListener("submit", e => { if (e.target.id === "fb-form") { e.preventDefault(); fbSend(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") fbClose(); });
+window.addEventListener("hashchange", fbClose);
 
 /* ---------------- phone access (Settings on the PC) */
 let PHONE = null, PHONE_ADDR = "", PHONE_V = 0;  // PHONE_V: new QR image after a new PIN
