@@ -493,7 +493,7 @@
   .tr .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .tr .shot em { position: absolute; inset: 14px 18px 48px; display: grid; place-items: center; overflow: hidden; text-align: center; font: 700 17px/1.25 var(--display); letter-spacing: .05em; color: var(--text); }  /* seen when there's no picture */
   .tr .shot span { position: absolute; left: 10px; bottom: 10px; padding: 6px 13px; border-radius: 99px; background: rgba(8, 8, 10, .82); border: 1px solid rgba(232, 197, 71, .55); color: var(--lime); font-size: 12.5px; font-weight: 700; }
-  .tr .shot:hover span { background: var(--lime); color: #1a1404; }
+  a.shot:hover { text-decoration: none; } .tr .shot:hover span { background: var(--lime); color: #1a1404; }
   .tr .nm { padding: 12px 14px 14px; min-width: 0; overflow-wrap: anywhere; } .tr .nm > b { font-size: 15px; } .tr .txt { margin-top: 4px; color: var(--dim); font-size: 13px; line-height: 1.5; }
   .tv { position: fixed; inset: 0; z-index: 46; display: none; place-items: center; padding: 16px; background: rgba(4, 4, 6, .86); } .tv.on { display: grid; }
   .tv > div { width: min(1100px, 100%, (100vh - 210px) * 16 / 9); min-width: min(100%, 420px); display: grid; gap: 12px; }
@@ -1443,6 +1443,9 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
               <option value="off">Off</option>
             </select></div>
           <div class="field"><label for="s-news-hours">Check Steam news every (hours)</label><input id="s-news-hours" type="number" min="1"></div>
+          <div class="field"><label for="s-trailers-in">Play trailers</label>
+            <select id="s-trailers-in"><option value="app">In Loot Radar</option><option value="youtube">On YouTube, in my browser</option></select>
+            <div class="hint">On YouTube you use your own account: Premium, and trailers with an age limit.</div></div>
           <div style="grid-column:1/-1; display:grid; gap:10px">
             <label class="check-line"><input type="checkbox" id="s-lib-alerts"> Include drops for games I have but haven't set up (installed from any launcher, or 1h+ on Steam)</label>
             <div class="row"><label class="check-line"><input type="checkbox" id="s-quiet"> Quiet hours: no pop-ups from</label>
@@ -2111,9 +2114,10 @@ function trBar(posts, fresh) {
     + (AL.sub === "trailers" ? "" : `<p>Official Steam posts about the games you follow.</p>`);
 }
 function trCard(g, n) {
-  const many = g.videos.length > 1;
-  return `<div class="tr"><button class="shot" data-tr-play="${n}" aria-label="Watch the trailer of ${esc(g.name)}"><em aria-hidden="true">${esc(g.name)}</em>${/^\w+$/.test(g.pic || "") ? `<img loading="lazy" src="https://images.igdb.com/igdb/image/upload/t_screenshot_med/${g.pic}.jpg" alt="" onerror="this.remove()">` : ""}<span>▶ ${many ? `${g.videos.length} trailers` : "Watch"}</span></button>
-    <div class="nm"><b>${esc(g.name)}</b><div class="txt">${esc(g.on.join(", ") || "Platforms not announced")}<br>${esc(trWhen(g))}</div></div></div>`;
+  const many = g.videos.length > 1, yt = S.settings.trailers_in === "youtube", link = v => `href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener"`;
+  const [tag, does, say] = yt ? ["a", link(g.videos[0]), "Watch on YouTube"] : ["button", `data-tr-play="${n}"`, many ? `${g.videos.length} trailers` : "Watch"];
+  return `<div class="tr"><${tag} class="shot" ${does} aria-label="Watch the trailer of ${esc(g.name)}${yt ? " on YouTube" : ""}"><em aria-hidden="true">${esc(g.name)}</em>${/^\w+$/.test(g.pic || "") ? `<img loading="lazy" src="https://images.igdb.com/igdb/image/upload/t_screenshot_med/${g.pic}.jpg" alt="" onerror="this.remove()">` : ""}<span>▶ ${say}</span></${tag}>
+    <div class="nm"><b>${esc(g.name)}</b><div class="txt">${esc(g.on.join(", ") || "Platforms not announced")}<br>${esc(trWhen(g))}${yt && many ? `<br>Also: ${g.videos.slice(1).map(v => `<a ${link(v)}>${esc(v.name)}</a>`).join(", ")}` : ""}</div></div></div>`;
 }
 function trList() {
   if (!TR) return `<div class="panel"><div class="empty">Loading the trailers…</div></div>`;
@@ -3188,7 +3192,7 @@ function fillForms() {
   $("#s-memlimit").value = st.miner_memory_limit_mb ?? 2048;
   $("#s-auto-start").checked = st.auto_start_miner !== false; $("#s-watchdog").checked = st.miner_watchdog !== false; $("#s-auto-update").checked = !!st.auto_update_miner;
   $("#s-lib-alerts").checked = st.alert_library_drops !== false;
-  $("#s-free-notify").value = st.free_notify || "good"; $("#s-open-in").value = st.open_in || "app";
+  $("#s-free-notify").value = st.free_notify || "good"; $("#s-open-in").value = st.open_in || "app"; $("#s-trailers-in").value = st.trailers_in || "app";
   $("#s-quiet").checked = !!st.quiet_hours; $("#s-quiet-from").value = st.quiet_from || "22:00"; $("#s-quiet-to").value = st.quiet_to || "08:00";
   $("#s-win-start").checked = !!st.start_with_windows;
   $("#s-deals").checked = !!st.deals_enabled; $("#f-gg").value = st.ggdeals_key || ""; $("#f-deals-hook").value = st.deals_webhook || "";
@@ -3667,7 +3671,7 @@ document.addEventListener("change", async e => {
     catch (err) { toast(err.message, "bad"); }
     return;
   }
-  const one = { "s-free-notify": "free_notify", "s-open-in": "open_in", "s-news": "news_mode", "s-news-hours": "news_check_hours",
+  const one = { "s-free-notify": "free_notify", "s-open-in": "open_in", "s-trailers-in": "trailers_in", "s-news": "news_mode", "s-news-hours": "news_check_hours",
                 "s-quiet": "quiet_hours", "s-quiet-from": "quiet_from", "s-quiet-to": "quiet_to" }[e.target.id];
   if (one) {  // Settings → Alerts: saved straight away
     const v = e.target.type === "checkbox" ? e.target.checked : e.target.value;

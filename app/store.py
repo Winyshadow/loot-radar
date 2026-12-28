@@ -54,6 +54,7 @@ DEFAULT_CONFIG = {
     "quiet_hours": False,           # no Windows pop-ups between these times
     "quiet_from": "22:00",
     "quiet_to": "08:00",
+    "trailers_in": "app",          # play trailers: app (inside Loot Radar) | youtube (your browser: your own account, Premium, 18+)
     "open_in": "app",               # Steam and Epic pages: app (if it's installed, else the browser) | browser. This PC only
     "season_theme": "auto",         # dashboard's seasonal look: auto (follows the calendar) | off | a season's id (always on)
     "games": {},  # appid -> {name, playtime_min, last_played, mode, twitch_name, order}

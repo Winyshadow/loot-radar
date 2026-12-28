@@ -427,6 +427,8 @@ def api_settings():
         cfg["alert_channels"] = now_on
     if data.get("free_notify") in ("good", "all"):
         cfg["free_notify"] = data["free_notify"]
+    if data.get("trailers_in") in ("app", "youtube"):
+        cfg["trailers_in"] = data["trailers_in"]
     if data.get("open_in") in ("browser", "app"):
         cfg["open_in"] = data["open_in"]
     if "quiet_hours" in data:

@@ -8,7 +8,7 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 
 ## 2.7.0 (unreleased)
 
-- **Watch the new trailers from the big game shows** in Alerts → **News**: The Game Awards, Summer Game Fest, gamescom Opening Night Live, Nintendo Direct, State of Play and the Xbox shows, for games on every platform. Pick a show or a platform. Games that aren't out yet come first, the most wanted at the top. Trailers play inside Loot Radar, on your phone too.
+- **Watch the new trailers from the big game shows** in Alerts → **News**: The Game Awards, Summer Game Fest, gamescom Opening Night Live, Nintendo Direct, State of Play and the Xbox shows, for games on every platform. Pick a show or a platform. Games that aren't out yet come first, the most wanted at the top. Trailers play inside Loot Radar, on your phone too. Rather use your own YouTube account (Premium, or trailers with an age limit)? Settings → Alerts → **Play trailers** → **On YouTube, in my browser**.
 - **Coming up:** the next big game shows and Steam sales, with one pop-up on the day. Switch it off in Settings → Alerts → **Game events**.
 - **Steam news about your own games** moved to the **My games** button on the same page.
 - Shows and trailers come from [IGDB.com](https://www.igdb.com/) and play from YouTube.
