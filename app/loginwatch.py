@@ -14,6 +14,7 @@ The login itself only ever goes to Twitch, and never into a log or message.
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import threading
 import time
@@ -44,6 +45,13 @@ def token() -> str:
     path = miner_bridge.cookies_path()
     if not path.is_file():
         return ""
+    try:  # how the miner saves it: {"twitch.tv|": {"auth-token": {"value": ...}}}
+        for cookies in json.loads(path.read_bytes().decode("utf-8")).values():
+            if (cookies.get("auth-token") or {}).get("value"):
+                return cookies["auth-token"]["value"]
+        return ""
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass  # the older format, which Loot Radar writes after a sign-in (until the miner saves it again)
     import aiohttp
 
     async def _go():
