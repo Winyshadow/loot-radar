@@ -6,6 +6,12 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.7.1 (unreleased)
+
+- **Loot Radar notices when Twitch signs the miner out.** That can happen when you turn on two-factor or change your password. The miner kept saying "Signed in" while it could no longer mine or see new account links. Now you get one pop-up, and a warning on the Overview with a **Sign in again** button. Switch the pop-up off in Settings → Alerts → **Twitch sign-in**.
+- **Fixed: the Twitch sign-in window closed by itself** with "Twitch didn't accept that login". It now shows Twitch's sign-in page. **Switch Twitch account** also lets you choose another account.
+- **Check again** next to **Link account**: just linked a game account? Loot Radar asks Twitch right away instead of within half an hour.
+
 ## 2.7.0 (2026-12-28)
 
 - **Watch the new trailers from the big game shows** in Alerts → **News**: The Game Awards, Summer Game Fest, gamescom Opening Night Live, Nintendo Direct, State of Play and the Xbox shows, for games on every platform. Pick a show or a platform. Games that aren't out yet come first, the most wanted at the top. Trailers play inside Loot Radar, on your phone too. Rather use your own YouTube account (Premium, or trailers with an age limit)? Settings → Alerts → **Play trailers** → **On YouTube, in my browser**.

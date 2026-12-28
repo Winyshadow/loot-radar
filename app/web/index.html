@@ -1013,6 +1013,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
       <a href="#/settings" style="margin-left:auto"><button class="sm">Open settings</button></a>
     </div>
     <div class="banner pc-only" id="moved-banner" style="display:none"></div>
+    <div class="banner warn" id="login-banner" style="display:none"></div>
     <div class="banner warn" id="link-banner" style="display:none"></div>
     <div class="banner warn" id="minerwatch-banner" style="display:none"></div>
     <div class="banner violet" id="muted-banner" style="display:none"></div>
@@ -1822,7 +1823,7 @@ async function saveDeals(extra) {
 /* ---------------- alerts: free games, deals and news on one page (alerts.py) */
 const AL_KINDS = [["free", "Free games", "/brand/nav/free-games.png"], ["deal", "Deals", "/brand/nav/deals.png"], ["news", "News", "/brand/nav/loot-feed.png"]];
 const AL_ROWS = [["free", "Free games", "Games you can claim for keeps"], ["deals", "Deals", "Games you marked, once per sale"], ["news", "Steam news", "Posts about games you follow"], ["shows", "Game events", "Once, on the day a show or sale starts"],
-  ["drops", "Twitch drops", "Always on the Overview"], ["system", "System messages", "Always in System logs"]];
+  ["drops", "Twitch drops", "Always on the Overview"], ["login", "Twitch sign-in", "Once, when Twitch signs the miner out"], ["system", "System messages", "Always in System logs"]];
 let ALERTS = null, AL_NEW = new Set(), alSig = "";  // AL_NEW: what was new when you came in; keeps its tag until you leave
 let AL = { sort: "new", good: false, ...(store("lr-al") || {}), kind: "free", plat: "", game: "", sub: "trailers", show: "", on: "" };  // sort and "well rated" are remembered
 const alSave = () => store("lr-al", { sort: AL.sort, good: AL.good });
@@ -2621,7 +2622,7 @@ function render() {
   const mem = S.miner_memory, limit = st.miner_memory_limit_mb || 0;
   const memTxt = mem ? " · " + (mem.total_mb >= 1024 ? (mem.total_mb / 1024).toFixed(1) + " GB" : mem.total_mb + " MB") : "";
   const memHigh = mem && limit && mem.total_mb > limit * .8;
-  dot("#c-miner", mOk ? ((S.miner_paused_by_us || memHigh) ? "warn" : "ok") : "bad",
+  dot("#c-miner", mOk && !loginDead() ? ((S.miner_paused_by_us || memHigh || (S.miner_twitch || {}).state === "failing") ? "warn" : "ok") : "bad",
       (mOk ? (S.miner_paused_by_us ? "Miner paused" : "Miner") : "Miner offline") + memTxt,
       (mOk ? "" : S.miner_status + "\n") + (mem ? "Memory: " + Object.entries(mem.parts).map(([k, v]) => `${k} ${v} MB`).join(", ") : ""));
   const mu = S.muted || {};
@@ -2658,6 +2659,7 @@ function render() {
       paused: '<b>Muted mode paused</b> <span class="muted">— you closed its window.</span> <button class="sm" data-act="muted-resume" style="margin-left:auto">Resume</button>',
       error: `<b>Muted mode:</b> <span class="muted">${esc(mu.note)}</span>` }[mu.state];
   } else mb.style.display = "none";
+  renderLoginBanner();
   const fb = (S.miner_watch || {}).fallback, wb = $("#minerwatch-banner");
   wb.style.display = fb && !S.remote ? "" : "none";
   if (fb) wb.innerHTML = `<b>⚠️ The drop miner keeps crashing</b>
@@ -2733,6 +2735,45 @@ function countTo(key, target, isTime) {
   requestAnimationFrame(step);
 }
 
+// Twitch ended the miner's login (loginwatch.py), or its updates keep failing: nothing new comes in then.
+const loginDead = () => (S.miner_twitch || {}).state === "dead" && S.miner_running;
+function renderLoginBanner() {
+  const t = S.miner_twitch || {}, ml = S.miner_login || {}, el = $("#login-banner"), dead = loginDead(), failing = t.state === "failing" && S.miner_running;
+  el.style.display = dead || failing ? "" : "none";
+  if (!dead && !failing) return;
+  const busy = ["waiting", "working"].includes(ml.state);
+  el.innerHTML = dead ? `<b>⚠️ Twitch signed the miner out</b>
+    <span class="muted">${busy ? "Sign in to Twitch in the window that opened." : "No drops are mined until you sign in again. This happens after you turn on two-factor or change your password."}${ml.state === "error" ? " " + esc(ml.note) : ""}</span>
+    ${S.remote ? '<span class="muted">Do this on your PC.</span>' : `<button class="lime sm" data-act="miner-signin" style="margin-left:auto" ${ml.state === "working" ? "disabled" : ""}>Sign in again</button>`}`
+    : `<b>⚠️ The miner can't get updates from Twitch</b>
+    <span class="muted">Not since ${esc(when(t.since * 1000))}. It keeps trying by itself. If this lasts, sign the miner in again.</span>
+    ${S.remote ? "" : '<button class="sm" data-act="miner-signin" style="margin-left:auto">Sign in again</button>'}`;
+}
+
+// "Check again" after linking an account: the miner asks Twitch now instead of within 30 minutes.
+let RECHECKING = false;
+async function recheckLinks(game) {
+  if (RECHECKING) return;
+  RECHECKING = true; showRecheck();
+  try {
+    const r = await api("/api/miner/recheck", {}), left = game ? r.unlinked.filter(g => g === game) : r.unlinked;
+    if ($("#p-browse").classList.contains("on") && r.result === "ok") await loadAllDrops();
+    const x = game && r.result === "ok" ? ALL.find(d => d.game_name === game) : null, still = x ? x.campaigns.some(c => !c.linked) : left.length > 0;
+    const [text, kind] = {
+      ok: still ? [`Twitch still says ${game || left.join(", ")} isn't linked. Check that you linked this Twitch account: ${(S.miner_account || {}).user || "?"}.`, "bad"]
+                : [`${game ? game + " is" : "Your games are"} linked.${x && !["miner", "muted"].includes(x.mode) ? "" : " Mining starts by itself."}`, "ok"],
+      dead: ["Twitch signed the miner out. Sign in again on the Overview, then your links show up.", "bad"],
+      failed: ["The miner couldn't get an answer from Twitch. Try again in a few minutes.", "bad"],
+      paused: ["The miner is paused right now. It checks by itself when it carries on.", ""],
+      slow: ["Twitch is slow to answer. The list updates by itself in a few minutes.", ""],
+      busy: ["Already checking.", ""] }[r.result];
+    toast(text, kind);
+  } catch (e) { toast(e.message, "bad"); }
+  RECHECKING = false; showRecheck(); refresh();
+}
+function showRecheck() { $$("[data-recheck]").forEach(b => { b.disabled = RECHECKING; b.textContent = RECHECKING ? "Checking…" : "Check again"; }); }
+const recheckBtn = game => `<button class="sm" style="white-space:nowrap" data-recheck="${esc(game)}" title="Linked it just now? Ask Twitch again" ${RECHECKING ? "disabled" : ""}>${RECHECKING ? "Checking…" : "Check again"}</button>`;
+
 // Games you want mined whose game account isn't linked on Twitch: Twitch won't count watch time
 // for them, so the miner skips them. Make that impossible to miss, with a link button each.
 function renderLinkBanner(camps) {
@@ -2740,12 +2781,13 @@ function renderLinkBanner(camps) {
   for (const c of camps) if (c.active && !c.linked && ["miner", "muted"].includes(c.mode) && !need.has(c.game_name))
     need.set(c.game_name, c.link_url || "https://www.twitch.tv/drops/campaigns");
   const el = $("#link-banner");
-  el.style.display = need.size ? "" : "none";
-  if (!need.size) return;
+  const show = need.size && !loginDead();  // signed out: what Twitch said about links is old news
+  el.style.display = show ? "" : "none";
+  if (!show) return;
   el.innerHTML = `<b>⚠️ ${need.size} game${need.size === 1 ? " can't" : "s can't"} mine yet</b>
-    <span class="muted">Link your game account on Twitch first: Twitch doesn't count watch time until you do. Mining starts by itself a few minutes after you link.</span>
+    <span class="muted">Link your game account on Twitch first: Twitch doesn't count watch time until you do. Loot Radar sees a new link within half an hour, or straight away with Check again.</span>
     <div class="links" style="margin-left:auto">${[...need].map(([g, url]) =>
-      `<a href="${esc(url)}" target="_blank"><button class="sm">Link ${esc(g)}</button></a>`).join("")}</div>`;
+      `<a href="${esc(url)}" target="_blank"><button class="sm">Link ${esc(g)}</button></a>`).join("")}${recheckBtn("")}</div>`;
 }
 
 function renderRunning() {
@@ -3086,7 +3128,7 @@ function renderAllDrops() {
         <td><div class="who">${img(boxArt(x.box_art), "art")}<div><b>${esc(x.game_name)}</b>
           ${x.owned ? `<div class="row" style="gap:6px;margin-top:3px"><span class="store ${esc(x.source)}">${x.source === "steam" ? "On Steam" : (x.installed === false ? "Owned · " : "Installed · ") + esc(STORE[x.source] || x.source)}</span>${!same(x.owned, x.game_name) ? `<span class="faint">${esc(x.owned)}</span>` : ""}</div>` : ""}</div></div></td>
         <td>${camps}</td>
-        <td>${linked ? '<span class="tag ok">Linked</span>' : `<a class="tag warn" href="${esc(link)}" target="_blank">Link account</a>`}</td>
+        <td>${linked ? '<span class="tag ok">Linked</span>' : `<a class="tag warn" href="${esc(link)}" target="_blank">Link account</a><div style="margin-top:8px">${recheckBtn(x.game_name)}</div>`}</td>
         <td><div class="seg" data-src="all">${["off","alerts","miner","muted"].map(m => `<button data-m="${m}" class="${x.mode === m ? "on" : ""}">${MODE_LABEL[m]}</button>`).join("")}</div></td></tr>`;
     }).join("")}</tbody></table>`;
 }
@@ -3112,7 +3154,7 @@ function renderMinerCard(mOk, mem, memTxt) {
   accEl.innerHTML = signedIn
     ? `<span class="tag good">Signed in</span> <span class="faint">Twitch account:</span> <b>${esc(acc.user)}</b>`
     : acc.state === "out"
-      ? `<span class="tag warn">Not signed in</span> <span class="faint">Press <b>Log the miner in to Twitch</b> below.${acc.status ? " (Miner says: " + esc(acc.status) + ")" : ""}</span>`
+      ? `<span class="tag warn">Not signed in</span> <span class="faint">Press <b>Log the miner in to Twitch</b> below.${loginDead() ? " Twitch signed it out." : acc.status ? " (Miner says: " + esc(acc.status) + ")" : ""}</span>`
       : `<span class="tag soon">Twitch login unknown</span> <span class="faint">${esc(acc.status || "Checking…")}</span>`;
   loginBtn.textContent = signedIn ? "Switch Twitch account" : "Log the miner in to Twitch";
   loginBtn.classList.toggle("lime", !signedIn);
@@ -3571,6 +3613,8 @@ document.addEventListener("click", async e => {
     } else if (b.dataset.act === "muted-resume") { await api("/api/muted/resume", {}); toast("Resuming muted mode…");
     } else if (b.dataset.act === "miner-install") {
       await api("/api/miner/install", {}); toast("Downloading the drop miner…", "ok");
+    } else if (b.dataset.act === "miner-signin") { await api("/api/miner/login", {}); toast("A Twitch sign-in window is opening — sign in there.", "ok");
+    } else if (b.dataset.recheck !== undefined) { recheckLinks(b.dataset.recheck); return;
     } else if (b.dataset.act === "miner-start") { await api("/api/miner/start", {}); toast("Starting the miner…", "ok");
     } else if (b.dataset.act === "miner-stop") { await api("/api/miner/stop", {}); toast("Miner stopped.");
     } else if (b.dataset.act === "miner-restart") { await api("/api/miner/stop", {}); await api("/api/miner/start", {}); toast("Miner restarted.", "ok");
@@ -3611,7 +3655,7 @@ document.addEventListener("click", async e => {
     } else if (b.id === "btn-test-popup") { await api("/api/test-popup", {}); toast("Pop-up sent. Look at the bottom right of your screen.", "ok"); return;
     } else if (b.id === "btn-al-seen") { await api("/api/alerts/seen", { all: true }); AL_NEW.clear(); await loadAlerts(); toast("All marked as seen.", "ok");
     } else if (b.dataset.logf) { logFilter = b.dataset.logf; renderLog(); return;
-    } else if (b.id === "btn-miner-login") { await api("/api/miner/login", {}); toast("A Twitch sign-in window is opening — sign in there.", "ok");
+    } else if (b.id === "btn-miner-login") { await api("/api/miner/login", { switch: (S.miner_account || {}).state === "in" }); toast("A Twitch sign-in window is opening — sign in there.", "ok");
     } else if (b.id === "btn-test-miner") { const r = await api("/api/test-miner", {}); toast(`Miner connected — it can see ${r.campaigns} drop campaigns.`, "ok"); api("/api/check", {});
     } else if (b.id === "btn-save-settings") {
       await api("/api/settings", { miner_url: $("#s-miner").value,

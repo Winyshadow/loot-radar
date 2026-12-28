@@ -26,6 +26,7 @@ from pathlib import Path
 import requests
 
 import store
+from miner_bridge import LoginExpired, validate
 
 GQL_URL = "https://gql.twitch.tv/gql"
 CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko"  # Twitch's public web client id
@@ -33,6 +34,7 @@ CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko"  # Twitch's public web client id
 DIRECTORY_HASH = "cb5dc816e139dcb8a118f14b4b677d59abc224a4b016c4bc2bb00a47fe0ddec4"
 RECHECK_SECONDS = 600
 SKIP_SECONDS = 3600
+LOGIN_COOKIES = ("auth-token", "twilight-user", "login", "name", "persistent")  # what makes you signed in
 
 BROWSER_ARGS = [
     "--no-first-run",
@@ -300,6 +302,23 @@ class PlainBrowser:
         cookies = self.call("Storage.getCookies").get("cookies", [])
         return {c["name"]: c["value"] for c in cookies if c.get("domain", "").endswith("twitch.tv")}
 
+    def forget_twitch_login(self) -> None:
+        """Sign this window out of Twitch (only here), so Twitch's sign-in page shows."""
+        tabs = self.tabs()
+        if not tabs:
+            raise BrowserGone()
+        sid = self.call("Target.attachToTarget", {"targetId": tabs[0]["targetId"], "flatten": True})["sessionId"]
+        try:
+            for c in self.call("Storage.getCookies").get("cookies", []):
+                if c.get("domain", "").endswith("twitch.tv") and c["name"] in LOGIN_COOKIES:
+                    self.call("Network.deleteCookies", {"name": c["name"], "domain": c["domain"],
+                                                        "path": c.get("path", "/")}, session=sid)
+        finally:
+            try:
+                self.call("Target.detachFromTarget", {"sessionId": sid})
+            except Exception:
+                pass
+
     def tabs(self) -> list[dict]:
         return [t for t in self.call("Target.getTargets").get("targetInfos", []) if t.get("type") == "page"]
 
@@ -341,6 +360,17 @@ class PlainBrowser:
             pass
 
 
+def login_expired(token: str) -> bool:
+    """True only if Twitch itself says so (not when it can't be reached)."""
+    try:
+        validate(token)
+    except LoginExpired:
+        return True
+    except Exception:
+        pass
+    return False
+
+
 class MutedWatcher:
     def __init__(self, profile_dir: Path):
         self.browser = PlainBrowser(profile_dir)
@@ -361,9 +391,10 @@ class MutedWatcher:
     def resume_after_close(self) -> None:
         self.q.put(("unpause", None))
 
-    def login_for_miner(self, on_session) -> None:
-        """Open the window, let you sign in to Twitch, then call on_session(token, unique_id)."""
-        self.q.put(("miner_login", on_session))
+    def login_for_miner(self, on_session, fresh: bool = False) -> None:
+        """Open the window, let you sign in to Twitch, then call on_session(token, unique_id).
+        If the window is still signed in, that login is used, unless `fresh` (another account)."""
+        self.q.put(("miner_login", (on_session, fresh)))
 
     def shutdown(self) -> None:
         self.q.put(("quit", None))
@@ -390,6 +421,9 @@ class MutedWatcher:
         paused_by_close = False
         login_prompted = False
         miner_cb = None  # set while a "log the miner in" request is waiting for your sign-in
+        sign_out = False  # sign the window out of Twitch first
+        retried = False  # an old login was refused during this request: you've been asked to sign in
+        login_checked = 0.0  # when Twitch was last asked whether muted mode's login still counts
 
         while True:
             waiting_for_you = bool(miner_cb) or self.status["state"] == "needs_login"
@@ -409,7 +443,7 @@ class MutedWatcher:
             elif cmd == "unpause":
                 paused_by_close, last_check = False, 0.0
             elif cmd == "miner_login":
-                miner_cb, login_prompted = arg, False
+                (miner_cb, sign_out), login_prompted, retried = arg, False, False
                 self.miner_login = {"state": "waiting", "note": "Sign in to Twitch in the Loot Radar window"}
 
             try:
@@ -427,11 +461,19 @@ class MutedWatcher:
 
                 if br.ws is None:
                     br.start()
-                    channel, login_prompted = None, False
+                    channel, login_prompted, login_checked = None, False, 0.0
                     self.status["browser"] = br.name
 
                 # Needs a Twitch sign-in in this window (one time).
                 cookies = br.twitch_cookies()
+                if cookies.get("auth-token") and not miner_cb and time.time() - login_checked > RECHECK_SECONDS:
+                    login_checked = time.time()
+                    sign_out = login_expired(cookies["auth-token"])  # watching signed out earns nothing
+                if sign_out:
+                    sign_out, login_prompted = False, False
+                    if cookies.get("auth-token"):
+                        br.forget_twitch_login()
+                        cookies = br.twitch_cookies()
                 if not cookies.get("auth-token"):
                     if not login_prompted or "twitch.tv" not in br.current_url():
                         br.navigate("https://www.twitch.tv/login")
@@ -453,6 +495,13 @@ class MutedWatcher:
                         msg = cb(cookies.get("auth-token", ""), cookies.get("unique_id", ""))
                         self.miner_login = {"state": "done", "note": msg}
                         store.log(msg)
+                    except LoginExpired as exc:
+                        if not retried:  # an old login was still in this window: show the sign-in page
+                            miner_cb, sign_out, retried = cb, True, True
+                            self.miner_login = {"state": "waiting", "note": "Sign in to Twitch in the Loot Radar window"}
+                            continue
+                        self.miner_login = {"state": "error", "note": str(exc)}
+                        store.log(f"Couldn't log the miner in: {exc}", "error")
                     except Exception as exc:
                         self.miner_login = {"state": "error", "note": str(exc)}
                         store.log(f"Couldn't log the miner in: {exc}", "error")

@@ -24,6 +24,7 @@ import deals
 import freegames
 import memguard
 import minerctl
+import loginwatch
 import minerwatch
 import updates
 import notify
@@ -235,6 +236,8 @@ def _miner_account(running: bool) -> dict:
             login = Miner(cfg["miner_url"], cfg.get("miner_password", "")).status().get("login") or {}
             user, status = login.get("user_login") or "", login.get("status") or ""
             signed_in = bool(user) and "logged in" in status.lower()
+            if loginwatch.current().get("state") == "dead":  # the miner itself doesn't notice
+                signed_in, status = False, "Twitch signed it out"
             value = {"state": "in" if signed_in else "out", "user": user, "status": status}
         except MinerError as exc:
             value = {"state": "unknown", "user": "", "status": str(exc)}
@@ -271,6 +274,7 @@ def api_state():
         "muted_manual": state.get("muted_manual"),
         "miner_memory": state.get("miner_memory"),
         "miner_watch": state.get("miner_watch") or {},
+        "miner_twitch": state.get("miner_twitch") or {},
         "miner_login": getattr(watcher, "miner_login", {"state": "idle", "note": ""}),
         "miner_account": _miner_account(miner_running),
         "last_check": state.get("last_check", 0),
@@ -911,9 +915,31 @@ def api_miner_login():
     import miner_bridge
     if not hasattr(watcher, "login_for_miner"):
         return _err("The login window is disabled in this mode.")
-    watcher.login_for_miner(miner_bridge.install_session)
+
+    def install(token: str, unique_id: str) -> str:
+        msg = miner_bridge.install_session(token, unique_id)
+        loginwatch.signed_in()
+        _account["at"] = 0.0
+        return msg
+
+    watcher.login_for_miner(install, bool((request.get_json(silent=True) or {}).get("switch")))
     store.log("Opening a Twitch sign-in window for the drop miner…")
     return jsonify({"ok": True})
+
+
+@app.post("/api/miner/recheck")
+def api_miner_recheck():
+    """You linked an account: have the miner ask Twitch now instead of within 30 minutes."""
+    try:
+        result = loginwatch.recheck()
+    except MinerError as exc:
+        return _err(str(exc))
+    if result == "ok":
+        checks.run_cycle(watcher, wait=30)
+    _account["at"] = 0.0
+    unlinked = sorted({c["game_name"] for c in store.load_state().get("campaigns") or []
+                       if c.get("active") and not c.get("linked") and c.get("mode") in ("miner", "muted")})
+    return jsonify({"ok": True, "result": result, "unlinked": unlinked})
 
 
 @app.post("/api/muted/watch")
@@ -972,8 +998,11 @@ def scheduler():
             trailers.announce()
             memguard.check()
             minerwatch.tick()  # restart a crashed miner, or let muted mode stand in
+            loginwatch.tick()  # Twitch may have signed the miner out
             failed = failed and not full
-            tray.error(failed or bool((store.load_state().get("miner_watch") or {}).get("fallback")))
+            now = store.load_state()
+            tray.error(failed or bool((now.get("miner_watch") or {}).get("fallback"))
+                       or (now.get("miner_twitch") or {}).get("state") == "dead")
         except Exception as exc:  # never let the timer die
             failed = True
             tray.error(True)

@@ -26,6 +26,10 @@ class BridgeError(Exception):
     pass
 
 
+class LoginExpired(BridgeError):
+    """Twitch says this login no longer counts (signed out, new password, two-factor turned on)."""
+
+
 def miner_data_dir() -> Path:
     return Path(os.environ.get("APPDATA", "")) / "TwitchDropsMiner"
 
@@ -47,8 +51,10 @@ def validate(token: str) -> dict:
                          headers={"Authorization": f"OAuth {token}"}, timeout=15)
     except requests.RequestException as exc:
         raise BridgeError(f"Couldn't reach Twitch to check the login ({exc.__class__.__name__}).") from exc
+    if r.status_code == 401:
+        raise LoginExpired("Twitch didn't accept that login. Press the sign-in button to try again.")
     if r.status_code != 200:
-        raise BridgeError("Twitch didn't accept that login. Sign out and in again in the Loot Radar window.")
+        raise BridgeError(f"Twitch couldn't check the login just now (HTTP {r.status_code}). Try again in a moment.")
     info = r.json()
     if info.get("client_id") != WEB_CLIENT_ID:
         raise BridgeError("That login came from an unexpected Twitch client, so the miner can't use it.")

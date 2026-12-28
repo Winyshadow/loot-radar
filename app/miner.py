@@ -69,5 +69,9 @@ class Miner:
     def resume(self) -> None:
         self._request("POST", "/api/resume")
 
+    def reload(self) -> None:
+        """Load campaigns, progress and account links from Twitch now (it does so every 30 minutes)."""
+        self._request("POST", "/api/reload")
+
     def update_settings(self, changes: dict) -> None:
         self._request("POST", "/api/settings", json=changes)

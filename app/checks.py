@@ -441,8 +441,8 @@ def sync_pause(watcher) -> None:
 
 
 # ------------------------------------------------------------------ main cycle
-def run_cycle(watcher=None, force_news: bool = False) -> None:
-    if not _cycle_lock.acquire(blocking=False):
+def run_cycle(watcher=None, force_news: bool = False, wait: float = 0) -> None:
+    if not _cycle_lock.acquire(timeout=wait):
         return  # a check is already running
     tray.scanning(True)
     try:
