@@ -2084,6 +2084,7 @@ async function loadTrailers() {
   if (!TR.shows.length) setTimeout(() => { if (AL.kind === "news" && $("#p-alerts").classList.contains("on")) loadTrailers(); }, 21e3);  // just started: they arrive in a moment
 }
 const trDay = iso => new Date(iso + "T12:00:00"), trOut = g => g.out > 0 && g.out < nowS();
+const trWhen = g => trOut(g) ? "Out now" : g.when && g.when !== "TBD" ? "Expected " + g.when.replace(/ 0(\d),/, " $1,") : "No release date yet";
 const trShort = d => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 function trEvents() {
   if (!TR || !(TR.events.length || TR.undated.length)) return "";
@@ -2110,9 +2111,9 @@ function trBar(posts, fresh) {
     + (AL.sub === "trailers" ? "" : `<p>Official Steam posts about the games you follow.</p>`);
 }
 function trCard(g, n) {
-  const out = trOut(g), many = g.videos.length > 1;
+  const many = g.videos.length > 1;
   return `<div class="tr"><button class="shot" data-tr-play="${n}" aria-label="Watch the trailer of ${esc(g.name)}"><em aria-hidden="true">${esc(g.name)}</em>${/^\w+$/.test(g.pic || "") ? `<img loading="lazy" src="https://images.igdb.com/igdb/image/upload/t_screenshot_med/${g.pic}.jpg" alt="" onerror="this.remove()">` : ""}<span>▶ ${many ? `${g.videos.length} trailers` : "Watch"}</span></button>
-    <div class="nm"><b>${esc(g.name)}</b><div class="txt">${esc(g.on.join(", ") || "Platforms not announced")}<br>${out ? "Out now" : g.when && g.when !== "TBD" ? `Expected ${esc(g.when)}` : "No release date yet"}</div></div></div>`;
+    <div class="nm"><b>${esc(g.name)}</b><div class="txt">${esc(g.on.join(", ") || "Platforms not announced")}<br>${esc(trWhen(g))}</div></div></div>`;
 }
 function trList() {
   if (!TR) return `<div class="panel"><div class="empty">Loading the trailers…</div></div>`;
@@ -2137,7 +2138,7 @@ function trPlay(n, v = 0) {
   const tv = $("#tv"), first = !tv.classList.contains("on");
   if (first) trBack = document.activeElement;
   trNow = n;
-  tv.innerHTML = `<div><div class="top"><div><h2 id="tv-name">${esc(g.name)}</h2><small>${esc([g.on.join(", "), trOut(g) ? "Out now" : g.when && g.when !== "TBD" ? "Expected " + g.when : "No release date yet"].filter(Boolean).join(" · "))}</small></div><button class="sm" data-tv="close">Close</button></div>
+  tv.innerHTML = `<div><div class="top"><div><h2 id="tv-name">${esc(g.name)}</h2><small>${esc([g.on.join(", "), trWhen(g)].filter(Boolean).join(" · "))}</small></div><button class="sm" data-tv="close">Close</button></div>
     <iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" title="Trailer: ${esc(g.name)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
     ${g.videos.length > 1 ? `<div class="row">${g.videos.map((x, i) => `<button class="pill sm${i === v ? " on" : ""}" data-tv-video="${i}">${esc(x.name)}</button>`).join("")}</div>` : ""}
     <div class="row"><button class="sm" data-tv="-1"${n ? "" : " disabled"}>Previous</button><a class="mid" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">Doesn't play? Open it on YouTube</a><button class="sm" data-tv="1"${n < trShown.length - 1 ? "" : " disabled"}>Next</button></div></div>`;
