@@ -6,7 +6,7 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
-## 2.8.0 (not released yet)
+## 2.8.0 (2026-12-28)
 
 - **Feedback button** at the top of the page (on your phone: in Settings). Found a bug or have an idea? Write it down and press **Send**. It sends only what you fill in, your Loot Radar version and a random number for your copy. Your email address is needed to answer you and to keep spam out. You can send 3 messages a day.
 - **Loot Radar tells you when Twitch drops your game links.** That can happen after you change your Twitch password: every game suddenly says "Link account". Now you get one pop-up, and the Overview shows which games to link again first and which can wait. Switch the pop-up off in Settings → Alerts → **Twitch sign-in and links**.
