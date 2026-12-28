@@ -467,7 +467,7 @@
   .al-sc i { display: flex; justify-content: space-between; gap: 12px; font-style: normal; } .al-sc i b { font-size: 13.5px; }
   .al-sc b.hi, .al-pop .hi { color: var(--lime); } .al-sc b.mid, .al-pop .mid { color: var(--text); } .al-sc b.lo, .al-pop .lo { color: var(--red); } .al-sc b.no { color: var(--dim); font-weight: 500; }
   .al-pop { position: fixed; z-index: 44; width: 300px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: auto; padding: 14px 16px; border: 1px solid var(--line2); border-radius: 16px; background: #141416; box-shadow: 0 18px 50px rgba(0, 0, 0, .65); visibility: hidden; opacity: 0; transition: opacity .12s; }
-  .al-pop.on { visibility: visible; opacity: 1; }
+  .al-pop.on { visibility: visible; opacity: 1; } .al-pop.mouse { pointer-events: none; }
   .al-pop h4 { margin: 0; font-size: 15px; } .al-pop .g { color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
   .al-pop .r { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); } .al-pop .t { display: flex; align-items: baseline; gap: 8px; } .al-pop .t span { color: var(--dim); font-size: 13px; } .al-pop .t strong { margin-left: auto; font-size: 19px; } .al-pop .t small { font-size: 12px; font-weight: 500; color: var(--dim); }
   .al-pop .bar { height: 5px; margin: 8px 0 6px; border-radius: 9px; background: rgba(255, 255, 255, .1); overflow: hidden; } .al-pop .bar i { display: block; height: 100%; background: currentColor; }
@@ -1840,40 +1840,39 @@ function alScores(i) {  // the small box on the card; hover, tap or Enter opens 
   return `<button class="al-sc" data-al-scores aria-expanded="false" aria-label="Scores for ${esc(i.title)}, out of 100: ${g.map(x => `${x.who.toLowerCase()} ${x.avg ?? "none yet"}`).join(", ")}"><span>Scores</span>${
     g.map(x => `<i>${x.who}<b class="${x.avg === null ? "no" : alTone(x.avg)}">${x.avg ?? "–"}</b></i>`).join("")}</button>`;
 }
-/* The scores window: one for the whole page, next to the button it belongs to. */
-let alPopBtn = null, alPopPinned = false, alPopTimer = 0;
+/* The scores window: one for the whole page, next to the box it belongs to. With a mouse it only shows while
+   you're on that box, and it never catches the mouse, so it can't get between you and a button. */
+let alPopBtn = null, alPopBy = "";  // opened by "mouse", "touch" or "key"
 function alPopClose() {
-  clearTimeout(alPopTimer);
   if (alPopBtn) { alPopBtn.setAttribute("aria-expanded", "false"); alPopBtn.removeAttribute("aria-describedby"); }
-  alPopBtn = null; alPopPinned = false; $("#al-pop").classList.remove("on");
+  alPopBtn = null; $("#al-pop").classList.remove("on", "mouse");
 }
-function alPopOpen(b, pin) {
+function alPopOpen(b, by) {
   const i = ((ALERTS || {}).items || []).find(x => x.id === b.closest(".al").dataset.al); if (!i) return;
   if (alPopBtn !== b) alPopClose();
-  clearTimeout(alPopTimer);
-  alPopBtn = b; alPopPinned = pin; b.setAttribute("aria-expanded", "true"); b.setAttribute("aria-describedby", "al-pop");
+  alPopBtn = b; alPopBy = by; b.setAttribute("aria-expanded", "true"); b.setAttribute("aria-describedby", "al-pop");
   const p = $("#al-pop"), r = b.getBoundingClientRect();
   p.innerHTML = `<h4>Scores</h4><div class="g">${esc(i.title)}</div>` + alGroups(i).map(g => `<div class="r"><div class="t"><b>${g.who}</b>${
     g.avg === null ? `<span class="nope">None yet</span>` : `<strong class="${alTone(g.avg)}">${g.avg}<small>/100</small></strong>`}</div>${
     g.avg === null ? "" : `<div class="bar"><i class="${alTone(g.avg)}" style="width:${Math.min(100, g.avg)}%"></i></div>${g.sites.length > 1 ? `<p>Average of the ${g.sites.length} sites below.</p>` : ""}`}${
     g.sites.map(x => `<div class="s"><div><b>${x.site}</b><b>${x.val}</b></div><p>${x.note}</p></div>`).join("")}</div>`).join("");
-  p.classList.add("on");
+  p.classList.toggle("mouse", by === "mouse"); p.classList.add("on");
   const w = p.offsetWidth, h = p.offsetHeight, up = r.top - h - 8;
   p.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + "px";
   p.style.top = Math.max(12, up >= 12 ? up : Math.min(r.bottom + 8, innerHeight - h - 12)) + "px";
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-al-scores]");
-  if (b) return alPopBtn === b && alPopPinned ? alPopClose() : alPopOpen(b, true);
-  if (alPopBtn && !e.target.closest("#al-pop")) alPopClose();
+  const b = e.target.closest("[data-al-scores]"), by = !e.pointerType ? "key" : e.pointerType === "mouse" ? "mouse" : "touch";
+  if (b) return alPopBtn === b && by !== "mouse" ? alPopClose() : alPopOpen(b, by);  // a finger or the keyboard: open, then close
+  if (alPopBtn) alPopClose();
 });
 document.addEventListener("pointerover", e => {
   if (e.pointerType !== "mouse") return;
   const b = e.target.closest("[data-al-scores]");
-  if (b) { if (alPopBtn !== b) alPopOpen(b, false); else clearTimeout(alPopTimer); }
-  else if (e.target.closest("#al-pop")) clearTimeout(alPopTimer);
-  else if (alPopBtn && !alPopPinned) { clearTimeout(alPopTimer); alPopTimer = setTimeout(alPopClose, 180); }
+  if (b) { if (alPopBtn !== b) alPopOpen(b, "mouse"); } else if (alPopBtn && alPopBy === "mouse") alPopClose();
 });
+document.documentElement.addEventListener("pointerleave", () => alPopBtn && alPopBy === "mouse" && alPopClose());
+document.addEventListener("focusout", e => { if (alPopBtn && alPopBy === "key" && e.target === alPopBtn) alPopClose(); });  // not for a finger: its tap on the window would land on what's behind
 document.addEventListener("keydown", e => { if (e.key === "Escape" && alPopBtn) alPopClose(); });
 document.addEventListener("scroll", e => { if (alPopBtn && !(e.target.closest && e.target.closest("#al-pop"))) alPopClose(); }, true);
 window.addEventListener("resize", () => alPopBtn && alPopClose());
