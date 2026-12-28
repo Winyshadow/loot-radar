@@ -8,7 +8,7 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 
 ## 2.6.1 (2026-12-28)
 
-- **Clearer scores on free games.** Each game has a **Scores** button with the number from each site. Point at it or tap it, and a small window explains what every score means and how many reviews it's based on.
+- **Clearer scores on free games.** Each game has a small **Scores** box with one number for players and one for critics, each the average of the sites that have a score. Point at it or tap it to see which site says what, and how many reviews that's based on.
 - **Fixed: missing pictures on newer games**, on free games and Steam news. A game that has no picture anywhere gets a banner with its name.
 
 ## 2.6.0 (2026-12-28)

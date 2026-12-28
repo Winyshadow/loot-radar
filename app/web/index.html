@@ -453,28 +453,30 @@
   .tag.new { background: var(--lime); color: #1a1404; }
   /* free games: picture cards */
   .al-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
-  .al.free { position: relative; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--glass); }
-  .al.free .pic { width: 100%; aspect-ratio: 460 / 190; } .al.free .pic.none { padding: 34px; }
+  .al.free { position: relative; display: grid; grid-template: "pic pic" auto "name name" auto "txt box" 1fr "acts acts" auto / minmax(0, 1fr) auto; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--glass); }
+  .al.free .pic { grid-area: pic; width: 100%; aspect-ratio: 460 / 190; } .al.free .pic.none { padding: 34px; }
   .al.free .pic.title { position: relative; overflow: hidden; display: grid; place-items: center; padding: 34px 18px 14px; text-align: center;
     background: radial-gradient(120% 140% at 85% 0%, rgba(232, 197, 71, .22), transparent 60%), linear-gradient(135deg, #1d1a10, #0d0d0f); }
   .al.free .pic.title span { position: relative; font-family: var(--display); font-weight: 700; font-size: 17px; line-height: 1.25; letter-spacing: .05em; color: var(--text); overflow-wrap: anywhere;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .al.free .pic.title img { position: absolute; right: -14px; bottom: -18px; width: 96px; height: 96px; opacity: .2; }
   /* scores: a small button on the card, and the window it opens */
-  .al-sc { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; max-width: 100%; margin-top: 4px; padding: 6px 12px; border: 1px solid var(--line2); border-radius: 12px; background: none; color: var(--dim); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
-  .al-sc:is(:hover, [aria-expanded="true"]) { border-color: rgba(232, 197, 71, .55); }
-  .al-sc span { font-weight: 700; color: var(--text); } .al-sc i { font-style: normal; white-space: nowrap; }
-  .al :is(.al-sc) b.hi, .al-pop .hi { color: var(--lime); } .al :is(.al-sc) b.mid, .al-pop .mid { color: var(--text); } .al :is(.al-sc) b.lo, .al-pop .lo { color: var(--red); }
+  .al-sc { grid-area: box; align-self: start; display: grid; gap: 5px; width: 112px; margin: 8px 14px 14px 0; padding: 9px 12px 10px; border: 1px solid var(--line2); border-radius: 12px; background: rgba(255, 255, 255, .025); color: var(--dim); font: inherit; font-size: 12.5px; line-height: 1.3; text-align: left; }
+  button.al-sc { cursor: pointer; } button.al-sc:is(:hover, [aria-expanded="true"]) { border-color: rgba(232, 197, 71, .55); }
+  .al-sc span { font-weight: 700; color: var(--text); } .al-sc em { font-style: normal; }
+  .al-sc i { display: flex; justify-content: space-between; gap: 12px; font-style: normal; } .al-sc i b { font-size: 13.5px; }
+  .al-sc b.hi, .al-pop .hi { color: var(--lime); } .al-sc b.mid, .al-pop .mid { color: var(--text); } .al-sc b.lo, .al-pop .lo { color: var(--red); } .al-sc b.no { color: var(--dim); font-weight: 500; }
   .al-pop { position: fixed; z-index: 44; width: 300px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: auto; padding: 14px 16px; border: 1px solid var(--line2); border-radius: 16px; background: #141416; box-shadow: 0 18px 50px rgba(0, 0, 0, .65); visibility: hidden; opacity: 0; transition: opacity .12s; }
   .al-pop.on { visibility: visible; opacity: 1; }
   .al-pop h4 { margin: 0; font-size: 15px; } .al-pop .g { color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
   .al-pop .r { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); } .al-pop .t { display: flex; align-items: baseline; gap: 8px; } .al-pop .t span { color: var(--dim); font-size: 13px; } .al-pop .t strong { margin-left: auto; font-size: 19px; } .al-pop .t small { font-size: 12px; font-weight: 500; color: var(--dim); }
   .al-pop .bar { height: 5px; margin: 8px 0 6px; border-radius: 9px; background: rgba(255, 255, 255, .1); overflow: hidden; } .al-pop .bar i { display: block; height: 100%; background: currentColor; }
-  .al-pop p { margin: 0; color: var(--dim); font-size: 12.5px; }
+  .al-pop p { margin: 0; color: var(--dim); font-size: 12.5px; } .al-pop .t .nope { margin-left: auto; }
+  .al-pop .s { margin-top: 8px; } .al-pop .s > div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
   .al.free .over { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; } .al.free .over .tag { box-shadow: 0 2px 8px rgba(0, 0, 0, .5); }
   .al.free .over .tag.good { background: #14130c; }
-  .al.free .nm { flex: 1; padding: 12px 14px 10px; display: grid; gap: 4px; align-content: start; }
-  .al.free .acts { padding: 0 14px 14px; }
+  .al.free .nm { display: contents; } .al.free .nm > b { grid-area: name; min-width: 0; padding: 12px 14px 0; overflow-wrap: anywhere; } .al.free .nm > .txt { grid-area: txt; min-width: 0; padding: 6px 14px 14px; line-height: 1.55; }
+  .al.free .acts { grid-area: acts; padding: 0 14px 14px; }
   .al.free.mine { opacity: .62; } .al.free.mine:hover, .al.free.mine:focus-within { opacity: 1; } .al.free.mine .pic { filter: grayscale(.7); }
   /* deals and news: rows in a panel */
   .al.deal2 { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto auto; gap: 18px; align-items: center; padding: 14px 18px; }
@@ -496,10 +498,11 @@
     .al-bar .stores { display: none; } .al-bar #al-plat { display: block; } .al-bar .end { margin-left: 0; display: contents; }
     .al-bar select { flex: 1 1 96px; width: 0; min-width: 0; padding-left: 12px; padding-right: 4px; } .al-bar .pill { padding: 7px 11px; }
     .al-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .al.free { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 0 12px; padding: 12px; }
+    .al.free { grid-template: "over over" auto "pic nm" auto "box nm" 1fr "acts acts" auto / 116px minmax(0, 1fr); gap: 0 12px; padding: 12px; }
     .al.free .pic { width: 116px; height: 54px; aspect-ratio: auto; border-radius: 8px; } .al.free .pic.title { padding: 0; } .al.free .pic.title span { display: none; } .al.free .pic.title img { position: static; width: 30px; height: 30px; opacity: .75; }
-    .al.free .over { position: static; grid-column: 1 / -1; grid-row: 1; margin-bottom: 8px; } .al.free .over:empty { display: none; } .al.free .over .tag { box-shadow: none; }
-    .al.free .nm { padding: 0; } .al.free .acts { grid-column: 1 / -1; padding: 10px 0 0; }
+    .al.free .over { position: static; grid-area: over; margin-bottom: 8px; } .al.free .over:empty { display: none; } .al.free .over .tag { box-shadow: none; }
+    .al.free .nm { grid-area: nm; display: block; } .al.free .nm > :is(b, .txt) { padding: 0; } .al.free .nm > .txt { margin-top: 4px; } .al.free .acts { padding: 12px 0 0; }
+    .al-sc { width: 116px; margin: 8px 0 0; }
     .al.deal2 { grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; padding: 12px 14px; } .al.deal2 .pic { width: 110px; height: 52px; grid-row: span 2; align-self: start; }
     .al.deal2 .cost { text-align: left; } .al.deal2 .acts { grid-column: 1 / -1; }
     .al.news { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 12px 14px; align-items: start; } .al.news .pic { width: 84px; height: 40px; }
@@ -1820,22 +1823,22 @@ function alEnds(i) {
     : "Ends " + new Date(i.ends * 1000).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   return i.ends - nowS() < 2 * 86400 && !alMine(i) ? `<span class="soon">${esc(txt)}</span>` : esc(txt);
 }
-function alScores(i) {
-  // on the card: "Scores" and one number per site; hover, tap or Enter opens the window that explains them
-  const s = alSites(i);
-  if (!s.length) return `<span class="faint">No scores yet</span>`;
-  const more = s.length - 2;
-  return `<button class="al-sc" data-al-scores aria-expanded="false" aria-label="Scores for ${esc(i.title)}: ${esc(s.map(x => `${x.site} ${x.who.toLowerCase()} ${x.val}`).join(", "))}"><span>Scores</span>${
-    s.slice(0, 2).map(x => `<i>${x.site} <b class="${alTone(x.n)}">${x.val}</b></i>`).join("")}${more > 0 ? `<i>+${more}</i>` : ""}</button>`;
-}
 const alTone = n => n >= 75 ? "hi" : n >= 50 ? "mid" : "lo";
-function alSites(i) {
-  const s = i.scores || {}, out = [], num = (n, one) => `${(+n).toLocaleString()} ${one}${+n === 1 ? "" : "s"}`;
-  if (s.steam) out.push({ site: "Steam", who: "Players", n: s.steam.pct, val: s.steam.pct + "%", note: `${s.steam.pct}% of ${num(s.steam.count, "player review")} ${s.steam.count === 1 ? "is" : "are"} positive${s.steam.count < 50 ? ". That's only a few, so don't read too much into it" : ""}.` });
-  if (s.metacritic) out.push({ site: "Metacritic", who: "Critics", n: s.metacritic, val: `${s.metacritic}`, note: "Average of the game critics' reviews, out of 100." });
-  if (s.igdb_critic) out.push({ site: "IGDB", who: "Critics", n: s.igdb_critic, val: `${s.igdb_critic}`, note: `Average of ${s.igdb_critic_count ? num(s.igdb_critic_count, "critic review") : "critic reviews"}, out of 100.` });
-  if (s.igdb_player) out.push({ site: "IGDB", who: "Players", n: s.igdb_player, val: `${s.igdb_player}`, note: `Average of ${s.igdb_player_count ? num(s.igdb_player_count, "player rating") : "player ratings"}, out of 100.` });
-  return out;
+/* Every score we found, in two groups. Each group's number is the plain average of its sites. */
+function alGroups(i) {
+  const s = i.scores || {}, num = (n, one) => `${(+n).toLocaleString()} ${one}${+n === 1 ? "" : "s"}`;
+  const players = [], critics = [];
+  if (s.steam) players.push({ site: "Steam", n: s.steam.pct, val: s.steam.pct + "%", note: `${s.steam.pct}% of ${num(s.steam.count, "player review")} ${s.steam.count === 1 ? "is" : "are"} positive${s.steam.count < 50 ? ". That's only a few, so don't read too much into it" : ""}.` });
+  if (s.igdb_player) players.push({ site: "IGDB", n: s.igdb_player, val: `${s.igdb_player}`, note: s.igdb_player_count ? `From ${num(s.igdb_player_count, "player rating")}.` : "From player ratings." });
+  if (s.metacritic) critics.push({ site: "Metacritic", n: s.metacritic, val: `${s.metacritic}`, note: "From game critics' reviews." });
+  if (s.igdb_critic) critics.push({ site: "IGDB", n: s.igdb_critic, val: `${s.igdb_critic}`, note: s.igdb_critic_count ? `From ${num(s.igdb_critic_count, "critic review")}.` : "From critic reviews." });
+  return [["Players", players], ["Critics", critics]].map(([who, l]) => ({ who, sites: l, avg: l.length ? Math.round(l.reduce((t, x) => t + x.n, 0) / l.length) : null }));
+}
+function alScores(i) {  // the small box on the card; hover, tap or Enter opens the window with the breakdown
+  const g = alGroups(i);
+  if (g.every(x => x.avg === null)) return `<div class="al-sc none"><span>Scores</span><em>None yet</em></div>`;
+  return `<button class="al-sc" data-al-scores aria-expanded="false" aria-label="Scores for ${esc(i.title)}, out of 100: ${g.map(x => `${x.who.toLowerCase()} ${x.avg ?? "none yet"}`).join(", ")}"><span>Scores</span>${
+    g.map(x => `<i>${x.who}<b class="${x.avg === null ? "no" : alTone(x.avg)}">${x.avg ?? "–"}</b></i>`).join("")}</button>`;
 }
 /* The scores window: one for the whole page, next to the button it belongs to. */
 let alPopBtn = null, alPopPinned = false, alPopTimer = 0;
@@ -1850,8 +1853,10 @@ function alPopOpen(b, pin) {
   clearTimeout(alPopTimer);
   alPopBtn = b; alPopPinned = pin; b.setAttribute("aria-expanded", "true"); b.setAttribute("aria-describedby", "al-pop");
   const p = $("#al-pop"), r = b.getBoundingClientRect();
-  p.innerHTML = `<h4>Scores</h4><div class="g">${esc(i.title)}</div>` + alSites(i).map(x => `<div class="r"><div class="t"><b>${x.site}</b><span>${x.who}</span><strong class="${alTone(x.n)}">${x.val}${x.val.endsWith("%") ? "" : "<small>/100</small>"}</strong></div>
-    <div class="bar"><i class="${alTone(x.n)}" style="width:${Math.min(100, x.n)}%"></i></div><p>${x.note}</p></div>`).join("");
+  p.innerHTML = `<h4>Scores</h4><div class="g">${esc(i.title)}</div>` + alGroups(i).map(g => `<div class="r"><div class="t"><b>${g.who}</b>${
+    g.avg === null ? `<span class="nope">None yet</span>` : `<strong class="${alTone(g.avg)}">${g.avg}<small>/100</small></strong>`}</div>${
+    g.avg === null ? "" : `<div class="bar"><i class="${alTone(g.avg)}" style="width:${Math.min(100, g.avg)}%"></i></div>${g.sites.length > 1 ? `<p>Average of the ${g.sites.length} sites below.</p>` : ""}`}${
+    g.sites.map(x => `<div class="s"><div><b>${x.site}</b><b>${x.val}</b></div><p>${x.note}</p></div>`).join("")}</div>`).join("");
   p.classList.add("on");
   const w = p.offsetWidth, h = p.offsetHeight, up = r.top - h - 8;
   p.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + "px";
@@ -1890,8 +1895,8 @@ function alFree(i) {
   return `<div class="al free${mine ? " mine" : ""}" data-al="${esc(i.id)}">${alPic(i)}
     <div class="over">${mine ? "" : alNewTag(i) + (i.rating === "good" ? `<span class="tag good">Well rated</span>` : "")}</div>
     <div class="nm"><b>${esc(i.title)}</b>
-      <div class="txt">${esc(i.platform)}${i.worth ? ` · normally ${esc(i.worth)}` : ""}<br>${alEnds(i)}</div>
-      <div class="${mine ? "txt" : "txt sc"}">${mine ? `<b>${i.owned ? `Already owned on ${esc(i.owned)}` : "You got this one"}</b>` : alScores(i)}</div></div>
+      <div class="txt">${mine ? `<b>${i.owned ? `Already owned on ${esc(i.owned)}` : "You got this one"}</b><br>` : ""}${esc(i.platform)}${i.worth ? `<br>Normally ${esc(i.worth)}` : ""}<br>${alEnds(i)}</div></div>
+    ${mine ? "" : alScores(i)}
     <div class="acts">${mine ? `<a ${link}>Open page</a>${i.owned ? "" : `<button data-al-got="0">Undo</button>`}`
       : `<a class="go" ${link}>${i.platform === "Other" ? "Claim it" : `Claim on ${esc(i.platform)}`}</a><button data-al-got="1">Got it</button>`}</div></div>`;
 }
@@ -1910,7 +1915,7 @@ function alDay(ts) {
   const d = new Date(ts * 1000), t = new Date(), days = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
   return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? "This week" : "Earlier";
 }
-const alBest = i => { const s = i.scores || {}; return (i.rating === "good" ? 1000 : 0) + Math.max(s.metacritic || 0, s.igdb_critic || 0, s.igdb_player || 0, (s.steam || {}).pct || 0); };
+const alBest = i => { const a = alGroups(i).map(g => g.avg).filter(n => n !== null); return (i.rating === "good" ? 1000 : 0) + (a.length ? a.reduce((t, n) => t + n, 0) / a.length : 0); };
 const alH = (t, sub) => `<div class="al-h">${t}${sub ? `<span>${sub}</span>` : ""}</div>`;
 const alSelect = (id, label, key, all, list) => `<select id="${id}" aria-label="${label}"><option value="">${all}</option>${list.map(([n, c]) => `<option value="${esc(n)}"${AL[key] === n ? " selected" : ""}>${esc(n)} (${c})</option>`).join("")}</select>`;
 function renderAlerts() {
