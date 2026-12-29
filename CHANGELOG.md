@@ -6,7 +6,7 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
-## 2.10.0 (2026-12-29)
+## 2.10.0 (2026-12-30)
 
 - **New: Steam's free weekends**, on Alerts → Free games. Games you can play for free for a few days have their own block, **Play free this weekend**, with the time it ends. They're never mixed with the games you can keep, and games you already have are left out.
 - **One alert:** each game once, and all new ones in one Windows pop-up. Discord is optional: **Settings → Alerts → Free weekends**.
