@@ -6,6 +6,10 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.9.1 (2026-12-29)
+
+- **Trailers: a new "Only" button** next to the platforms. Choose Nintendo and press **Only** to see just the games that aren't announced for anything else. It works the same for PC, PlayStation and Xbox. With **All platforms**, it shows every game that's on just one platform.
+
 ## 2.9.0 (2026-12-29)
 
 - **New: Release radar**, on Alerts → News. Press **Remind me** on a trailer, or search for a game that's still to come, and Loot Radar tells you once, on the day it's out.

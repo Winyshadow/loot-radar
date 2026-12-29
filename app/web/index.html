@@ -508,7 +508,7 @@
   .tr-bar input { flex: 0 1 300px; min-width: 0; } .tr-bar .lbl { margin-left: 8px; color: var(--dim); font-size: 13px; }
   .tr-bar { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
   .al-bar .tr-bar select { flex: 0 1 auto; width: auto; max-width: 100%; }
-  .tr-bar .pill i { font-style: normal; }
+  .tr-bar .pill i { font-style: normal; } .tr-bar .only { margin-left: 10px; }
   .tr-ev { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; margin-top: 6px; font-size: 12px; }
   .tr-ev > * { flex: none; max-width: 100%; padding: 5px 11px; border: 1px solid var(--line); border-radius: 99px; color: var(--dim); cursor: default; } .tr-ev b { font-weight: 600; }
   .tr-ev .on { border-color: var(--lime); background: rgba(232, 197, 71, .12); color: var(--text); } .tr-ev .on b { color: var(--lime); }
@@ -557,7 +557,7 @@
     .tr-bar input { flex: 1 1 100%; } .tr-bar .lbl { flex: 1 1 100%; margin: 4px 0 0; text-align: center; } .tr-bar [data-rr-on] { flex: 1 1 auto; padding: 8px 6px; }
     .tr-ev { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin: 4px -14px 0; padding: 0 14px 2px; scrollbar-width: none; white-space: nowrap; } .tr-ev > * { max-width: none; }
     .al-bar .tr-bar select { flex: 1 1 100%; width: 100%; }
-    .tr-bar { gap: 6px; } .tr-bar [data-tr-on] { flex: 1 1 auto; padding: 8px 6px; } .tr-bar [data-tr-on] i { display: none; }
+    .tr-bar { gap: 6px; } .tr-bar [data-tr-on] { flex: 1 1 auto; padding: 8px 6px; } .tr-bar [data-tr-on] i { display: none; } .tr-bar .only { flex: 1 1 auto; margin-left: 0; padding: 8px 6px; }
     .tv { padding: 10px; background: rgba(4, 4, 6, .95); } .tv h2 { font-size: 17px; }
     .al.deal2 { grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; padding: 12px 14px; } .al.deal2 .pic { width: 110px; height: 52px; grid-row: span 2; align-self: start; }
     .al.deal2 .cost { text-align: left; } .al.deal2 .acts { grid-column: 1 / -1; }
@@ -2080,6 +2080,7 @@ document.addEventListener("click", async e => {
   if (d.alKind) { AL.kind = d.alKind; if (d.alKind === "news") AL.sub = "trailers"; history.replaceState(null, "", "#/alerts/" + d.alKind); }
   else if (d.trSub) { AL.sub = d.trSub; history.replaceState(null, "", "#/alerts/" + (d.trSub === "trailers" ? "news" : d.trSub)); }
   else if (d.trOn !== undefined) AL.on = d.trOn;
+  else if (d.trOnly !== undefined) AL.only = !AL.only;
   else if (d.alPlat !== undefined) AL.plat = d.alPlat;
   else if (d.alGood !== undefined) { AL.good = !AL.good; alSave(); }
   else if (d.alGot) {
@@ -2156,7 +2157,8 @@ function trBar(posts, fresh) {
   let more = "";
   if (AL.sub === "trailers" && TR && TR.shows.length) {
     more = `<select id="tr-show" aria-label="Show">${TR.shows.map(s => `<option value="${s.id}"${String(s.id) === AL.show ? " selected" : ""}>${esc(s.name)}, ${esc(trShowDay(s))} (${s.games.length})</option>`).join("")}<option value="all"${AL.show === "all" ? " selected" : ""}>Every show of the past year</option></select>`
-      + ["", ...TR_ON].map(p => `<button class="pill sm${AL.on === p ? " on" : ""}" aria-pressed="${AL.on === p}" data-tr-on="${p}">${p || `All<i> platforms</i>`}</button>`).join("");
+      + ["", ...TR_ON].map(p => `<button class="pill sm${AL.on === p ? " on" : ""}" aria-pressed="${AL.on === p}" data-tr-on="${p}">${p || `All<i> platforms</i>`}</button>`).join("")
+      + `<button class="pill sm only${AL.only ? " on" : ""}" aria-pressed="${!!AL.only}" data-tr-only title="${esc(AL.on ? `Only games that aren't on anything but ${AL.on}` : "Only games that are on one platform")}">Only</button>`;
   } else if (AL.sub === "radar") {
     const mine = S.settings.play_on || [];
     more = `<input id="rr-q" type="search" placeholder="Find a game that's coming" aria-label="Find a game that's coming" autocomplete="off" spellcheck="false"><span class="lbl">I play on</span>`
@@ -2181,12 +2183,14 @@ function trList() {
     games.sort((a, b) => b.hype - a.hype);
   } else games = (TR.shows.find(s => String(s.id) === AL.show) || TR.shows[0]).games.slice();
   if (AL.on) games = games.filter(g => g.on.includes(AL.on));
+  if (AL.only) games = games.filter(g => g.on.length === 1);  // "Only": not announced for anything else
+  const just = !AL.only ? "" : AL.on ? `Only on ${AL.on}` : "Only on one platform";
   const soon = games.filter(g => !trOut(g)), out = games.filter(trOut);
   trShown = [...soon, ...out];
   const title = (t, sub) => `<div class="tr-h"><h2>${t}</h2><p>${sub}</p></div>`;
   const cards = (l, from) => `<div class="al-cards">${l.map((g, n) => trCard(g, from + n)).join("")}</div>`;
-  return (soon.length ? title("Still to come", "Most wanted first") + cards(soon, 0) : "") + (out.length ? title("Already out", "You can play these now") + cards(out, soon.length) : "")
-    + (trShown.length ? "" : `<div class="panel"><div class="empty">Nothing for ${esc(AL.on)} in this show.</div></div>`)
+  return (soon.length ? title("Still to come", just ? just + ", most wanted first" : "Most wanted first") + cards(soon, 0) : "") + (out.length ? title("Already out", just || "You can play these now") + cards(out, soon.length) : "")
+    + (trShown.length ? "" : `<div class="panel"><div class="empty">${just ? `No games that are only on ${esc(AL.on || "one platform")}` : `Nothing for ${esc(AL.on)}`} in ${AL.show === "all" ? "these shows" : "this show"}.</div></div>`)
     + `<p class="faint" style="margin:18px 2px 0;font-size:12.5px">Shows and trailers from <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a>. They play from YouTube.</p>`;
 }
 /* Release radar (releases.py): the games you pressed "Remind me" on, and finding others. */
