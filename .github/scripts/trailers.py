@@ -37,7 +37,7 @@ KEEP_DAYS = 365
 MIN_GAMES = 3        # fewer trailers than this: the list isn't filled in yet
 VIDEOS_PER_GAME = 3
 OEMBED = "https://www.youtube.com/oembed"
-LOOK_BACK = 6        # how many of a game's other videos to try for a normal trailer
+LOOK_BACK = 10       # how many of a game's other videos to try for a normal trailer
 EVENTS = Path(__file__).resolve().parents[1] / "events.json"
 
 
@@ -75,7 +75,15 @@ def is_nintendo(title: str, channel: str) -> bool:
                                                           and not re.search(r"\b(pc|ps[45]|playstation|xbox|steam)\b", title, re.I)))
 
 
+def real_trailer(title: str, name: str) -> bool:
+    """Its own title says trailer, and it isn't about review scores, an anniversary or an interview
+    (unless the game itself is called that: "Fallout 4: Anniversary Edition")."""
+    extra = {w.lower() for w in re.findall(r"accolades|anniversary|interview", title, re.I)}
+    return bool(re.search(r"trailer|teaser|reveal|\bPV\b|トレーラー|ティザー", title, re.I)) and all(w in name.lower() for w in extra)
+
+
 _kinds: dict[str, str] = {}
+_titles: dict[str, str] = {}
 _silent = [0]  # times in a row YouTube didn't answer
 
 
@@ -89,7 +97,8 @@ def kind(video_id: str) -> str:
         _silent[0] = 0 if r.status_code in (200, 400, 401, 403, 404) else _silent[0] + 1
         if r.status_code == 200:
             d = r.json()
-            out = "nintendo" if is_nintendo(str(d.get("title") or ""), str(d.get("author_name") or "")) else "normal"
+            _titles[video_id] = str(d.get("title") or "")
+            out = "nintendo" if is_nintendo(_titles[video_id], str(d.get("author_name") or "")) else "normal"
     except (requests.RequestException, ValueError):
         _silent[0] += 1
     _kinds[video_id] = out
@@ -97,8 +106,9 @@ def kind(video_id: str) -> str:
 
 
 def prefer_normal(videos: list[dict], g: dict) -> list[dict]:
-    """The same list without Switch versions, or the game's newest normal trailer. Nothing better known,
-    or a game that's only on Nintendo: the list stays as it is."""
+    """The same list without Switch versions, or the game's newest normal trailer (a real one before an
+    accolades video, an interview or an ad). Nothing better known, or a game that's only on Nintendo: the
+    list stays as it is."""
     on = families(g.get("platforms") or [])
     if "Nintendo" not in on or not {"PC", "PlayStation", "Xbox"} & set(on):
         return videos
@@ -107,7 +117,14 @@ def prefer_normal(videos: list[dict], g: dict) -> list[dict]:
         return normal
     had = {v["video_id"] for v in videos}
     others = [v for v in newest(g.get("videos")) if v["video_id"] not in had and re.search(r"trailer|teaser|reveal", v.get("name") or "", re.I)]
-    return next(([v] for v in others[:LOOK_BACK] if kind(v["video_id"]) == "normal"), videos)
+    second_best = videos
+    for v in others[:LOOK_BACK]:
+        if kind(v["video_id"]) == "normal":
+            if real_trailer(_titles[v["video_id"]], g["name"]):
+                return [v]
+            if second_best is videos:
+                second_best = [v]
+    return second_best
 
 
 def usable(videos: list | None) -> list[dict]:
