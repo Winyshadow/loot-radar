@@ -2,6 +2,10 @@
 
 Run by .github/workflows/scores.yml, next to scores.py and with the same IGDB key. Without the key,
 or when IGDB doesn't answer, it writes nothing and the file from last time stays.
+
+A Nintendo Direct shows the Switch version of a game, which usually looks worse than the others. For a
+game that's also on PC, PlayStation or Xbox we take its normal trailer when IGDB has one. IGDB only calls
+a video "Trailer", so YouTube's public oEmbed lookup (no key) tells us its real title and channel.
 """
 
 import json
@@ -32,6 +36,8 @@ FAMILIES = [("PC", r"windows|linux|\bmac\b"), ("PlayStation", r"playstation"), (
 KEEP_DAYS = 365
 MIN_GAMES = 3        # fewer trailers than this: the list isn't filled in yet
 VIDEOS_PER_GAME = 3
+OEMBED = "https://www.youtube.com/oembed"
+LOOK_BACK = 6        # how many of a game's other videos to try for a normal trailer
 EVENTS = Path(__file__).resolve().parents[1] / "events.json"
 
 
@@ -63,10 +69,61 @@ def when(g: dict) -> str:
     return same[0] if same else str(datetime.fromtimestamp(out, timezone.utc).year)
 
 
+def is_nintendo(title: str, channel: str) -> bool:
+    """The Switch version? From Nintendo's own channel, or named after the Switch and no other platform."""
+    return bool(re.match(r"nintendo\b", channel, re.I) or (re.search(r"\bnintendo\b|\bswitch 2\b", title, re.I)
+                                                          and not re.search(r"\b(pc|ps[45]|playstation|xbox|steam)\b", title, re.I)))
+
+
+_kinds: dict[str, str] = {}
+_silent = [0]  # times in a row YouTube didn't answer
+
+
+def kind(video_id: str) -> str:
+    """"nintendo" | "normal" | "" (YouTube doesn't say: gone, private or not answering)."""
+    if video_id in _kinds or _silent[0] >= 5:
+        return _kinds.get(video_id, "")
+    out = ""
+    try:
+        r = requests.get(OEMBED, params={"url": f"https://www.youtube.com/watch?v={video_id}", "format": "json"}, timeout=10)
+        _silent[0] = 0 if r.status_code in (200, 400, 401, 403, 404) else _silent[0] + 1
+        if r.status_code == 200:
+            d = r.json()
+            out = "nintendo" if is_nintendo(str(d.get("title") or ""), str(d.get("author_name") or "")) else "normal"
+    except (requests.RequestException, ValueError):
+        _silent[0] += 1
+    _kinds[video_id] = out
+    return out
+
+
+def prefer_normal(videos: list[dict], g: dict) -> list[dict]:
+    """The same list without Switch versions, or the game's newest normal trailer. Nothing better known,
+    or a game that's only on Nintendo: the list stays as it is."""
+    on = families(g.get("platforms") or [])
+    if "Nintendo" not in on or not {"PC", "PlayStation", "Xbox"} & set(on):
+        return videos
+    normal = [v for v in videos if kind(v["video_id"]) != "nintendo"]
+    if normal or not videos:
+        return normal
+    had = {v["video_id"] for v in videos}
+    others = [v for v in newest(g.get("videos")) if v["video_id"] not in had and re.search(r"trailer|teaser|reveal", v.get("name") or "", re.I)]
+    return next(([v] for v in others[:LOOK_BACK] if kind(v["video_id"]) == "normal"), videos)
+
+
+def usable(videos: list | None) -> list[dict]:
+    return [v for v in videos or [] if re.fullmatch(r"[\w-]{11}", v.get("video_id") or "")]  # a real YouTube id
+
+
+def newest(videos: list | None) -> list[dict]:
+    return sorted(usable(videos), key=lambda v: -v["id"])
+
+
 def game(g: dict, shown: list[dict]) -> dict | None:
     """One card: the trailers from this show, else (for a game that isn't out yet) its newest video."""
-    videos = shown or (sorted(g.get("videos") or [], key=lambda v: -v["id"])[:1] if (g.get("first_release_date") or 9e12) > time.time() else [])
-    videos = [{"id": v["video_id"], "name": v.get("name") or "Trailer"} for v in videos if re.fullmatch(r"[\w-]{11}", v.get("video_id") or "")]
+    videos = usable(shown)
+    if not shown and (g.get("first_release_date") or 9e12) > time.time():
+        videos = newest(g.get("videos"))[:1]
+    videos = [{"id": v["video_id"], "name": v.get("name") or "Trailer"} for v in prefer_normal(videos, g)]
     if not videos:
         return None
     return {"id": g["id"], "name": g["name"], "hype": g.get("hypes") or 0, "out": g.get("first_release_date") or 0, "when": when(g),
@@ -126,6 +183,8 @@ def main(new_file: str) -> int:
         if len(cards) >= MIN_GAMES:
             shows.append({"id": e["id"], "name": name, "ts": e["start_time"], "games": sorted(cards, key=lambda c: -c["hype"])})
             print(f"{e['name']}: {len(cards)} of {len(games)} games have a trailer.")
+    found = list(_kinds.values())
+    print(f"YouTube: {len(found)} videos looked up, {found.count('nintendo')} are Switch versions, {found.count('')} unknown.")
     if not shows:
         print("IGDB had no shows: keeping the file from last time.")
         return 1
