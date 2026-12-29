@@ -11,7 +11,7 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Fixed: free games that stayed on the list after the offer ended.** Epic's own free games now leave the list the moment Epic's offer ends.
 - **Epic's next free game shows up sooner:** Loot Radar looks again about 5 minutes after an offer ends, instead of up to 3 hours later.
 - **Offers that stop early**, in any store, leave the list about 10 minutes after Loot Radar first misses them. If many disappear at once, it waits 3 hours, because then it's usually the source that has a problem.
-- **Clearer News page.** **Trailers** and **My games** are now two big buttons in the middle, so it's easy to see where the new posts are.
+- **Clearer News page.** **Trailers** and **My games** are now two big buttons in the middle, so it's easy to see where the new posts are. The gold highlight glides from one to the other.
 - **Game events** (Steam sales and big shows) are one slim row now. An event that's on now is gold and opens its page. Events still to come are greyed out and can't be clicked.
 
 ## 2.8.0 (2026-12-28)

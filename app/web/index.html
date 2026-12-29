@@ -484,10 +484,15 @@
   .al.free.mine { opacity: .62; } .al.free.mine:hover, .al.free.mine:focus-within { opacity: 1; } .al.free.mine .pic { filter: grayscale(.7); }
   /* news: what's coming up, and the trailers from the big shows */
   .tr-sub { flex: 1 1 100%; display: flex; justify-content: center; margin: 2px 0 6px; }
-  .tr-sub > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; max-width: 620px; padding: 6px; border: 1px solid var(--line); border-radius: 20px; background: var(--glass); }
-  .tr-sub button { padding: 13px 16px; border: 1px solid transparent; border-radius: 15px; background: none; color: var(--dim); text-align: center; }
-  .tr-sub button:hover { background: rgba(232, 197, 71, .08); color: var(--text); }
-  .tr-sub button.on { background: rgba(232, 197, 71, .14); border-color: var(--lime); color: var(--text); }
+  .tr-sub > div { --subpad: 6px; position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; max-width: 620px; padding: var(--subpad); border: 1px solid var(--line); border-radius: 20px; background: var(--glass); }
+  /* the gold highlight glides to the other button: its front edge leads, the back edge catches up */
+  .tr-sub > div::before { content: ""; position: absolute; top: var(--subpad); bottom: var(--subpad); left: var(--subpad); right: calc(50% + 3px); border: 1px solid var(--lime); border-radius: 15px; background: rgba(232, 197, 71, .14);
+    box-shadow: 0 0 18px rgba(232, 197, 71, .14); transition: left .3s cubic-bezier(.3, .7, .2, 1), right .5s cubic-bezier(.5, 0, .15, 1); }
+  .tr-sub > .posts::before { left: calc(50% + 3px); right: var(--subpad); transition: right .3s cubic-bezier(.3, .7, .2, 1), left .5s cubic-bezier(.5, 0, .15, 1); }
+  .tr-sub button { position: relative; padding: 13px 16px; border: 1px solid transparent; border-radius: 15px; background: none; color: var(--dim); text-align: center; transition: color .35s, background .2s; }
+  .tr-sub button:not(.on):hover { background: rgba(232, 197, 71, .06); color: var(--text); }
+  .tr-sub button.on { color: var(--text); }
+  @media (prefers-reduced-motion: reduce) { .tr-sub > div::before, .tr-sub button { transition: none !important; } }
   .tr-sub b { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; } .tr-sub small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--dim); }
   .tr-sub i { padding: 2px 9px; border-radius: 99px; background: var(--lime); color: #1a1404; font-style: normal; font-size: 12px; font-weight: 700; white-space: nowrap; }
   .tr-bar { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
@@ -535,7 +540,7 @@
     .al.free .over { position: static; grid-area: over; margin-bottom: 8px; } .al.free .over:empty { display: none; } .al.free .over .tag { box-shadow: none; }
     .al.free .nm { grid-area: nm; display: block; } .al.free .nm > :is(b, .txt) { padding: 0; } .al.free .nm > .txt { margin-top: 4px; } .al.free .acts { padding: 12px 0 0; }
     .al-sc { width: 116px; margin: 8px 0 0; }
-    .tr-sub > div { padding: 5px; } .tr-sub button { padding: 11px 6px; } .tr-sub b { font-size: 15px; gap: 6px; } .tr-sub small { font-size: 11px; } .tr-sub i { padding: 1px 7px; font-size: 11px; }
+    .tr-sub > div { --subpad: 5px; } .tr-sub button { padding: 11px 6px; } .tr-sub b { font-size: 15px; gap: 6px; } .tr-sub small { font-size: 11px; } .tr-sub i { padding: 1px 7px; font-size: 11px; }
     .tr-ev { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin: 4px -14px 0; padding: 0 14px 2px; scrollbar-width: none; white-space: nowrap; } .tr-ev > * { max-width: none; }
     .al-bar .tr-bar select { flex: 1 1 100%; width: 100%; }
     .tr-bar { gap: 6px; } .tr-bar [data-tr-on] { flex: 1 1 auto; padding: 8px 6px; } .tr-bar [data-tr-on] i { display: none; }
@@ -2020,9 +2025,22 @@ function renderAlerts() {
     const days = new Map(); all.filter(i => !AL.game || i.game === AL.game).forEach(i => { const t = alDay(i.ts); days.set(t, [...(days.get(t) || []), i]); });
     html = AL.sub === "trailers" ? trList() : [...days].map(([t, l]) => alH(t) + `<div class="panel">${l.map(alNews).join("")}</div>`).join("") || empty("No news yet. Posts about your games show up here.");
   }
-  if ($("#al-bar").dataset.sig !== bar) { $("#al-bar").innerHTML = bar; $("#al-bar").dataset.sig = bar; }
+  if ($("#al-bar").dataset.sig !== bar) { alBar(bar); $("#al-bar").dataset.sig = bar; }
   if (html !== alSig) { alPopClose(); $("#al-list").innerHTML = html; alSig = html; }
   $$("#al-list .al").forEach(el => alWatch && alWatch.observe(el));
+}
+function alBar(html) {  // News: its two big buttons stay the same elements, so the highlight can glide from one to the other
+  const box = $("#al-bar"), t = document.createElement("template"); t.innerHTML = html;
+  const old = box.querySelector(".tr-sub"), next = t.content.querySelector(".tr-sub");
+  if (!old || !next) { box.innerHTML = html; return; }
+  const now = next.querySelectorAll("button");
+  old.firstChild.className = next.firstChild.className;
+  old.querySelectorAll("button").forEach((b, i) => {
+    b.className = now[i].className; b.setAttribute("aria-pressed", now[i].getAttribute("aria-pressed"));
+    if (b.innerHTML !== now[i].innerHTML) b.innerHTML = now[i].innerHTML;
+  });
+  while (old.nextSibling) old.nextSibling.remove();
+  next.remove(); box.append(t.content);
 }
 /* An alert counts as seen once it has been on your screen for a moment. */
 let alSeen = new Set(), alTimer = 0;
@@ -2125,7 +2143,7 @@ function trBar(posts, fresh) {
     more = `<select id="tr-show" aria-label="Show">${TR.shows.map(s => `<option value="${s.id}"${String(s.id) === AL.show ? " selected" : ""}>${esc(s.name)}, ${esc(trShowDay(s))} (${s.games.length})</option>`).join("")}<option value="all"${AL.show === "all" ? " selected" : ""}>Every show of the past year</option></select>`
       + ["", ...TR_ON].map(p => `<button class="pill sm${AL.on === p ? " on" : ""}" aria-pressed="${AL.on === p}" data-tr-on="${p}">${p || `All<i> platforms</i>`}</button>`).join("");
   } else if (AL.sub === "posts") more = posts.length ? alSelect("al-game", "Game", "game", "All games", alCount(posts, "game")) : "";
-  return `<div class="tr-sub"><div role="group" aria-label="News">${sub("trailers", "Trailers", "From the big game shows")}${sub("posts", "My games", "News about your games", fresh)}</div></div>`
+  return `<div class="tr-sub"><div class="${AL.sub}" role="group" aria-label="News">${sub("trailers", "Trailers", "From the big game shows")}${sub("posts", "My games", "News about your games", fresh)}</div></div>`
     + (more ? `<div class="tr-bar">${more}</div>` : "") + trEvents();
 }
 function trCard(g, n) {
