@@ -6,6 +6,12 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.8.1 (2026-12-29)
+
+- **Fixed: free games that stayed on the list after the offer ended.** Epic's own free games now leave the list the moment Epic's offer ends.
+- **Epic's next free game shows up sooner:** Loot Radar looks again about 5 minutes after an offer ends, instead of up to 3 hours later.
+- **Offers that stop early**, in any store, leave the list about 10 minutes after Loot Radar first misses them. If many disappear at once, it waits 3 hours, because then it's usually the source that has a problem.
+
 ## 2.8.0 (2026-12-28)
 
 - **Feedback button** at the top of the page (on your phone: in Settings). Found a bug or have an idea? Write it down and press **Send**. It sends only what you fill in, your Loot Radar version and a random number for your copy. Your email address is needed to answer you and to keep spam out. You can send 3 messages a day.

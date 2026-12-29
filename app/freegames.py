@@ -5,6 +5,7 @@ Every 3 hours it asks
     giveaway of a full game, on all platforms, and
   * Epic's own store page data for its official free games: a backup, and the exact end time
     (GamerPower only gives a day).
+It also looks again right after a giveaway ends, and soon after one goes missing (next_looks).
 Every giveaway is listed. Scores only help you choose: they never hide a game by themselves.
 
 Scores come from more than one place, because not every game is on Steam:
@@ -45,7 +46,13 @@ RETRY_SECONDS = 30 * 60
 SCORE_SECONDS = 3 * 86400   # look a game's scores up again after this long
 SCORES_PER_CHECK = 60
 WARN_SECONDS = 24 * 3600    # "ends soon"
-MISSES = 2                  # gone from this many good checks in a row = over (one may be a hiccup)
+
+# A giveaway that goes missing before its end may be a hiccup, so it's only taken off when a later check
+# misses it too. That's soon for a few; when many vanish at once it's probably the source, so wait longer.
+GONE_SECONDS = 10 * 60
+GONE_FEW = 5
+AFTER_END = (5 * 60, 35 * 60)   # look again this long after one ends (twice: Epic's next game can be a bit late)
+EPIC_KEEP_SECONDS = 7 * 86400   # remember when Epic's own giveaways ended: GamerPower can list them for longer
 
 # "Well rated": good according to any one of these, or simply very widely played.
 STEAM_GOOD, STEAM_MIN_REVIEWS, STEAM_BIG = 80, 500, 10_000
@@ -165,9 +172,20 @@ def from_epic(now: float) -> list[dict]:
     return out
 
 
-def merge(gp: list[dict], epic: list[dict], now: float) -> list[dict]:
-    """GamerPower's list, with Epic's own facts on top for the games both have."""
+def remember_epic(known: dict, epic: list[dict], now: float) -> dict:
+    """Epic's own facts by name, kept for a while after Epic stops listing the game."""
+    out = {k: v for k, v in known.items() if v["ends"] > now - EPIC_KEEP_SECONDS}
+    out.update({checks.norm(e["title"]): {"ends": e["ends"], "url": e["url"], "image": e["image"]} for e in epic})
+    return out
+
+
+def merge(gp: list[dict], epic: list[dict], now: float, known: dict | None = None) -> list[dict]:
+    """GamerPower's list, with Epic's own facts on top for the games both have. `known` (remember_epic)
+    does the same for games Epic no longer lists, so one that ended doesn't get GamerPower's later end."""
     out = [dict(g) for g in gp]
+    for g in out:
+        if g["platform"] == "Epic" and checks.norm(g["title"]) in (known or {}):
+            g.update(known[checks.norm(g["title"])], official=True)
     for e in epic:
         same = next((g for g in out if g["platform"] == "Epic" and checks.norm(g["title"]) == checks.norm(e["title"])), None)
         if same:
@@ -342,12 +360,27 @@ def _refresh_steam(found: list[dict], cfg: dict) -> dict:
 
 
 # ------------------------------------------------------------------ the check
+def gone_wait(missing: int) -> int:
+    """How long giveaways must be missing before they're taken off, when this many are."""
+    return GONE_SECONDS if missing <= GONE_FEW else CHECK_SECONDS
+
+
+def next_looks(data: dict) -> list[float]:
+    """The moments worth an extra check: just after a giveaway ends, and to see if a missing one is back."""
+    free = [i for i in data["items"].values() if i.get("kind") == "free"]
+    ends = {i["ends"] for i in free if i.get("ends")} | {e["ends"] for e in (data["free"].get("epic") or {}).values()}
+    missed = [i["missed"] for i in free if i.get("missed")]
+    return [t + wait for t in ends for wait in AFTER_END] + [t + gone_wait(len(missed)) for t in missed]
+
+
 def due() -> bool:
     if not alerts.wants("free", "app"):
         return False
-    info = alerts.load()["free"]
+    data, now = alerts.load(), time.time()
+    info = data["free"]
+    checked = info.get("checked") or 0
     every = RETRY_SECONDS if info.get("errors") else CHECK_SECONDS
-    return time.time() - (info.get("checked") or 0) > every
+    return now - checked > every or any(checked < t <= now for t in next_looks(data))
 
 
 def checking() -> bool:
@@ -405,7 +438,8 @@ def _check(now: float) -> None:
         store.log("Free games check: " + " ".join(errors), "warn")
         return
 
-    found = merge(gp or [], epic or [], now)
+    known = remember_epic(before["free"].get("epic") or {}, epic or [], now)
+    found = merge(gp or [], epic or [], now, known)
     cache = {k: v for k, v in before["scores"].items() if now - v.get("at", 0) < 30 * 86400}
     look_up_scores([g["title"] for g in found], cache, now)
     for g in found:
@@ -422,8 +456,9 @@ def _check(now: float) -> None:
         for g in found:
             c = cache.get(checks.norm(g["title"])) or {}
             sc = scores_for(g["title"], cache, igdb)
-            g.update(kind="free", game=g["title"], scores=sc, rating=rating(sc, bool(g.get("official"))),
-                     appid=c.get("appid"), owned=owned_in(g["title"], have, c.get("appid")), misses=0)
+            official = bool(g.get("official"))
+            g.update(kind="free", game=g["title"], scores=sc, official=official, rating=rating(sc, official),
+                     appid=c.get("appid"), owned=owned_in(g["title"], have, c.get("appid")), missed=0)
             if not g.get("image"):  # GamerPower's own pictures aren't covered by its API terms
                 g["image"] = c.get("image") or (HEADER_IMG.format(c["appid"]) if c.get("appid") else "")
             g["text"] = _text(g, now)
@@ -441,16 +476,19 @@ def _check(now: float) -> None:
                 if not new and not item["got"] and not item["owned"]:
                     ending.append(item)
         ids = {g["id"] for g in found}
+        silent = "GamerPower" if gp is None else "Epic" if epic is None else ""  # didn't answer: says nothing about its giveaways
+        gone = []
         for i in [i for i in items.values() if i["kind"] == "free" and i["id"] not in ids]:
-            over = i.get("ends") and i["ends"] <= now
-            if i.get("source") == ("GamerPower" if gp is None else "Epic" if epic is None else ""):
-                if not over:
-                    continue  # its source didn't answer: that says nothing about the giveaway
-            i["misses"] = (i.get("misses") or 0) + 1
-            if over or i["misses"] >= MISSES:
+            if alerts.ended(i, now):
+                items.pop(i["id"])
+            elif i.get("source") != silent:
+                gone.append(i)
+        for i in gone:
+            i["missed"] = i.get("missed") or int(now)
+            if now - i["missed"] >= gone_wait(len(gone)):
                 items.pop(i["id"])
         data["scores"] = cache
-        data["free"].update(checked=int(now), errors=errors, ok=int(now))
+        data["free"].update(checked=int(now), errors=errors, ok=int(now), epic=known)
         fresh, ending = [dict(i) for i in fresh], [dict(i) for i in ending]
 
     if errors:

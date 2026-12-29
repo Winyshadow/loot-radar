@@ -117,12 +117,17 @@ def add(items: dict, item: dict, seen: bool = False) -> bool:
     return True
 
 
+def ended(item: dict, now: float | None = None) -> bool:
+    """A giveaway past its end time (the next check takes it off the list)."""
+    return item.get("kind") == "free" and bool(item.get("ends")) and item["ends"] <= (now or time.time())
+
+
 def shown(data: dict, cfg: dict) -> list[dict]:
-    """What the Alerts page shows, newest first: only the types you want there."""
+    """What the Alerts page shows, newest first: only the types you want there, nothing that's over."""
     ch = channels(cfg)
     if not cfg.get("deals_enabled"):
         ch["deals"]["app"] = False  # nobody refreshes them then
-    out = [i for i in data["items"].values() if ch.get(KIND_ROW.get(i.get("kind"), ""), {}).get("app")]
+    out = [i for i in data["items"].values() if ch.get(KIND_ROW.get(i.get("kind"), ""), {}).get("app") and not ended(i)]
     return sorted(out, key=lambda i: -(i.get("ts") or 0))
 
 
