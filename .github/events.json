@@ -1,8 +1,9 @@
 {
-  "about": "Dates shown under News > Coming up. Checked by hand on the official page in \"url\"; days are YYYY-MM-DD. Nintendo Direct, State of Play and Xbox shows come from IGDB by themselves. Changing this file needs no new version: the scores job picks it up.",
+  "about": "Dates shown under News > Coming up. Checked by hand on the official page in \"url\"; days are YYYY-MM-DD. \"tip\" (optional, short) shows only while the event is on, like what's free in a Steam sale: look that up when each big sale starts. Nintendo Direct, State of Play and Xbox shows come from IGDB by themselves. Changing this file needs no new version: the scores job picks it up.",
   "events": [
-    {"name": "Steam Winter Sale", "kind": "sale", "end": "2027-01-04", "url": "https://store.steampowered.com/"},
+    {"name": "Steam Winter Sale", "kind": "sale", "end": "2027-01-04", "url": "https://store.steampowered.com/", "tip": "3 free stickers for going through your Discovery Queue on Steam"},
     {"name": "Steam Spring Sale", "kind": "sale", "start": "2027-03-18", "end": "2027-03-25", "url": "https://store.steampowered.com/"},
+    {"name": "Steam Next Fest", "kind": "fest", "start": "2027-06-14", "end": "2027-06-21", "url": "https://store.steampowered.com/", "tip": "a week of free demos to try on Steam"},
     {"name": "Steam Summer Sale", "kind": "sale", "start": "2027-06-24", "end": "2027-07-08", "url": "https://store.steampowered.com/"},
     {"name": "gamescom Opening Night Live", "kind": "show", "start": "2027-08-24", "url": "https://www.gamescom.global/en"},
     {"name": "gamescom", "kind": "show", "start": "2027-08-23", "end": "2027-08-29", "url": "https://www.gamescom.global/en"},

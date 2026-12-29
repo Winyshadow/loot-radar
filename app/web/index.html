@@ -447,6 +447,9 @@
   .al-bar #al-plat { display: none; }
   .al-h { display: flex; align-items: baseline; gap: 10px; margin: 26px 2px 12px; font-size: 15px; font-weight: 700; } .al-h span { font-size: 13px; font-weight: 500; color: var(--dim); }
   .al-h:first-child { margin-top: 4px; }
+  /* free weekends: above the games you can keep, clearly apart from them */
+  #al-week:not(:empty) { margin-bottom: 26px; padding: 16px 18px 18px; border: 1px dashed var(--line2); border-radius: 18px; } #al-week .al-h { flex-wrap: wrap; margin: 0 2px 12px; }
+  .al.free.week { grid-template: "pic" auto "name" auto "txt" 1fr "acts" auto / minmax(0, 1fr); } .al-bar .al-h { flex: 1 1 100%; margin: 0; }
   .al .pic { object-fit: cover; display: block; background: var(--bg2); } .al .pic.none { object-fit: contain; opacity: .45; }
   .al .nm { min-width: 0; overflow-wrap: anywhere; } .al .nm > b { font-size: 15px; }
   .al .txt { color: var(--dim); font-size: 13px; } .al .txt b { color: var(--text); } .al .soon { color: var(--red); font-weight: 600; }
@@ -513,6 +516,7 @@
   .tr-ev > * { flex: none; max-width: 100%; padding: 5px 11px; border: 1px solid var(--line); border-radius: 99px; color: var(--dim); cursor: default; } .tr-ev b { font-weight: 600; }
   .tr-ev .on { border-color: var(--lime); background: rgba(232, 197, 71, .12); color: var(--text); } .tr-ev .on b { color: var(--lime); }
   .tr-ev a.on { cursor: pointer; } .tr-ev a.on:hover { text-decoration: none; background: rgba(232, 197, 71, .22); }
+  .al-bar .tr-tip { margin: 0; text-align: center; font-size: 13px; } .tr-tip b { color: var(--text); }
   .tr-ev .later { border-style: dashed; filter: grayscale(1); opacity: .85; } .tr-ev .none { border: 0; padding: 5px 4px; opacity: .85; }
   .tr { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--glass); }
   .tr .shot { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 0; background: linear-gradient(135deg, #1d1a10, #0d0d0f); overflow: hidden; cursor: pointer; }
@@ -551,6 +555,7 @@
     .al.free .over { position: static; grid-area: over; margin-bottom: 8px; } .al.free .over:empty { display: none; } .al.free .over .tag { box-shadow: none; }
     .al.free .nm { grid-area: nm; display: block; } .al.free .nm > :is(b, .txt) { padding: 0; } .al.free .nm > .txt { margin-top: 4px; } .al.free .acts { padding: 12px 0 0; }
     .al-sc { width: 116px; margin: 8px 0 0; }
+    #al-week:not(:empty) { margin-bottom: 20px; padding: 12px; } .al.free.week { grid-template: "pic nm" 1fr "acts acts" auto / 116px minmax(0, 1fr); }
     .tr-sub > div { --subpad: 5px; } .tr-sub button { padding: 11px 6px; } .tr-sub b { font-size: 15px; gap: 6px; } .tr-sub small { font-size: 11px; } .tr-sub i { padding: 1px 7px; font-size: 11px; }
     .tr-h { margin: 46px 0 18px; } .tr-h:first-child { margin-top: 24px; } .tr-h h2 { font-size: 22px; }
     .tr-sub button { position: relative; } .tr-sub i { position: absolute; top: -7px; right: 2px; }
@@ -1370,6 +1375,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
     </div>
     <div class="al-tabs" id="al-tabs" role="tablist" aria-label="Alerts"></div>
     <div class="banner" id="al-banner" style="display:none"></div>
+    <div id="al-week"></div>
     <div class="al-bar" id="al-bar"></div>
     <div id="al-list"></div>
   </section>
@@ -1855,7 +1861,7 @@ async function saveDeals(extra) {
 
 /* ---------------- alerts: free games, deals and news on one page (alerts.py) */
 const AL_KINDS = [["free", "Free games", "/brand/nav/free-games.png"], ["deal", "Deals", "/brand/nav/deals.png"], ["news", "News", "/brand/nav/loot-feed.png"]];
-const AL_ROWS = [["free", "Free games", "Games you can claim for keeps"], ["deals", "Deals", "Games you marked, once per sale"], ["news", "Steam news", "Posts about games you follow"], ["shows", "Game events", "Once, on the day a show or sale starts"], ["releases", "Releases", "Games you pressed Remind me on, on the day they're out"],
+const AL_ROWS = [["free", "Free games", "Games you can claim for keeps"], ["weekends", "Free weekends", "Steam games to play free for a few days, each once"], ["deals", "Deals", "Games you marked, once per sale"], ["news", "Steam news", "Posts about games you follow"], ["shows", "Game events", "Once, on the day a show or sale starts"], ["releases", "Releases", "Games you pressed Remind me on, on the day they're out"],
   ["drops", "Twitch drops", "Always on the Overview"], ["login", "Twitch sign-in and links", "Once, when Twitch signs the miner out or drops your game links"], ["system", "System messages", "Always in System logs"]];
 let ALERTS = null, AL_NEW = new Set(), alSig = "";  // AL_NEW: what was new when you came in; keeps its tag until you leave
 let AL = { sort: "new", good: false, ...(store("lr-al") || {}), kind: "free", plat: "", game: "", sub: "trailers", show: "", on: "" };  // sort and "well rated" are remembered
@@ -1972,6 +1978,23 @@ function alFree(i) {
       : key ? `<a ${link}>Go to ${esc(there)}</a><button data-al-got="1">Got it</button>`
       : `<a class="go" ${link}>${i.platform === "Other" ? "Claim it" : `Claim on ${esc(i.platform)}`}</a><button data-al-got="1">Got it</button>`}</div></div>`;
 }
+/* Free weekends (weekends.py): play for a few days, not for keeps. No gold button: that's for games you can claim. */
+function alWeekEnd(end) {
+  const d = new Date(end * 1000), days = Math.round((new Date(d).setHours(12, 0, 0, 0) - new Date().setHours(12, 0, 0, 0)) / 864e5);
+  const day = days <= 0 ? "today" : days === 1 ? "tomorrow" : d.toLocaleDateString(undefined, days < 7 ? { weekday: "long" } : { weekday: "short", day: "numeric", month: "short" });
+  const txt = `Ends ${day}, ${d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
+  return end - nowS() < 86400 ? `<span class="soon">${esc(txt)}</span>` : `<b>${esc(txt)}</b>`;
+}
+const alWeekPic = w => `<div class="pic title" aria-hidden="true"><img src="/brand/nav/free-games.png" alt=""><span>${esc(w.name)}</span></div>`;
+function renderWeekends(list) {
+  const html = !list.length ? "" : alH("Play free this weekend", "On Steam, not for keeps.") + `<div class="al-cards">${list.map((w, n) => `<div class="al free week">${
+    /^https:\/\//.test(w.image || "") ? `<img class="pic" loading="lazy" src="${esc(w.image)}" alt="" data-week="${n}">` : alWeekPic(w)}
+    <div class="nm"><b>${esc(w.name)}</b><div class="txt">${w.count ? `${+w.pct}% of players liked it<br>` : ""}${alWeekEnd(w.end)}</div></div>
+    <div class="acts"><a href="https://store.steampowered.com/app/${+w.appid}/" target="_blank" rel="noopener">Open on Steam</a></div></div>`).join("")}</div>`;
+  const box = $("#al-week"); if (box.dataset.sig === html) return;
+  box.innerHTML = html; box.dataset.sig = html;
+  box.querySelectorAll("[data-week]").forEach(p => p.onerror = () => { p.outerHTML = alWeekPic(list[p.dataset.week]); });
+}
 function alDeal(i) {
   const low = (i.why || []).includes("key_low") && i.keyshop != null;
   return `<div class="al deal2" data-al="${esc(i.id)}">${alPic(i)}
@@ -2008,13 +2031,15 @@ function renderAlerts() {
   const off = !(ch[k === "deal" ? "deals" : k] || {}).app ? `Switched off in <a href="#/settings/alerts">Settings → Alerts</a>.` : "";
   const empty = t => `<div class="panel"><div class="empty">${off || t}</div></div>`;
   let bar = "", html = "";
+  const week = k === "free" ? (d.weekends || []).filter(w => w.end > nowS()) : [];
+  renderWeekends(week);
   if (k === "free") {
     // a store that emptied since last time: don't leave you in it
     if (AL.plat && !free.some(i => i.platform === AL.plat)) AL.plat = "";
     const stores = alCount(todo, "platform");
     if (AL.plat && !stores.some(([n]) => n === AL.plat)) stores.push([AL.plat, 0]);
     const pill = (v, n, c) => `<button class="pill sm${AL.plat === v ? " on" : ""}" aria-pressed="${AL.plat === v}" data-al-plat="${esc(v)}">${esc(n)} <span class="faint">${c}</span></button>`;
-    bar = `<p>Claim them once and they're yours to keep. Free games by <a href="https://www.gamerpower.com/" target="_blank">GamerPower.com</a>, checked ${esc(ago(d.checked))}. <a href="#" data-al-check>${d.checking ? "Checking…" : "Check now"}</a></p>
+    bar = (week.length ? alH("Yours to keep") : "") + `<p>Claim them once and they're yours to keep. Free games by <a href="https://www.gamerpower.com/" target="_blank">GamerPower.com</a>, checked ${esc(ago(d.checked))}. <a href="#" data-al-check>${d.checking ? "Checking…" : "Check now"}</a></p>
       <div class="filters stores">${pill("", "Every store", todo.length)}${stores.map(([n, c]) => pill(n, n, c)).join("")}</div>
       <div class="end">${alSelect("al-plat", "Store", "plat", "Every store", stores)}<button class="pill sm${AL.good ? " on" : ""}" aria-pressed="${AL.good}" data-al-good>Well rated</button>
       <select id="al-sort" aria-label="Sort by">${[["new", "Newest first"], ["end", "Ending soon first"], ["rate", "Best rated first"]].map(([v, n]) => `<option value="${v}"${AL.sort === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>`;
@@ -2149,7 +2174,8 @@ function trEvents() {  // on now: gold, opens its page. Still to come: greyed ou
     const inner = `<b>${esc(e.name)}</b> ${esc(days < 0 || more ? `on now, ${until}` : `today${at}`)}`;
     return /^https:\/\//.test(e.url || "") ? `<a class="on" href="${esc(e.url)}" target="_blank" rel="noopener">${inner}</a>` : `<span class="on">${inner}</span>`;
   };
-  return `<div class="tr-ev" role="group" aria-label="Game events">${TR.events.slice(0, 6).map(chip).join("")}${TR.undated.length ? `<span class="none">No date yet: ${esc(TR.undated.join(", "))}</span>` : ""}</div>`;
+  return `<div class="tr-ev" role="group" aria-label="Game events">${TR.events.slice(0, 6).map(chip).join("")}${TR.undated.length ? `<span class="none">No date yet: ${esc(TR.undated.join(", "))}</span>` : ""}</div>`
+    + TR.events.filter(e => e.tip && (!e.first || trDay(e.first) <= today) && trDay(e.last) >= today).map(e => `<p class="tr-tip"><b>${esc(e.name)}:</b> ${esc(e.tip)}</p>`).join("");
 }
 const trShowDay = s => new Date(s.ts * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 function trBar(posts, fresh) {

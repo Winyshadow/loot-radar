@@ -1,11 +1,12 @@
 # Critic and player scores (IGDB) for the current free games (scores.json) and the trailers from the
-# big game shows (trailers.json) and the games still to come (releases.json), published on the "scores" branch, where Loot Radar reads them.
+# big game shows (trailers.json), the games still to come (releases.json) and Steam's free weekends (weekends.json), published on the "scores" branch, where Loot Radar reads them.
 # The IGDB key stays in this repository's secrets (IGDB_CLIENT_ID and IGDB_CLIENT_SECRET); without them this does nothing. It never touches main.
 name: Game scores
 
 on:
   schedule:
     - cron: "20 4,16 * * *"
+    - cron: "25 18 * * 4"  # Thursday, just after Steam's free weekends start (10:00 in Seattle: 17:00 or 18:00 UTC)
   workflow_dispatch:
 
 permissions:
@@ -31,6 +32,7 @@ jobs:
           git fetch origin scores && git show FETCH_HEAD:scores.json > "$RUNNER_TEMP/old.json" || echo "No earlier scores."
           git show FETCH_HEAD:trailers.json > "$RUNNER_TEMP/old-trailers.json" && cp "$RUNNER_TEMP/old-trailers.json" "$RUNNER_TEMP/out/trailers.json" || echo "No earlier trailers."
           git show FETCH_HEAD:releases.json > "$RUNNER_TEMP/old-releases.json" && cp "$RUNNER_TEMP/old-releases.json" "$RUNNER_TEMP/out/releases.json" || echo "No earlier releases."
+          git show FETCH_HEAD:weekends.json > "$RUNNER_TEMP/old-weekends.json" && cp "$RUNNER_TEMP/old-weekends.json" "$RUNNER_TEMP/out/weekends.json" || echo "No earlier free weekends."
           python .github/scripts/scores.py "$RUNNER_TEMP/old.json" "$RUNNER_TEMP/out/scores.json"
       - name: Collect the trailers
         continue-on-error: true  # the ones from last time stay
@@ -44,6 +46,9 @@ jobs:
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
         run: python .github/scripts/releases.py "$RUNNER_TEMP/old-releases.json" "$RUNNER_TEMP/out/trailers.json" "$RUNNER_TEMP/out/releases.json"
+      - name: Find Steam's free weekends
+        continue-on-error: true  # the ones from last time stay (Loot Radar takes them off when they end)
+        run: python .github/scripts/weekends.py "$RUNNER_TEMP/out/weekends.json"
       - name: Publish them
         run: |
           cd "$RUNNER_TEMP/out"
@@ -52,5 +57,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
-          git commit -q -m "Scores, trailers and releases"
+          git commit -q -m "Scores, trailers, releases and free weekends"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" scores

@@ -67,7 +67,7 @@ Loot Radar tells you (on the dashboard, and in Discord if you use it) when there
 - Something wrong? Tray icon → **Show log**. (Zip copy: run `START.bat console` from a command prompt to see the log live.)
 - Prefer your browser over Loot Radar's own window? Settings → Preferences → **Open the dashboard in my browser instead**.
 - Everything personal (Steam key, Discord webhook, Twitch sign-in) stays on your PC: in `%LOCALAPPDATA%\Loot Radar` (zip copy: `app\data`) and `%APPDATA%\TwitchDropsMiner`. It's never uploaded.
-- Free games come from [GamerPower.com](https://www.gamerpower.com/) and the Epic store. To find scores, Loot Radar looks up the names of those free games on Steam. [IGDB.com](https://www.igdb.com/) scores, game shows, trailers and release dates come ready-made from this project's GitHub page. Pictures on the News page load from IGDB, and a trailer plays from YouTube only after you press **Watch**. It doesn't send anything about you or your library.
+- Free games come from [GamerPower.com](https://www.gamerpower.com/) and the Epic store. To find scores, Loot Radar looks up the names of those free games on Steam. [IGDB.com](https://www.igdb.com/) scores, game shows, trailers, release dates and Steam's free weekends come ready-made from this project's GitHub page. Pictures on the News page load from IGDB, and a trailer plays from YouTube only after you press **Watch**. It doesn't send anything about you or your library.
 - Auto-mine uses [Twitch Drops Miner](https://github.com/SimpliAj/twitchdropsminer), which earns watch time without playing the video. That goes against Twitch's rules on cheating rewards, so there's some risk to the Twitch account you use with it. Muted mode really watches the stream.
 
 ## Credits

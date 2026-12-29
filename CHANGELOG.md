@@ -6,6 +6,13 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.10.0 (2026-12-29)
+
+- **New: Steam's free weekends**, on Alerts → Free games. Games you can play for free for a few days have their own block, **Play free this weekend**, with the time it ends. They're never mixed with the games you can keep, and games you already have are left out.
+- **One alert:** each game once, and all new ones in one Windows pop-up. Discord is optional: **Settings → Alerts → Free weekends**.
+- **Free stickers in the Steam Winter Sale:** Alerts → News now says how to get them.
+- **Steam Next Fest** is on the list of game events: 14 to 21 June 2027. Steam cancelled the one in February.
+
 ## 2.9.1 (2026-12-29)
 
 - **Trailers: a new "Only" button** next to the platforms. Choose Nintendo and press **Only** to see just the games that aren't announced for anything else. It works the same for PC, PlayStation and Xbox. With **All platforms**, it shows every game that's on just one platform.

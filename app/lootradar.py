@@ -38,6 +38,7 @@ import store
 import releases
 import trailers
 import tray
+import weekends
 import window
 from miner import Miner, MinerError, link_free
 from miner import linked as miner_linked
@@ -249,6 +250,12 @@ def _miner_account(running: bool) -> dict:
     return value
 
 
+def _alerts_summary(cfg: dict) -> dict:
+    """alerts.summary, whose rev also changes when a free weekend starts or ends."""
+    out = alerts.summary(cfg)
+    return {**out, "rev": f"{out['rev']}|{weekends.rev()}"}
+
+
 @app.get("/api/state")
 def api_state():
     cfg = store.load_config()
@@ -271,7 +278,7 @@ def api_state():
         "completed": list(reversed(state.get("completed_drops") or [])),
         "claimed_total": state.get("claimed_total") or 0,
         "log": list(reversed(state.get("log") or [])),
-        "alerts": alerts.summary(cfg),
+        "alerts": _alerts_summary(cfg),
         "miner_status": state.get("miner_status", "unknown"),
         "miner_paused_by_us": state.get("miner_paused_by_us", False),
         "muted": watcher.status if watcher else {"state": "off"},
@@ -629,7 +636,7 @@ def api_alerts():
             i["owned"] = freegames.owned_in(i["title"], have, i.get("appid"))
     names = {str(r["appid"]): r["name"] for r in (state.get("deals") or {}).get("rows") or []}
     waiting = sorted(names[str(a)] for a in deals.marked(cfg) if str(a) in names and f"deal:{a}" not in data["items"])
-    return jsonify({"ok": True, "items": alerts.shown(data, cfg), "deals_waiting": waiting, "rev": alerts.summary(cfg)["rev"],
+    return jsonify({"ok": True, "items": alerts.shown(data, cfg), "deals_waiting": waiting, "rev": _alerts_summary(cfg)["rev"], "weekends": weekends.on_now(),
                     "checked": free.get("checked") or 0, "errors": free.get("errors") or [], "checking": freegames.checking()})
 
 
@@ -1049,6 +1056,9 @@ def scheduler():
             if trailers.due():
                 _bg(trailers.check)
             trailers.announce()
+            if weekends.due():
+                _bg(weekends.check)
+            weekends.announce()
             if releases.due():
                 _bg(releases.check)
             releases.announce()
