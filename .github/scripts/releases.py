@@ -25,6 +25,7 @@ MIN_HYPE_UNDATED = 20
 PAGES = 4            # of 500 games
 FIELDS = ("name,slug,hypes,platforms.name,game_status.status,websites.url,cover.image_id,artworks.image_id,screenshots.image_id,"
           "release_dates.date,release_dates.human,release_dates.platform.name,release_dates.status.name,release_dates.release_region.region")
+NOT_OUT = r"alpha|beta|offline|cancel|advanced"  # advanced access: a few days early, only for the dearer edition
 NEAR = r"europe|america|australia|zealand|world"  # else a game that's first out in Japan would look released
 
 
@@ -39,7 +40,7 @@ def dates(g: dict) -> dict[str, list[str]]:
     for d in g.get("release_dates") or []:
         if not isinstance(d, dict) or not d.get("date") or not d.get("human"):
             continue
-        if re.search(r"alpha|beta|offline|cancel", (d.get("status") or {}).get("name") or "", re.I):
+        if re.search(NOT_OUT, (d.get("status") or {}).get("name") or "", re.I):
             continue
         for name in families([d.get("platform") or {}]):
             per.setdefault(name, []).append(d)
