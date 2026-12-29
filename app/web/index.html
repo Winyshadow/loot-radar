@@ -495,6 +495,9 @@
   @media (prefers-reduced-motion: reduce) { .tr-sub > div::before, .tr-sub button { transition: none !important; } }
   .tr-sub b { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; } .tr-sub small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--dim); }
   .tr-sub i { padding: 2px 9px; border-radius: 99px; background: var(--lime); color: #1a1404; font-style: normal; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .tr-h { margin: 64px 0 24px; text-align: center; } .tr-h:first-child { margin-top: 34px; }  /* Still to come / Already out */
+  .tr-h h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 28px; line-height: 1.2; letter-spacing: .1em; margin-right: -.1em; color: var(--text); text-shadow: 0 0 22px rgba(232, 197, 71, .35); }
+  .tr-h p { margin: 6px 0 0; font-size: 13.5px; color: var(--dim); }
   .tr-bar { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
   .al-bar .tr-bar select { flex: 0 1 auto; width: auto; max-width: 100%; }
   .tr-bar .pill i { font-style: normal; }
@@ -541,6 +544,7 @@
     .al.free .nm { grid-area: nm; display: block; } .al.free .nm > :is(b, .txt) { padding: 0; } .al.free .nm > .txt { margin-top: 4px; } .al.free .acts { padding: 12px 0 0; }
     .al-sc { width: 116px; margin: 8px 0 0; }
     .tr-sub > div { --subpad: 5px; } .tr-sub button { padding: 11px 6px; } .tr-sub b { font-size: 15px; gap: 6px; } .tr-sub small { font-size: 11px; } .tr-sub i { padding: 1px 7px; font-size: 11px; }
+    .tr-h { margin: 46px 0 18px; } .tr-h:first-child { margin-top: 24px; } .tr-h h2 { font-size: 22px; }
     .tr-ev { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin: 4px -14px 0; padding: 0 14px 2px; scrollbar-width: none; white-space: nowrap; } .tr-ev > * { max-width: none; }
     .al-bar .tr-bar select { flex: 1 1 100%; width: 100%; }
     .tr-bar { gap: 6px; } .tr-bar [data-tr-on] { flex: 1 1 auto; padding: 8px 6px; } .tr-bar [data-tr-on] i { display: none; }
@@ -2164,8 +2168,9 @@ function trList() {
   if (AL.on) games = games.filter(g => g.on.includes(AL.on));
   const soon = games.filter(g => !trOut(g)), out = games.filter(trOut);
   trShown = [...soon, ...out];
+  const title = (t, sub) => `<div class="tr-h"><h2>${t}</h2><p>${sub}</p></div>`;
   const cards = (l, from) => `<div class="al-cards">${l.map((g, n) => trCard(g, from + n)).join("")}</div>`;
-  return (soon.length ? alH("Still to come", "Most wanted first") + cards(soon, 0) : "") + (out.length ? alH("Already out") + cards(out, soon.length) : "")
+  return (soon.length ? title("Still to come", "Most wanted first") + cards(soon, 0) : "") + (out.length ? title("Already out", "You can play these now") + cards(out, soon.length) : "")
     + (trShown.length ? "" : `<div class="panel"><div class="empty">Nothing for ${esc(AL.on)} in this show.</div></div>`)
     + `<p class="faint" style="margin:18px 2px 0;font-size:12.5px">Shows and trailers from <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a>. They play from YouTube.</p>`;
 }
