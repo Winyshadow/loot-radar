@@ -24,13 +24,14 @@ DEFAULT = {"items": {}, "scores": {}, "free": {}}
 NEWS_KEEP_SECONDS = 45 * 86400
 NEWS_KEEP = 200
 
-# Which alerts go where. "app" is the Alerts page; shows, drops, sign-in and system messages have their
-# own places (News > Coming up, Overview, System logs), so they only have the other two.
+# Which alerts go where. "app" is the Alerts page; shows, releases, drops, sign-in and system messages have
+# their own places (News, Overview, System logs), so they only have the other two.
 CHANNELS = {
     "free":   {"app": True, "windows": True, "discord": False},
     "deals":  {"app": True, "windows": True, "discord": True},
     "news":   {"app": True, "windows": False, "discord": True},
     "shows":  {"windows": True, "discord": False},
+    "releases": {"windows": True, "discord": False},
     "drops":  {"windows": False, "discord": True},
     "login":  {"windows": True, "discord": True},
     "system": {"windows": False, "discord": True},

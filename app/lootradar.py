@@ -35,6 +35,7 @@ import waits
 import phone
 import steam
 import store
+import releases
 import trailers
 import tray
 import window
@@ -437,6 +438,8 @@ def api_settings():
         cfg["free_notify"] = data["free_notify"]
     if data.get("trailers_in") in ("app", "youtube"):
         cfg["trailers_in"] = data["trailers_in"]
+    if isinstance(data.get("play_on"), list):
+        cfg["play_on"] = releases.play_on(data)
     if data.get("open_in") in ("browser", "app"):
         cfg["open_in"] = data["open_in"]
     if "quiet_hours" in data:
@@ -466,6 +469,8 @@ def api_settings():
     # Save only what this request changed (Steam may have taken a moment to answer above, and
     # the background checks may have saved other things meanwhile).
     cfg = store.update_config(**{k: v for k, v in cfg.items() if before.get(k) != v})
+    if cfg.get("play_on") != before.get("play_on"):
+        releases.settle()
     first_library = cfg.get("steam_id") and cfg.get("steam_api_key") and not cfg.get("games")
     if first_library:
         try:
@@ -632,6 +637,28 @@ def api_alerts():
 def api_trailers():
     """News: trailers from the big shows, and what's coming up (trailers.py)."""
     return jsonify({"ok": True, **trailers.page()})
+
+
+@app.get("/api/releases")
+def api_releases():
+    """News > Release radar: the games you're waiting for (releases.py)."""
+    return jsonify({"ok": True, **releases.page()})
+
+
+@app.get("/api/releases/search")
+def api_releases_search():
+    return jsonify({"ok": True, "games": releases.search(request.args.get("q", "")[:80])})
+
+
+@app.post("/api/releases/remind")
+def api_releases_remind():
+    """"Remind me": {"id": 123, "on": true}."""
+    data = request.get_json(force=True) or {}
+    try:
+        game = releases.remind(int(data.get("id") or 0), bool(data.get("on")))
+    except (TypeError, ValueError) as exc:
+        return _err(str(exc) if "reminders" in str(exc) else "Which game?")
+    return jsonify({"ok": True, "game": game}) if game else _err("That game isn't on the list anymore.", 404)
 
 
 @app.post("/api/feedback")
@@ -1022,6 +1049,9 @@ def scheduler():
             if trailers.due():
                 _bg(trailers.check)
             trailers.announce()
+            if releases.due():
+                _bg(releases.check)
+            releases.announce()
             memguard.check()
             minerwatch.tick()  # restart a crashed miner, or let muted mode stand in
             loginwatch.tick()  # Twitch may have signed the miner out

@@ -161,7 +161,8 @@ def coming(events: list[dict], now: int) -> list[dict]:
     return mine
 
 
-def main(new_file: str) -> int:
+def connect():
+    """A function that asks IGDB something, or (no key, or it's refused) the number to stop the script with."""
     client, secret = os.environ.get("IGDB_CLIENT_ID"), os.environ.get("IGDB_CLIENT_SECRET")
     if not client or not secret:
         print("No IGDB key in the repository's secrets yet: nothing to do.")
@@ -178,6 +179,14 @@ def main(new_file: str) -> int:
         a = requests.post(f"https://api.igdb.com/v4/{what}", headers=headers, data=body.encode(), timeout=30)
         a.raise_for_status()
         return a.json()
+
+    return ask
+
+
+def main(new_file: str) -> int:
+    ask = connect()
+    if isinstance(ask, int):
+        return ask
 
     def by_ids(what: str, ids: list[int], fields: str) -> list[dict]:
         return [x for n in range(0, len(ids), 200)

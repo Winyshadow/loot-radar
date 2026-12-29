@@ -484,11 +484,12 @@
   .al.free.mine { opacity: .62; } .al.free.mine:hover, .al.free.mine:focus-within { opacity: 1; } .al.free.mine .pic { filter: grayscale(.7); }
   /* news: what's coming up, and the trailers from the big shows */
   .tr-sub { flex: 1 1 100%; display: flex; justify-content: center; margin: 2px 0 6px; }
-  .tr-sub > div { --subpad: 6px; position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; max-width: 620px; padding: var(--subpad); border: 1px solid var(--line); border-radius: 20px; background: var(--glass); }
-  /* the gold highlight glides to the other button: its front edge leads, the back edge catches up */
-  .tr-sub > div::before { content: ""; position: absolute; top: var(--subpad); bottom: var(--subpad); left: var(--subpad); right: calc(50% + 3px); border: 1px solid var(--lime); border-radius: 15px; background: rgba(232, 197, 71, .14);
+  .tr-sub > div { --subpad: 6px; position: relative; --at: 0; --cell: calc((100% - 2 * var(--subpad) - 12px) / 3); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; max-width: 840px; padding: var(--subpad); border: 1px solid var(--line); border-radius: 20px; background: var(--glass); }
+  .tr-sub > .radar { --at: 1; } .tr-sub > .posts { --at: 2; }
+  /* the gold highlight glides to the other button: its front edge leads, the back edge catches up (.fwd: it's going right) */
+  .tr-sub > div::before { content: ""; position: absolute; top: var(--subpad); bottom: var(--subpad); left: calc(var(--subpad) + var(--at) * (var(--cell) + 6px)); right: calc(var(--subpad) + (2 - var(--at)) * (var(--cell) + 6px)); border: 1px solid var(--lime); border-radius: 15px; background: rgba(232, 197, 71, .14);
     box-shadow: 0 0 18px rgba(232, 197, 71, .14); transition: left .3s cubic-bezier(.3, .7, .2, 1), right .5s cubic-bezier(.5, 0, .15, 1); }
-  .tr-sub > .posts::before { left: calc(50% + 3px); right: var(--subpad); transition: right .3s cubic-bezier(.3, .7, .2, 1), left .5s cubic-bezier(.5, 0, .15, 1); }
+  .tr-sub > .fwd::before { transition: right .3s cubic-bezier(.3, .7, .2, 1), left .5s cubic-bezier(.5, 0, .15, 1); }
   .tr-sub button { position: relative; padding: 13px 16px; border: 1px solid transparent; border-radius: 15px; background: none; color: var(--dim); text-align: center; transition: color .35s, background .2s; }
   .tr-sub button:not(.on):hover { background: rgba(232, 197, 71, .06); color: var(--text); }
   .tr-sub button.on { color: var(--text); }
@@ -498,6 +499,13 @@
   .tr-h { margin: 64px 0 24px; text-align: center; } .tr-h:first-child { margin-top: 34px; }  /* Still to come / Already out */
   .tr-h h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 28px; line-height: 1.2; letter-spacing: .1em; margin-right: -.1em; color: var(--text); text-shadow: 0 0 22px rgba(232, 197, 71, .35); }
   .tr-h p { margin: 6px 0 0; font-size: 13.5px; color: var(--dim); }
+  .rr-btn { margin-top: 12px; padding: 7px 15px; border: 1px solid var(--line2); border-radius: 99px; background: none; color: var(--text); font-size: 12.5px; font-weight: 600; }
+  .rr-btn:hover { border-color: rgba(232, 197, 71, .55); } .rr-btn.on { border-color: rgba(232, 197, 71, .55); background: rgba(232, 197, 71, .12); color: var(--lime); }
+  .tr .nm { display: flex; flex-direction: column; align-items: flex-start; flex: 1; } .tr .nm .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-top: auto; }
+  .tr .nm .acts a { margin-top: 12px; padding: 7px 15px; border-radius: 99px; background: var(--lime); color: #1a1404; font-size: 12.5px; font-weight: 700; } .tr .nm .acts a:hover { text-decoration: none; filter: brightness(1.08); }
+  .rr .left { margin-bottom: 2px; font-size: 20px; font-weight: 700; line-height: 1.25; color: var(--lime); } .rr.today { border-color: var(--lime); box-shadow: 0 0 22px rgba(232, 197, 71, .14); }
+  .rr .moved { color: var(--text); }
+  .tr-bar input { flex: 0 1 300px; min-width: 0; } .tr-bar .lbl { margin-left: 8px; color: var(--dim); font-size: 13px; }
   .tr-bar { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
   .al-bar .tr-bar select { flex: 0 1 auto; width: auto; max-width: 100%; }
   .tr-bar .pill i { font-style: normal; }
@@ -545,6 +553,8 @@
     .al-sc { width: 116px; margin: 8px 0 0; }
     .tr-sub > div { --subpad: 5px; } .tr-sub button { padding: 11px 6px; } .tr-sub b { font-size: 15px; gap: 6px; } .tr-sub small { font-size: 11px; } .tr-sub i { padding: 1px 7px; font-size: 11px; }
     .tr-h { margin: 46px 0 18px; } .tr-h:first-child { margin-top: 24px; } .tr-h h2 { font-size: 22px; }
+    .tr-sub button { position: relative; } .tr-sub i { position: absolute; top: -7px; right: 2px; }
+    .tr-bar input { flex: 1 1 100%; } .tr-bar .lbl { flex: 1 1 100%; margin: 4px 0 0; text-align: center; } .tr-bar [data-rr-on] { flex: 1 1 auto; padding: 8px 6px; }
     .tr-ev { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin: 4px -14px 0; padding: 0 14px 2px; scrollbar-width: none; white-space: nowrap; } .tr-ev > * { max-width: none; }
     .al-bar .tr-bar select { flex: 1 1 100%; width: 100%; }
     .tr-bar { gap: 6px; } .tr-bar [data-tr-on] { flex: 1 1 auto; padding: 8px 6px; } .tr-bar [data-tr-on] i { display: none; }
@@ -1845,13 +1855,13 @@ async function saveDeals(extra) {
 
 /* ---------------- alerts: free games, deals and news on one page (alerts.py) */
 const AL_KINDS = [["free", "Free games", "/brand/nav/free-games.png"], ["deal", "Deals", "/brand/nav/deals.png"], ["news", "News", "/brand/nav/loot-feed.png"]];
-const AL_ROWS = [["free", "Free games", "Games you can claim for keeps"], ["deals", "Deals", "Games you marked, once per sale"], ["news", "Steam news", "Posts about games you follow"], ["shows", "Game events", "Once, on the day a show or sale starts"],
+const AL_ROWS = [["free", "Free games", "Games you can claim for keeps"], ["deals", "Deals", "Games you marked, once per sale"], ["news", "Steam news", "Posts about games you follow"], ["shows", "Game events", "Once, on the day a show or sale starts"], ["releases", "Releases", "Games you pressed Remind me on, on the day they're out"],
   ["drops", "Twitch drops", "Always on the Overview"], ["login", "Twitch sign-in and links", "Once, when Twitch signs the miner out or drops your game links"], ["system", "System messages", "Always in System logs"]];
 let ALERTS = null, AL_NEW = new Set(), alSig = "";  // AL_NEW: what was new when you came in; keeps its tag until you leave
 let AL = { sort: "new", good: false, ...(store("lr-al") || {}), kind: "free", plat: "", game: "", sub: "trailers", show: "", on: "" };  // sort and "well rated" are remembered
 const alSave = () => store("lr-al", { sort: AL.sort, good: AL.good });
 function pickKind(k) {  // #/alerts/free: from a pop-up or a link, so nothing may be filtered away
-  if (k === "news" || k === "posts") { AL.sub = k === "posts" ? k : "trailers"; k = "news"; }  // posts: Steam news about your games
+  if (["news", "posts", "radar"].includes(k)) { AL.sub = k === "news" ? "trailers" : k; k = "news"; }  // posts: Steam news about your games. radar: the Release radar
   if (AL_KINDS.some(([id]) => id === k)) Object.assign(AL, { kind: k, plat: "", game: "", good: false });
 }
 async function loadAlerts() {
@@ -1982,17 +1992,17 @@ const alH = (t, sub) => `<div class="al-h">${t}${sub ? `<span>${sub}</span>` : "
 const alSelect = (id, label, key, all, list) => `<select id="${id}" aria-label="${label}"><option value="">${all}</option>${list.map(([n, c]) => `<option value="${esc(n)}"${AL[key] === n ? " selected" : ""}>${esc(n)} (${c})</option>`).join("")}</select>`;
 function renderAlerts() {
   if (!S) return;
-  if (AL.kind === "news") loadTrailers();
+  if (AL.kind === "news") { loadTrailers(); loadRadar(); }
   const d = ALERTS || { items: [] }, of = k => (d.items || []).filter(i => i.kind === k), k = AL.kind, all = of(k), ch = S.settings.alert_channels || {};
   const free = of("free"), todo = free.filter(i => !alMine(i) && !alKey(i));
-  const sub = { free: `${todo.length} to claim`, deal: `${of("deal").length} on sale`, news: "Trailers and your games" };
+  const sub = { free: `${todo.length} to claim`, deal: `${of("deal").length} on sale`, news: "Trailers and releases" };
   const tabs = AL_KINDS.map(([id, name, pic]) => {
     const n = of(id).filter(i => !i.seen && !alMine(i) && !alKey(i)).length;
     return `<button role="tab" aria-selected="${id === k}" class="${id === k ? "on" : ""}" data-al-kind="${id}"><img src="${pic}" alt=""><span><b>${name}</b><small>${sub[id]}</small></span>${n ? `<span class="nw">${n}<i style="font-style:normal"> new</i></span>` : ""}</button>`;
   }).join("");
   if ($("#al-tabs").dataset.sig !== tabs) { $("#al-tabs").innerHTML = tabs; $("#al-tabs").dataset.sig = tabs; }
   $("#btn-al-seen").style.display = (d.items || []).some(i => !i.seen && !alMine(i) && !alKey(i)) ? "" : "none";
-  const errs = d.error ? [d.error] : k === "free" ? d.errors || [] : k === "news" && AL.sub === "trailers" && TR && TR.error && TR.shows.length ? [TR.error] : [];
+  const errs = d.error ? [d.error] : k === "free" ? d.errors || [] : k === "news" && AL.sub === "trailers" && TR && TR.error && TR.shows.length ? [TR.error] : k === "news" && AL.sub === "radar" && RR && RR.error && RR.known ? [RR.error] : [];
   $("#al-banner").style.display = errs.length ? "" : "none";
   $("#al-banner").innerHTML = errs.length ? `<b>⚠️ Some things couldn't be refreshed</b><span class="muted">${esc(errs.join(" "))} Loot Radar tries again in 30 minutes.</span>` : "";
   const off = !(ch[k === "deal" ? "deals" : k] || {}).app ? `Switched off in <a href="#/settings/alerts">Settings → Alerts</a>.` : "";
@@ -2027,7 +2037,7 @@ function renderAlerts() {
     if (AL.show !== "all" && TR && TR.shows.length && !TR.shows.some(s => String(s.id) === AL.show)) AL.show = String(TR.shows[0].id);
     bar = trBar(all, all.filter(i => !i.seen).length);
     const days = new Map(); all.filter(i => !AL.game || i.game === AL.game).forEach(i => { const t = alDay(i.ts); days.set(t, [...(days.get(t) || []), i]); });
-    html = AL.sub === "trailers" ? trList() : [...days].map(([t, l]) => alH(t) + `<div class="panel">${l.map(alNews).join("")}</div>`).join("") || empty("No news yet. Posts about your games show up here.");
+    html = AL.sub === "trailers" ? trList() : AL.sub === "radar" ? rrList() : [...days].map(([t, l]) => alH(t) + `<div class="panel">${l.map(alNews).join("")}</div>`).join("") || empty("No news yet. Posts about your games show up here.");
   }
   if ($("#al-bar").dataset.sig !== bar) { alBar(bar); $("#al-bar").dataset.sig = bar; }
   if (html !== alSig) { alPopClose(); $("#al-list").innerHTML = html; alSig = html; }
@@ -2036,15 +2046,16 @@ function renderAlerts() {
 function alBar(html) {  // News: its two big buttons stay the same elements, so the highlight can glide from one to the other
   const box = $("#al-bar"), t = document.createElement("template"); t.innerHTML = html;
   const old = box.querySelector(".tr-sub"), next = t.content.querySelector(".tr-sub");
-  if (!old || !next) { box.innerHTML = html; return; }
-  const now = next.querySelectorAll("button");
-  old.firstChild.className = next.firstChild.className;
+  if (!old || !next) { box.innerHTML = html; if ($("#rr-q")) $("#rr-q").value = RQ.q; return; }
+  const now = next.querySelectorAll("button"), at = b => [...b].findIndex(x => x.classList.contains("on")), way = at(now) - at(old.querySelectorAll("button"));
+  if (way) old.firstChild.className = next.firstChild.className + (way > 0 ? " fwd" : "");
   old.querySelectorAll("button").forEach((b, i) => {
     b.className = now[i].className; b.setAttribute("aria-pressed", now[i].getAttribute("aria-pressed"));
     if (b.innerHTML !== now[i].innerHTML) b.innerHTML = now[i].innerHTML;
   });
   while (old.nextSibling) old.nextSibling.remove();
   next.remove(); box.append(t.content);
+  if ($("#rr-q")) $("#rr-q").value = RQ.q;
 }
 /* An alert counts as seen once it has been on your screen for a moment. */
 let alSeen = new Set(), alTimer = 0;
@@ -2067,7 +2078,7 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("#p-alerts button"); if (!b) return;
   const d = b.dataset;
   if (d.alKind) { AL.kind = d.alKind; if (d.alKind === "news") AL.sub = "trailers"; history.replaceState(null, "", "#/alerts/" + d.alKind); }
-  else if (d.trSub) { AL.sub = d.trSub; history.replaceState(null, "", "#/alerts/" + (d.trSub === "posts" ? "posts" : "news")); }
+  else if (d.trSub) { AL.sub = d.trSub; history.replaceState(null, "", "#/alerts/" + (d.trSub === "trailers" ? "news" : d.trSub)); }
   else if (d.trOn !== undefined) AL.on = d.trOn;
   else if (d.alPlat !== undefined) AL.plat = d.alPlat;
   else if (d.alGood !== undefined) { AL.good = !AL.good; alSave(); }
@@ -2141,20 +2152,24 @@ function trEvents() {  // on now: gold, opens its page. Still to come: greyed ou
 }
 const trShowDay = s => new Date(s.ts * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 function trBar(posts, fresh) {
-  const sub = (id, name, about, n) => `<button class="${AL.sub === id ? "on" : ""}" aria-pressed="${AL.sub === id}" data-tr-sub="${id}"><b>${name}${n ? ` <i>${n} new</i>` : ""}</b><small>${about}</small></button>`;
+  const sub = (id, name, about, n, word = "new") => `<button class="${AL.sub === id ? "on" : ""}" aria-pressed="${AL.sub === id}" data-tr-sub="${id}"><b>${name}${n ? ` <i>${n} ${word}</i>` : ""}</b><small>${about}</small></button>`;
   let more = "";
   if (AL.sub === "trailers" && TR && TR.shows.length) {
     more = `<select id="tr-show" aria-label="Show">${TR.shows.map(s => `<option value="${s.id}"${String(s.id) === AL.show ? " selected" : ""}>${esc(s.name)}, ${esc(trShowDay(s))} (${s.games.length})</option>`).join("")}<option value="all"${AL.show === "all" ? " selected" : ""}>Every show of the past year</option></select>`
       + ["", ...TR_ON].map(p => `<button class="pill sm${AL.on === p ? " on" : ""}" aria-pressed="${AL.on === p}" data-tr-on="${p}">${p || `All<i> platforms</i>`}</button>`).join("");
+  } else if (AL.sub === "radar") {
+    const mine = S.settings.play_on || [];
+    more = `<input id="rr-q" type="search" placeholder="Find a game that's coming" aria-label="Find a game that's coming" autocomplete="off" spellcheck="false"><span class="lbl">I play on</span>`
+      + [["", "All"], ...TR_ON.map(p => [p, p])].map(([p, n]) => { const on = p ? mine.includes(p) : !mine.length; return `<button class="pill sm${on ? " on" : ""}" aria-pressed="${on}" data-rr-on="${p}">${n}</button>`; }).join("");
   } else if (AL.sub === "posts") more = posts.length ? alSelect("al-game", "Game", "game", "All games", alCount(posts, "game")) : "";
-  return `<div class="tr-sub"><div class="${AL.sub}" role="group" aria-label="News">${sub("trailers", "Trailers", "From the big game shows")}${sub("posts", "My games", "News about your games", fresh)}</div></div>`
-    + (more ? `<div class="tr-bar">${more}</div>` : "") + trEvents();
+  return `<div class="tr-sub"><div class="${AL.sub}" role="group" aria-label="News">${sub("trailers", "Trailers", "From the big game shows")}${sub("radar", "Release radar", "Games you're waiting for", rrToday(), "out")}${sub("posts", "My games", "News about your games", fresh)}</div></div>`
+    + (more ? `<div class="tr-bar">${more}</div>` : "") + (AL.sub === "radar" ? "" : trEvents());
 }
 function trCard(g, n) {
   const many = g.videos.length > 1, yt = S.settings.trailers_in === "youtube", link = v => `href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener"`;
   const [tag, does, say] = yt ? ["a", link(g.videos[0]), "Watch on YouTube"] : ["button", `data-tr-play="${n}"`, many ? `${g.videos.length} trailers` : "Watch"];
   return `<div class="tr"><${tag} class="shot" ${does} aria-label="Watch the trailer of ${esc(g.name)}${yt ? " on YouTube" : ""}"><em aria-hidden="true">${esc(g.name)}</em>${/^\w+$/.test(g.pic || "") ? `<img loading="lazy" src="https://images.igdb.com/igdb/image/upload/t_screenshot_med/${g.pic}.jpg" alt="" onerror="this.remove()">` : ""}<span>▶ ${say}</span></${tag}>
-    <div class="nm"><b>${esc(g.name)}</b><div class="txt">${esc(g.on.join(", ") || "Platforms not announced")}<br>${esc(trWhen(g))}${yt && many ? `<br>Also: ${g.videos.slice(1).map(v => `<a ${link(v)}>${esc(v.name)}</a>`).join(", ")}` : ""}</div></div></div>`;
+    <div class="nm"><b>${esc(g.name)}</b><div class="txt">${esc(g.on.join(", ") || "Platforms not announced")}<br>${esc(trWhen(g))}${yt && many ? `<br>Also: ${g.videos.slice(1).map(v => `<a ${link(v)}>${esc(v.name)}</a>`).join(", ")}` : ""}</div>${trOut(g) ? "" : `<div class="acts">${rrBtn(g)}</div>`}</div></div>`;
 }
 function trList() {
   if (!TR) return `<div class="panel"><div class="empty">Loading the trailers…</div></div>`;
@@ -2174,6 +2189,71 @@ function trList() {
     + (trShown.length ? "" : `<div class="panel"><div class="empty">Nothing for ${esc(AL.on)} in this show.</div></div>`)
     + `<p class="faint" style="margin:18px 2px 0;font-size:12.5px">Shows and trailers from <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a>. They play from YouTube.</p>`;
 }
+/* Release radar (releases.py): the games you pressed "Remind me" on, and finding others. */
+let RR = null, rrAt = 0, rrTimer = 0, RQ = { q: "", games: null, error: "" };  // RQ: what you're searching for, and what was found
+async function loadRadar(now) {
+  if (!now && Date.now() - rrAt < 6e4) return;
+  rrAt = Date.now();
+  try { RR = await api("/api/releases"); } catch (e) { RR = { games: [], known: 0, ...(RR || {}), error: e.message }; }
+  if (AL.kind === "news") renderAlerts();
+}
+const rrToday = () => ((RR || {}).games || []).filter(g => g.left === 0 && !g.off).length;
+const rrHas = id => ((RR || {}).games || []).some(g => g.id === id);
+const rrBtn = g => { const on = rrHas(g.id); return `<button class="rr-btn${on ? " on" : ""}" aria-pressed="${on}" data-rr="${g.id}" aria-label="${on ? "Stop the reminder for" : "Remind me when it's out:"} ${esc(g.name)}">${on ? "✓ Reminder on" : "Remind me"}</button>`; };
+const rrNice = said => said.replace(/ 0(\d),/, " $1,"), rrAnd = l => l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : l[0] || "";
+function rrCard(g) {
+  const out = g.left !== null && g.left <= 0, steam = g.url.startsWith("https://store.steampowered.com/");
+  const big = g.off ? "Cancelled" : g.left === 0 ? "Out today" : out ? "Out now" : g.left === 1 ? "Tomorrow" : g.left ? `In ${g.left} days` : g.said ? rrNice(g.said) : "No date yet";
+  const about = [g.places.join(", ") || (g.only ? `Only announced for ${rrAnd(g.on)}` : g.on.join(", ") || "Platforms not announced"), g.day && !g.off ? rrNice(g.said) : ""].filter(Boolean).map(esc);
+  return `<div class="tr rr${g.left === 0 && !g.off ? " today" : ""}"><div class="shot" style="cursor:default"><em aria-hidden="true">${esc(g.name)}</em>${/^\w+$/.test(g.pic) ? `<img loading="lazy" src="https://images.igdb.com/igdb/image/upload/t_screenshot_med/${g.pic}.jpg" alt="" onerror="this.remove()">` : ""}</div>
+    <div class="nm"><div class="left">${esc(big)}</div><b>${esc(g.name)}</b><div class="txt">${about.join("<br>")}${g.was && !out && !g.off ? `<br><span class="moved">Moved, it was ${esc(rrNice(g.was))}</span>` : ""}</div>
+    <div class="acts">${g.url && out && !g.off ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${steam ? "Open in Steam" : "Open its page"}</a>` : ""}${out || g.off ? `<button class="rr-btn" data-rr="${g.id}">Remove</button>` : rrBtn(g)}</div></div></div>`;
+}
+function rrList() {
+  const title = (t, sub) => `<div class="tr-h"><h2>${t}</h2><p>${sub}</p></div>`, cards = l => `<div class="al-cards">${l.map(rrCard).join("")}</div>`, box = t => `<div class="panel" style="margin-top:22px"><div class="empty">${t}</div></div>`;
+  const by = `<p class="faint" style="margin:18px 2px 0;font-size:12.5px">Release dates from <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a>. They can still change.</p>`;
+  if (!RR) return box("Loading your games…");
+  if (RQ.q.trim()) {
+    if (RQ.error) return box(esc(RQ.error));
+    if (!RQ.games) return box("Looking…");
+    return RQ.games.length ? title("Found", "Press Remind me on the ones you want") + cards(RQ.games) + by
+      : box(RR.known ? `No game that's still to come has that name${(S.settings.play_on || []).length ? " on your platforms" : ""}.` : "The list of games isn't here yet. Loot Radar tries again in 30 minutes.");
+  }
+  const g = RR.games, out = g.filter(x => !x.off && x.left !== null && x.left <= 0).reverse(), soon = g.filter(x => !x.off && x.left > 0), rough = g.filter(x => !x.off && x.left === null), off = g.filter(x => x.off);
+  if (!g.length) return box("You're not waiting for any games yet. Press <b>Remind me</b> on a trailer, or find a game above. You get one alert on the day it's out.");
+  return (out.length ? title("Out now", "They leave this list after 30 days") + cards(out) : "") + (soon.length ? title("Coming soon", "You get one alert on the day it's out") + cards(soon) : "")
+    + (rough.length ? title("No exact day yet", "The day shows up here once it's known") + cards(rough) : "") + (off.length ? title("Cancelled", "These won't come out") + cards(off) : "") + by;
+}
+async function rrSet(id, on) {
+  try {
+    const { game } = await api("/api/releases/remind", { id, on });
+    if (RR) RR.games = RR.games.filter(g => g.id !== id);
+    toast(!on ? `No more reminder for ${game.name}.` : game.only ? `Reminder on. It's only announced for ${rrAnd(game.on)} so far.` : game.day ? `You'll get an alert on ${rrNice(game.said)}.` : "You'll get an alert on the day it's out.", "ok");
+  } catch (e) { toast(e.message, "bad"); }
+  await loadRadar(true);
+  const b = $(`#al-list [data-rr="${id}"]`); if (b) b.focus({ preventScroll: true });
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-rr], [data-rr-on]"); if (!b) return;
+  if (b.dataset.rr) return rrSet(+b.dataset.rr, !rrHas(+b.dataset.rr));
+  const p = b.dataset.rrOn, mine = S.settings.play_on || [], play_on = !p ? [] : mine.includes(p) ? mine.filter(x => x !== p) : [...mine, p];
+  try { await api("/api/settings", { play_on }); S.settings.play_on = play_on.length === TR_ON.length ? [] : play_on; } catch (err) { return toast(err.message, "bad"); }
+  await loadRadar(true); if (RQ.q.trim()) rrFind();
+  const again = $(`#al-bar [data-rr-on="${p}"]`); if (again) again.focus({ preventScroll: true });
+});
+async function rrFind() {
+  const q = RQ.q;
+  try { const { games } = await api("/api/releases/search?q=" + encodeURIComponent(q)); if (q !== RQ.q) return; Object.assign(RQ, { games, error: "" }); }
+  catch (e) { if (q !== RQ.q) return; Object.assign(RQ, { games: null, error: e.message }); }
+  renderAlerts();
+}
+document.addEventListener("input", e => {
+  if (e.target.id !== "rr-q") return;
+  RQ = { q: e.target.value, games: RQ.games, error: "" };
+  clearTimeout(rrTimer);
+  if (!RQ.q.trim()) { RQ.games = null; return renderAlerts(); }
+  rrTimer = setTimeout(rrFind, 250);
+});
 /* The player: YouTube's own, loaded only when you press Watch. Closing it stops the video. */
 function trPlay(n, v = 0) {
   const g = trShown[n], id = g && (g.videos[v] || {}).id; if (!/^[\w-]{11}$/.test(id || "")) return;

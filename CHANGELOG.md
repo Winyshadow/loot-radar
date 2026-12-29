@@ -6,6 +6,15 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.9.0 (2026-12-29)
+
+- **New: Release radar**, on Alerts → News. Press **Remind me** on a trailer, or search for a game that's still to come, and Loot Radar tells you once, on the day it's out.
+- **Your games by date:** the soonest first, with the days left. Games with only a rough date, like "2027", wait at the bottom until there's a real day.
+- **Pick what you play on.** With only PC chosen, you don't get an alert when a game comes out on PlayStation first.
+- **Dates that move:** the card shows the new date and what it was before.
+- Alerts are a Windows pop-up. Discord is optional: **Settings → Alerts → Releases**.
+- What you search for and wait for stays on your PC.
+
 ## 2.8.2 (2026-12-29)
 
 - **Clearer trailer list.** **Still to come** and **Already out** are now big titles in the middle, with more space between the two groups.

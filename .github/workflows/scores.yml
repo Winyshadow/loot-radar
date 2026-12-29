@@ -1,5 +1,5 @@
 # Critic and player scores (IGDB) for the current free games (scores.json) and the trailers from the
-# big game shows (trailers.json), published on the "scores" branch, where Loot Radar reads them.
+# big game shows (trailers.json) and the games still to come (releases.json), published on the "scores" branch, where Loot Radar reads them.
 # The IGDB key stays in this repository's secrets (IGDB_CLIENT_ID and IGDB_CLIENT_SECRET); without them this does nothing. It never touches main.
 name: Game scores
 
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write  # to publish both files on the scores branch
+  contents: write  # to publish the files on the scores branch
 
 concurrency: scores
 
@@ -30,6 +30,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out"
           git fetch origin scores && git show FETCH_HEAD:scores.json > "$RUNNER_TEMP/old.json" || echo "No earlier scores."
           git show FETCH_HEAD:trailers.json > "$RUNNER_TEMP/old-trailers.json" && cp "$RUNNER_TEMP/old-trailers.json" "$RUNNER_TEMP/out/trailers.json" || echo "No earlier trailers."
+          git show FETCH_HEAD:releases.json > "$RUNNER_TEMP/old-releases.json" && cp "$RUNNER_TEMP/old-releases.json" "$RUNNER_TEMP/out/releases.json" || echo "No earlier releases."
           python .github/scripts/scores.py "$RUNNER_TEMP/old.json" "$RUNNER_TEMP/out/scores.json"
       - name: Collect the trailers
         continue-on-error: true  # the ones from last time stay
@@ -37,6 +38,12 @@ jobs:
           IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
           IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
         run: python .github/scripts/trailers.py "$RUNNER_TEMP/out/trailers.json"
+      - name: Collect the games still to come
+        continue-on-error: true  # the ones from last time stay
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+        run: python .github/scripts/releases.py "$RUNNER_TEMP/old-releases.json" "$RUNNER_TEMP/out/trailers.json" "$RUNNER_TEMP/out/releases.json"
       - name: Publish them
         run: |
           cd "$RUNNER_TEMP/out"
@@ -45,5 +52,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
-          git commit -q -m "Scores and trailers"
+          git commit -q -m "Scores, trailers and releases"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" scores
