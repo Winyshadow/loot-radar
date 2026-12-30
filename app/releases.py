@@ -19,6 +19,7 @@ import requests
 
 import alerts
 import notify
+import shops
 import store
 import trailers
 
@@ -152,12 +153,13 @@ def pick(g: dict, play: list[str]) -> dict:
     return {"day": "", "said": "", "places": [n for n in on if not play or n in play], "only": bool(play and on and not set(on) & set(play))}
 
 
-def public(g: dict, play: list[str], today: date) -> dict:
+def public(g: dict, play: list[str], today: date, wish: set[int] | None = None) -> dict:
     """A game the way the page shows it."""
     p = pick(g, play)
     out, was, steam, slug = day_of(p["day"]), g.get("was") or {}, g.get("steam"), str(g.get("slug") or "")
     url = f"https://store.steampowered.com/app/{int(steam)}/" if steam and (not play or "PC" in play) else f"https://www.igdb.com/games/{slug}" if re.fullmatch(r"[\w-]+", slug) else ""
     return {"id": g["id"], "name": g["name"], "pic": g.get("pic") or "", "on": g.get("on") or [], "url": url, "off": bool(g.get("off")), **p,
+            "buy": {} if g.get("off") else shops.buttons(g, shops.wished() if wish is None else wish),
             "left": (out - today).days if out else None, "was": next((was[n] for n in p["places"] if n in was and was[n] != p["said"]), "")}
 
 
@@ -171,6 +173,7 @@ def from_trailers() -> list[dict]:
             exact = re.fullmatch(r"[A-Z][a-z]{2,8} \d{1,2}, \d{4}", said) and g.get("out")
             day = time.strftime("%Y-%m-%d", time.gmtime(g["out"])) if exact else ""
             out.setdefault(g["id"], {"id": g["id"], "name": g["name"], "hype": g.get("hype") or 0, "on": g.get("on") or [], "pic": g.get("pic") or "", "rough": True,
+                                     **{k: g[k] for k in ("steam", "sale", "shops") if g.get(k)},
                                      "dates": {n: [day, said] for n in g.get("on") or []} if said and said != "TBD" else {}})
     return list(out.values())
 
@@ -180,8 +183,8 @@ def order(g: dict) -> tuple:
 
 
 def page() -> dict:
-    saved, play, today = load(), play_on(), date.today()
-    return {"games": sorted((public(g, play, today) for g in mine().values()), key=order), "known": len(_games(saved)),
+    saved, play, today, wish = load(), play_on(), date.today(), shops.wished()
+    return {"games": sorted((public(g, play, today, wish) for g in mine().values()), key=order), "known": len(_games(saved)),
             "checked": saved["checked"], "error": saved["error"]}
 
 
@@ -192,7 +195,7 @@ def plain(text: str) -> str:
 
 def search(term: str, most: int = 24) -> list[dict]:
     """Games still to come (for you) with these words in their name, best match first."""
-    words, play, today = plain(term).split(), play_on(), date.today()
+    words, play, today, wish = plain(term).split(), play_on(), date.today(), shops.wished()
     if not words:
         return []
     have, hits = set(), []
@@ -201,7 +204,7 @@ def search(term: str, most: int = 24) -> list[dict]:
         if g["id"] in have or not all(w in name for w in words):
             continue
         have.add(g["id"])
-        shown = public(g, play, today)
+        shown = public(g, play, today, wish)
         if not g.get("off") and (shown["left"] is None or shown["left"] > 0):
             hits.append(((not name.startswith(words[0]), -(g.get("hype") or 0), name), shown))
     return [shown for _, shown in sorted(hits, key=lambda h: h[0])[:most]]

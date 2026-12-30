@@ -18,6 +18,8 @@ from pathlib import Path
 
 import requests
 
+import shops
+
 # Only the big shows: IGDB lists about 200 a year, mostly small indie showcases. (IGDB's name, our name)
 SHOWS = [
     (r"the game awards \d{4}$", "The Game Awards"),
@@ -144,7 +146,7 @@ def game(g: dict, shown: list[dict]) -> dict | None:
     if not videos:
         return None
     return {"id": g["id"], "name": g["name"], "hype": g.get("hypes") or 0, "out": g.get("first_release_date") or 0, "when": when(g),
-            "on": families(g.get("platforms") or []), "pic": picture(g), "videos": videos[:VIDEOS_PER_GAME]}
+            "on": families(g.get("platforms") or []), "pic": picture(g), "videos": videos[:VIDEOS_PER_GAME], **shops.links(g)}
 
 
 def coming(events: list[dict], now: int) -> list[dict]:
@@ -204,7 +206,7 @@ def main(new_file: str) -> int:
         for v in by_ids("game_videos", e.get("videos") or [], "name,video_id,game"):
             tied.setdefault(v.get("game"), []).append(v)
         games = by_ids("games", e["games"], "name,hypes,first_release_date,release_dates.date,release_dates.human,platforms.name,"
-                       "cover.image_id,artworks.image_id,screenshots.image_id,videos.video_id,videos.name")
+                       "cover.image_id,artworks.image_id,screenshots.image_id,videos.video_id,videos.name," + shops.FIELDS)
         cards = [c for g in games if (c := game(g, tied.get(g["id"], [])))]
         if len(cards) >= MIN_GAMES:
             shows.append({"id": e["id"], "name": name, "ts": e["start_time"], "games": sorted(cards, key=lambda c: -c["hype"])})
@@ -214,6 +216,7 @@ def main(new_file: str) -> int:
     if not shows:
         print("IGDB had no shows: keeping the file from last time.")
         return 1
+    shops.ask_steam([g for s in shows for g in s["games"]])
     own = json.loads(EVENTS.read_text(encoding="utf-8"))
     data = {"updated": now, "source": "IGDB.com", "shows": shows, "events": coming(events, now), "undated": own.get("undated", [])}
     Path(new_file).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

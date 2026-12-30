@@ -15,6 +15,7 @@ import requests
 
 import alerts
 import notify
+import shops
 import store
 
 URL = "https://raw.githubusercontent.com/Winyshadow/loot-radar/scores/trailers.json"
@@ -83,7 +84,9 @@ def page() -> dict:
         if last and last >= today:
             events.append({**e, "first": first.isoformat() if first else "", "last": last.isoformat()})
     events.sort(key=lambda e: (e["first"], e["last"]))  # no first day: it's already on
-    return {"shows": data.get("shows") or [], "events": events, "undated": data.get("undated") or [],
+    wish = shops.wished()
+    shows = [{**s, "games": [{**g, "buy": shops.buttons(g, wish)} for g in s["games"]]} for s in data.get("shows") or []]
+    return {"shows": shows, "events": events, "undated": data.get("undated") or [],
             "updated": data.get("updated") or 0, "checked": saved["checked"], "error": saved["error"]}
 
 

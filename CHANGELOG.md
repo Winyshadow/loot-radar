@@ -6,6 +6,13 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.11.0 (2026-12-30)
+
+- **New: store buttons** under the trailers and on the Release radar. **Wishlist on Steam** opens the game's page on Steam. If you can already buy it, the button says **Pre-order on Steam**.
+- **Every platform is a link:** press PC, PlayStation, Xbox or Nintendo on a card to open that store. If a console game's own page isn't known, you get the store's search for that game.
+- **The button follows what you play on**, chosen on the Release radar.
+- **See what's on your wishlist:** a game on your Steam wishlist gets a tick, also right after you add it. For that, Steam has to be connected and your wishlist visible.
+
 ## 2.10.0 (2026-12-30)
 
 - **New: Steam's free weekends**, on Alerts → Free games. Games you can play for free for a few days have their own block, **Play free this weekend**, with the time it ends. They're never mixed with the games you can keep, and games you already have are left out.

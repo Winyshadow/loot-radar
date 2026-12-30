@@ -504,8 +504,11 @@
   .tr-h p { margin: 6px 0 0; font-size: 13.5px; color: var(--dim); }
   .rr-btn { margin-top: 12px; padding: 7px 15px; border: 1px solid var(--line2); border-radius: 99px; background: none; color: var(--text); font-size: 12.5px; font-weight: 600; }
   .rr-btn:hover { border-color: rgba(232, 197, 71, .55); } .rr-btn.on { border-color: rgba(232, 197, 71, .55); background: rgba(232, 197, 71, .12); color: var(--lime); }
-  .tr .nm { display: flex; flex-direction: column; align-items: flex-start; flex: 1; } .tr .nm .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-top: auto; }
-  .tr .nm .acts a { margin-top: 12px; padding: 7px 15px; border-radius: 99px; background: var(--lime); color: #1a1404; font-size: 12.5px; font-weight: 700; } .tr .nm .acts a:hover { text-decoration: none; filter: brightness(1.08); }
+  .tr .nm { display: flex; flex-direction: column; align-items: flex-start; flex: 1; } .tr .nm .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin-top: auto; } .tr .nm .acts .rr-btn { padding: 7px 11px; }
+  .tr .nm .acts a { margin-top: 12px; padding: 7px 12px; border-radius: 99px; background: var(--lime); color: #1a1404; font-size: 12.5px; font-weight: 700; } .tr .nm .acts a:hover { text-decoration: none; filter: brightness(1.08); }
+  .tr .nm .acts a.find { padding: 6px 11px; border: 1px solid var(--line2); background: none; color: var(--text); font-weight: 600; } .tr .nm .acts a.find:hover { border-color: rgba(232, 197, 71, .55); filter: none; }
+  .tr .nm .acts a.wish { padding: 6px 11px; border: 1px solid rgba(232, 197, 71, .55); background: rgba(232, 197, 71, .12); color: var(--lime); font-weight: 600; }
+  .tr .txt a.on-shop { color: var(--text); text-decoration: underline; text-decoration-color: rgba(239, 232, 220, .35); text-underline-offset: 3px; } .tr .txt a.on-shop:hover { color: var(--lime); text-decoration-color: var(--lime); } .tr .txt .wished { color: var(--lime); }
   .rr .left { margin-bottom: 2px; font-size: 20px; font-weight: 700; line-height: 1.25; color: var(--lime); } .rr.today { border-color: var(--lime); box-shadow: 0 0 22px rgba(232, 197, 71, .14); }
   .rr .moved { color: var(--text); }
   .tr-bar input { flex: 0 1 300px; min-width: 0; } .tr-bar .lbl { margin-left: 8px; color: var(--dim); font-size: 13px; }
@@ -2154,12 +2157,32 @@ document.addEventListener("click", async e => {  // Settings → Alerts → Open
 let TR = null, trAt = 0, trShown = [], trNow = -1, trBack = null;
 const TR_ON = ["PC", "PlayStation", "Xbox", "Nintendo"];
 async function loadTrailers() {
+  shopLook(6e5);
   if (Date.now() - trAt < (TR && TR.shows.length ? 6e5 : 2e4)) return;
   trAt = Date.now();
   try { TR = await api("/api/trailers"); } catch (e) { TR = { events: [], undated: [], shows: [], ...(TR || {}), error: e.message }; }
   if (AL.kind === "news") renderAlerts();
   if (!TR.shows.length) setTimeout(() => { if (AL.kind === "news" && $("#p-alerts").classList.contains("on")) loadTrailers(); }, 21e3);  // just started: they arrive in a moment
 }
+/* The store buttons (shops.py), the same on both pages: one main button for the platform you play on, and every platform's name is a link. */
+function shopMain(g) {  // a game's own page before a search in the store
+  const buy = g.buy || {}, has = TR_ON.filter(p => buy[p]), want = AL.sub === "trailers" && AL.on ? [AL.on] : S.settings.play_on || [];
+  const pool = g.on.some(p => want.includes(p)) ? has.filter(p => want.includes(p)) : has;  // never another platform's button on a game that's on yours
+  return buy[pool.find(p => buy[p].exact) || pool[0]] || null;
+}
+const shopTicked = b => !!b && b.wish && b.say.startsWith("Wishlist");
+const shopBtn = (g, b = shopMain(g)) => !b ? "" : `<a class="shop${shopTicked(b) ? " wish" : b.exact ? "" : " find"}" href="${esc(b.url)}" target="_blank" rel="noopener" aria-label="${esc((shopTicked(b) ? "On your Steam wishlist, open its page" : b.say) + ": " + g.name)}">${shopTicked(b) ? "✓ On your wishlist" : esc(b.say)}</a>`;
+const shopNames = (names, g) => names.map(p => { const b = (g.buy || {})[p]; return b ? `<a class="shop on-shop" href="${esc(b.url)}" target="_blank" rel="noopener" title="${esc(b.say)}">${esc(p)}</a>` : esc(p); }).join(", ");
+const shopLine = g => ((g.buy || {}).PC || {}).wish && !shopTicked(shopMain(g)) ? `<br><span class="wished">✓ On your Steam wishlist</span>` : "";
+let shopLooked = 0, shopWent = false;
+async function shopLook(every) {  // anything new on your Steam wishlist? Asked now and then, and when you come back from Steam
+  if (!S || !S.settings.steam_id || Date.now() - shopLooked < every) return;
+  shopLooked = Date.now();
+  try { if (!(await api("/api/wishlist/look", {})).changed) return; } catch { return; }
+  trAt = 0; loadTrailers(); loadRadar(true); if (RQ.q.trim()) rrFind();
+}
+document.addEventListener("click", e => { const a = e.target.closest("a.shop"); if (a && a.href.startsWith("https://store.steampowered.com/")) shopWent = true; });
+["focus", "visibilitychange"].forEach(n => window.addEventListener(n, () => { if (shopWent && !document.hidden) { shopWent = false; setTimeout(() => shopLook(0), 800); } }, true));
 const trDay = iso => new Date(iso + "T12:00:00"), trOut = g => g.out > 0 && g.out < nowS();
 const trWhen = g => trOut(g) ? "Out now" : g.when && g.when !== "TBD" ? "Expected " + g.when.replace(/ 0(\d),/, " $1,") : "No release date yet";
 const trShort = d => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
@@ -2197,7 +2220,7 @@ function trCard(g, n) {
   const many = g.videos.length > 1, yt = S.settings.trailers_in === "youtube", link = v => `href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener"`;
   const [tag, does, say] = yt ? ["a", link(g.videos[0]), "Watch on YouTube"] : ["button", `data-tr-play="${n}"`, many ? `${g.videos.length} trailers` : "Watch"];
   return `<div class="tr"><${tag} class="shot" ${does} aria-label="Watch the trailer of ${esc(g.name)}${yt ? " on YouTube" : ""}"><em aria-hidden="true">${esc(g.name)}</em>${/^\w+$/.test(g.pic || "") ? `<img loading="lazy" src="https://images.igdb.com/igdb/image/upload/t_screenshot_med/${g.pic}.jpg" alt="" onerror="this.remove()">` : ""}<span>▶ ${say}</span></${tag}>
-    <div class="nm"><b>${esc(g.name)}</b><div class="txt">${esc(g.on.join(", ") || "Platforms not announced")}<br>${esc(trWhen(g))}${yt && many ? `<br>Also: ${g.videos.slice(1).map(v => `<a ${link(v)}>${esc(v.name)}</a>`).join(", ")}` : ""}</div>${trOut(g) ? "" : `<div class="acts">${rrBtn(g)}</div>`}</div></div>`;
+    <div class="nm"><b>${esc(g.name)}</b><div class="txt">${shopNames(g.on, g) || "Platforms not announced"}<br>${esc(trWhen(g))}${shopLine(g)}${yt && many ? `<br>Also: ${g.videos.slice(1).map(v => `<a ${link(v)}>${esc(v.name)}</a>`).join(", ")}` : ""}</div>${trOut(g) && !shopMain(g) ? "" : `<div class="acts">${shopBtn(g)}${trOut(g) ? "" : rrBtn(g)}</div>`}</div></div>`;
 }
 function trList() {
   if (!TR) return `<div class="panel"><div class="empty">Loading the trailers…</div></div>`;
@@ -2232,12 +2255,12 @@ const rrHas = id => ((RR || {}).games || []).some(g => g.id === id);
 const rrBtn = g => { const on = rrHas(g.id); return `<button class="rr-btn${on ? " on" : ""}" aria-pressed="${on}" data-rr="${g.id}" aria-label="${on ? "Stop the reminder for" : "Remind me when it's out:"} ${esc(g.name)}">${on ? "✓ Reminder on" : "Remind me"}</button>`; };
 const rrNice = said => said.replace(/ 0(\d),/, " $1,"), rrAnd = l => l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : l[0] || "";
 function rrCard(g) {
-  const out = g.left !== null && g.left <= 0, steam = g.url.startsWith("https://store.steampowered.com/");
+  const out = g.left !== null && g.left <= 0;
   const big = g.off ? "Cancelled" : g.left === 0 ? "Out today" : out ? "Out now" : g.left === 1 ? "Tomorrow" : g.left ? `In ${g.left} days` : g.said ? rrNice(g.said) : "No date yet";
-  const about = [g.places.join(", ") || (g.only ? `Only announced for ${rrAnd(g.on)}` : g.on.join(", ") || "Platforms not announced"), g.day && !g.off ? rrNice(g.said) : ""].filter(Boolean).map(esc);
+  const about = [shopNames(g.places, g) || (g.only ? esc(`Only announced for ${rrAnd(g.on)}`) : shopNames(g.on, g) || "Platforms not announced"), g.day && !g.off ? esc(rrNice(g.said)) : ""].filter(Boolean);
   return `<div class="tr rr${g.left === 0 && !g.off ? " today" : ""}"><div class="shot" style="cursor:default"><em aria-hidden="true">${esc(g.name)}</em>${/^\w+$/.test(g.pic) ? `<img loading="lazy" src="https://images.igdb.com/igdb/image/upload/t_screenshot_med/${g.pic}.jpg" alt="" onerror="this.remove()">` : ""}</div>
-    <div class="nm"><div class="left">${esc(big)}</div><b>${esc(g.name)}</b><div class="txt">${about.join("<br>")}${g.was && !out && !g.off ? `<br><span class="moved">Moved, it was ${esc(rrNice(g.was))}</span>` : ""}</div>
-    <div class="acts">${g.url && out && !g.off ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${steam ? "Open in Steam" : "Open its page"}</a>` : ""}${out || g.off ? `<button class="rr-btn" data-rr="${g.id}">Remove</button>` : rrBtn(g)}</div></div></div>`;
+    <div class="nm"><div class="left">${esc(big)}</div><b>${esc(g.name)}</b><div class="txt">${about.join("<br>")}${g.was && !out && !g.off ? `<br><span class="moved">Moved, it was ${esc(rrNice(g.was))}</span>` : ""}${shopLine(g)}</div>
+    <div class="acts">${shopBtn(g) || (g.url && out && !g.off ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">Open its page</a>` : "")}${out || g.off ? `<button class="rr-btn" data-rr="${g.id}">Remove</button>` : rrBtn(g)}</div></div></div>`;
 }
 function rrList() {
   const title = (t, sub) => `<div class="tr-h"><h2>${t}</h2><p>${sub}</p></div>`, cards = l => `<div class="al-cards">${l.map(rrCard).join("")}</div>`, box = t => `<div class="panel" style="margin-top:22px"><div class="empty">${t}</div></div>`;

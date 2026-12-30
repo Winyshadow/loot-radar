@@ -6,7 +6,7 @@ Without the key, or when IGDB doesn't answer, it writes nothing and the file fro
 
     releases.py <releases.json from last time> <the new trailers.json> <new releases.json>
 
-A game: {"id", "name", "hype", "on": [platforms], "pic", "steam": app id, "slug", "off": 1 (cancelled),
+A game: {"id", "name", "hype", "on": [platforms], "pic", its stores (see shops.py), "slug", "off": 1 (cancelled),
 "dates": {"PC": ["2027-02-12", "Feb 12, 2027"], "Xbox": ["", "Q3 2027"]}}. No day in front: only a rough date.
 """
 
@@ -17,14 +17,15 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+import shops
 from trailers import connect, families, picture
 
 KEEP_DAYS = 45       # a game stays this long after its release, so every PC hears it's out (or moved)
 MIN_HYPE = 3         # with a date: at least this many people waiting for it on IGDB
 MIN_HYPE_UNDATED = 20
 PAGES = 4            # of 500 games
-FIELDS = ("name,slug,hypes,platforms.name,game_status.status,websites.url,cover.image_id,artworks.image_id,screenshots.image_id,"
-          "release_dates.date,release_dates.human,release_dates.platform.name,release_dates.status.name,release_dates.release_region.region")
+FIELDS = ("name,slug,hypes,platforms.name,game_status.status,cover.image_id,artworks.image_id,screenshots.image_id,"
+          "release_dates.date,release_dates.human,release_dates.platform.name,release_dates.status.name,release_dates.release_region.region," + shops.FIELDS)
 NOT_OUT = r"alpha|beta|offline|cancel|advanced"  # advanced access: a few days early, only for the dearer edition
 NEAR = r"europe|america|australia|zealand|world"  # else a game that's first out in Japan would look released
 
@@ -53,19 +54,9 @@ def dates(g: dict) -> dict[str, list[str]]:
     return out
 
 
-def steam_app(g: dict) -> int:
-    for w in g.get("websites") or []:
-        m = re.match(r"https?://store\.steampowered\.com/app/(\d+)", (w or {}).get("url") or "")
-        if m:
-            return int(m.group(1))
-    return 0
-
-
 def entry(g: dict) -> dict:
     out = {"id": g["id"], "name": g["name"], "hype": g.get("hypes") or 0, "on": families(g.get("platforms") or []),
-           "pic": picture(g), "slug": g.get("slug") or "", "dates": dates(g)}
-    if steam_app(g):
-        out["steam"] = steam_app(g)
+           "pic": picture(g), "slug": g.get("slug") or "", "dates": dates(g), **shops.links(g)}
     if re.search(r"cancel", (g.get("game_status") or {}).get("status") or "", re.I):
         out["off"] = 1
     return out
@@ -116,6 +107,7 @@ def main(old_file: str, trailers_file: str, new_file: str) -> int:
     if not dated or not games:
         print("IGDB had no upcoming games: keeping the file from last time.")
         return 1
+    shops.ask_steam(games)
     exact = sum(any(day > iso(now) for day, _ in e["dates"].values()) for e in games)
     print(f"{len(games)} games ({dated} with a date, {undated} without, {len(rest)} looked up by number), {exact} have an exact day.")
     Path(new_file).write_text(json.dumps({"updated": now, "source": "IGDB.com", "games": games}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

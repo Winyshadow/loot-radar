@@ -33,6 +33,7 @@ import notify
 import paths
 import waits
 import phone
+import shops
 import steam
 import store
 import releases
@@ -650,6 +651,12 @@ def api_trailers():
 def api_releases():
     """News > Release radar: the games you're waiting for (releases.py)."""
     return jsonify({"ok": True, **releases.page()})
+
+
+@app.post("/api/wishlist/look")
+def api_wishlist_look():
+    """Is there something new on your Steam wishlist? For the tick on the store buttons (shops.py)."""
+    return jsonify({"ok": True, "changed": shops.look()})
 
 
 @app.get("/api/releases/search")
