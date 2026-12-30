@@ -4,7 +4,7 @@ IGDB knows the pages (websites and external_games). Steam itself tells which of 
 pre-order (no key; Valve doesn't document this: without an answer the button just says "Open on Steam").
 We only make links, we never read the console stores. A game gets:
 
-    "steam": app id, "sale": "soon" (wishlist only) | "pre" (pre-order) | "out",
+    "steam": app id, "sale": "soon" (wishlist only) | "pre" (pre-order) | "out" | "free" (out, costs nothing),
     "shops": {"Epic" | "GOG" | "PlayStation" | "Xbox" | "Nintendo": address}
 """
 
@@ -51,7 +51,7 @@ def sale(item: dict) -> str:
     if not item.get("visible"):
         return "gone"
     if not (item.get("release") or {}).get("is_coming_soon"):
-        return "out"
+        return "free" if item.get("is_free") else "out"
     return "pre" if item.get("best_purchase_option") else "soon"
 
 
@@ -76,5 +76,5 @@ def ask_steam(games: list[dict]) -> None:
         elif what:
             g["sale"] = what
     count = lambda what: sum(g.get("sale") == what for g in games)
-    print(f"Steam pages: {sum('steam' in g for g in games)} of {sum('PC' in g['on'] for g in games)} PC games ({count('soon')} to wishlist, {count('pre')} to pre-order, {count('out')} out). "
+    print(f"Steam pages: {sum('steam' in g for g in games)} of {sum('PC' in g['on'] for g in games)} PC games ({count('soon')} to wishlist, {count('pre')} to pre-order, {count('out')} for sale, {count('free')} free). "
           + ", ".join(f"{s}: {sum(s in (g.get('shops') or {}) for g in games)}" + (f" of {sum(s in g['on'] for g in games)}" if s in ("PlayStation", "Xbox", "Nintendo") else "") for s in ("Epic", "GOG", "PlayStation", "Xbox", "Nintendo")) + ".")

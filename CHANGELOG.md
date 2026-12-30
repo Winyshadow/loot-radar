@@ -8,10 +8,12 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 
 ## 2.11.0 (2026-12-30)
 
-- **New: store buttons** under the trailers and on the Release radar. **Wishlist on Steam** opens the game's page on Steam. If you can already buy it, the button says **Pre-order on Steam**.
+- **New: store buttons** under the trailers and on the Release radar. **Wishlist on Steam** opens the game's page on Steam.
+- **Compare prices:** Steam isn't always the cheapest. For a game that's out, or that you can pre-order, this looks it up on the Deals page: Steam's price and, with a GG.deals key, the key shops.
 - **Every platform is a link:** press PC, PlayStation, Xbox or Nintendo on a card to open that store. If a console game's own page isn't known, you get the store's search for that game.
 - **The button follows what you play on**, chosen on the Release radar.
-- **See what's on your wishlist:** a game on your Steam wishlist gets a tick, also right after you add it. For that, Steam has to be connected and your wishlist visible.
+- **See what's on your wishlist:** a game on your Steam wishlist gets a tick, also right after you add it, and the Deals page checks its prices straight away. For that, Steam has to be connected and your wishlist visible.
+- **Fixed: a Steam price could now and then show in another country's currency** on the Deals page.
 
 ## 2.10.0 (2026-12-30)
 

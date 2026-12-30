@@ -578,7 +578,7 @@
   .deal + .deal { border-top: 1px solid var(--line); }
   .dsearch { border-bottom: 2px solid rgba(232, 197, 71, .35); background: rgba(232, 197, 71, .03); }
   .dsearch-head { display: flex; align-items: center; gap: 10px; padding: 12px 18px; flex-wrap: wrap; }
-  .dsearch-head button { margin-left: auto; }
+  .dsearch-head button { margin-left: auto; } .dsearch-head [data-deal-back] { margin-left: 0; }
   .dsearch-note { padding: 0 18px 8px; font-size: 12px; }
   .dsearch .empty { padding: 6px 18px 16px; }
   .deal .acts button { border-radius: 99px; } .deal .acts .bell.on { border-color: rgba(232, 197, 71, .6); color: var(--lime); background: rgba(232, 197, 71, .1); }
@@ -1827,26 +1827,28 @@ function dealRow(r, o) {
 }
 /* Deals search: any game on Steam, with its Steam and key-shop prices. Watch adds it to the list. */
 let DEAL_SEARCH = null, dealSearchN = 0;
-async function searchDeals() {
-  const q = $("#deal-q").value.trim().replace(/\s+/g, " ");
+async function searchDeals(link, name) {  // link: one game, from Compare prices on the News page
+  const q = link || $("#deal-q").value.trim().replace(/\s+/g, " ");
   if (q.length < 2) { toast("Type at least 2 letters of a game's name.", "bad"); $("#deal-q").focus(); return; }
   const n = ++dealSearchN;  // only the newest search gets shown
-  DEAL_SEARCH = { query: q, loading: true, rows: [] }; renderDealSearch();
+  if (!link) shopFrom = null;
+  DEAL_SEARCH = { query: q, name, loading: true, rows: [] }; renderDealSearch();
   let res;
   try { res = await api("/api/deals/search?q=" + encodeURIComponent(q)); }
   catch (e) { res = { query: q, error: e.message, rows: [] }; }
   if (n !== dealSearchN) return;
-  DEAL_SEARCH = res; renderDealSearch();
+  DEAL_SEARCH = { ...res, name }; renderDealSearch();
+  if (link) $("#deal-results").scrollIntoView({ block: "center" });  // on a phone it's below the notes
 }
 function renderDealSearch() {
   const box = $("#deal-results"), r = DEAL_SEARCH;
   if (!r) { box.innerHTML = ""; return; }
   const keyshops = !S || S.settings.deals_keyshops !== false;
-  const head = `<div class="dsearch-head"><b>Search: “${esc(r.query)}”</b>${r.loading ? `<span class="faint">Searching…</span>` : r.error ? "" : `<span class="faint">${r.rows.length} game${r.rows.length === 1 ? "" : "s"}</span>`}<button class="sm ghost" data-act="deal-search-close">Close</button></div>`;
+  const head = `<div class="dsearch-head">${r.name && shopFrom ? `<button class="sm" data-deal-back>← Back to ${shopFrom.say}</button>` : ""}<b>${r.name ? `Prices for ${esc(r.name)}` : `Search: “${esc(r.query)}”`}</b>${r.loading ? `<span class="faint">Searching…</span>` : r.error ? "" : r.name ? "" : `<span class="faint">${r.rows.length} game${r.rows.length === 1 ? "" : "s"}</span>`}<button class="sm ghost" data-act="deal-search-close">Close</button></div>`;
   let body;
   if (r.loading) body = "";
   else if (r.error) body = `<div class="empty">⚠️ ${esc(r.error)}</div>`;
-  else if (!r.rows.length) body = `<div class="empty">No games on Steam match “${esc(r.query)}”. Try fewer words, or paste the game's Steam store link.</div>`;
+  else if (!r.rows.length) body = `<div class="empty">${r.name ? `Steam doesn't sell ${esc(r.name)} in your country at the moment.` : `No games on Steam match “${esc(r.query)}”. Try fewer words, or paste the game's Steam store link.`}</div>`;
   else body = (r.errors || []).map(e => `<div class="dsearch-note">⚠️ <span class="muted">${esc(e)}</span></div>`).join("")
     + (keyshops && !r.has_gg ? `<div class="dsearch-note"><span class="muted">Add a free GG.deals key in Settings → Game deals to see key-shop prices too.</span></div>` : "")
     + (() => {
@@ -2170,10 +2172,15 @@ function shopMain(g) {  // a game's own page before a search in the store
   const pool = g.on.some(p => want.includes(p)) ? has.filter(p => want.includes(p)) : has;  // never another platform's button on a game that's on yours
   return buy[pool.find(p => buy[p].exact) || pool[0]] || null;
 }
+/* Steam is for the wishlist only: a game that's for sale gets "Compare prices", our own Deals page (key shops too) */
+const shopPrice = (b, g, cls, say) => `<a class="${cls}" href="#/deals" data-price="${b.app}" data-name="${esc(g.name)}" aria-label="${esc(say + ": " + g.name)}">${say}</a>`;
 const shopTicked = b => !!b && b.wish && b.say.startsWith("Wishlist");
-const shopBtn = (g, b = shopMain(g)) => !b ? "" : `<a class="shop${shopTicked(b) ? " wish" : b.exact ? "" : " find"}" href="${esc(b.url)}" target="_blank" rel="noopener" aria-label="${esc((shopTicked(b) ? "On your Steam wishlist, open its page" : b.say) + ": " + g.name)}">${shopTicked(b) ? "✓ On your wishlist" : esc(b.say)}</a>`;
+const shopBtn = (g, b = shopMain(g)) => !b ? "" : b.sale === "out" ? shopPrice(b, g, "price", "Compare prices") : `<a class="shop${shopTicked(b) ? " wish" : b.exact ? "" : " find"}" href="${esc(b.url)}" target="_blank" rel="noopener" aria-label="${esc((shopTicked(b) ? "On your Steam wishlist, open its page" : b.say) + ": " + g.name)}">${shopTicked(b) ? "✓ On your wishlist" : esc(b.say)}</a>`;
 const shopNames = (names, g) => names.map(p => { const b = (g.buy || {})[p]; return b ? `<a class="shop on-shop" href="${esc(b.url)}" target="_blank" rel="noopener" title="${esc(b.say)}">${esc(p)}</a>` : esc(p); }).join(", ");
-const shopLine = g => ((g.buy || {}).PC || {}).wish && !shopTicked(shopMain(g)) ? `<br><span class="wished">✓ On your Steam wishlist</span>` : "";
+const shopLine = g => {
+  const pc = (g.buy || {}).PC || {}, main = shopMain(g);
+  return (pc.wish && !shopTicked(main) ? `<br><span class="wished">✓ On your Steam wishlist</span>` : "") + (main === pc && pc.sale === "pre" ? `<br>Pre-orders are open: ${shopPrice(pc, g, "on-shop", "compare prices")}` : "");
+};
 let shopLooked = 0, shopWent = false;
 async function shopLook(every) {  // anything new on your Steam wishlist? Asked now and then, and when you come back from Steam
   if (!S || !S.settings.steam_id || Date.now() - shopLooked < every) return;
@@ -2181,6 +2188,17 @@ async function shopLook(every) {  // anything new on your Steam wishlist? Asked 
   try { if (!(await api("/api/wishlist/look", {})).changed) return; } catch { return; }
   trAt = 0; loadTrailers(); loadRadar(true); if (RQ.q.trim()) rrFind();
 }
+let shopFrom = null;  // where you pressed Compare prices, for the way back
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-price]"), back = e.target.closest("[data-deal-back]");
+  if (a) {
+    e.preventDefault(); shopFrom = { hash: location.hash, top: scroller().scrollTop ?? scrollY, say: AL.sub === "radar" ? "Release radar" : "Trailers", al: { ...AL }, rq: { ...RQ } };
+    location.hash = "#/deals"; searchDeals(`https://store.steampowered.com/app/${a.dataset.price}/`, a.dataset.name);
+  } else if (back && shopFrom) {
+    const f = shopFrom; shopFrom = null; DEAL_SEARCH = null; dealSearchN++; renderDealSearch(); location.hash = f.hash;
+    setTimeout(() => { Object.assign(AL, f.al); RQ = f.rq; if ($("#rr-q")) $("#rr-q").value = RQ.q; renderAlerts(); requestAnimationFrame(() => scroller().scrollTo({ top: f.top })); }, 60);
+  }
+});
 document.addEventListener("click", e => { const a = e.target.closest("a.shop"); if (a && a.href.startsWith("https://store.steampowered.com/")) shopWent = true; });
 ["focus", "visibilitychange"].forEach(n => window.addEventListener(n, () => { if (shopWent && !document.hidden) { shopWent = false; setTimeout(() => shopLook(0), 800); } }, true));
 const trDay = iso => new Date(iso + "T12:00:00"), trOut = g => g.out > 0 && g.out < nowS();

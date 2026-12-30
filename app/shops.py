@@ -1,4 +1,7 @@
-"""The store buttons under the trailers and on the Release radar: wishlist, pre-order or buy a game.
+"""The store buttons under the trailers and on the Release radar: wishlist a game, or compare its prices.
+
+Steam is often not the cheapest, so nothing here sends you there to buy or pre-order: a game that's for sale
+gets "Compare prices", which looks it up on the Deals page (Steam and key shops). Steam is for the wishlist.
 
 Our GitHub job finds the store pages (.github/scripts/shops.py). A console game without a known page gets
 that store's own search. These are only links: Loot Radar never reads the console stores.
@@ -21,7 +24,7 @@ SITES = {"Epic": "https://store.epicgames.com/", "GOG": "https://www.gog.com/", 
          "Xbox": "https://www.xbox.com/", "Nintendo": "https://www.nintendo.com/"}
 SEARCH = {"PlayStation": "https://store.playstation.com/search/{}", "Xbox": "https://www.xbox.com/search/results?q={}",
           "Nintendo": "https://www.nintendo.com/us/search/#q={}"}  # PlayStation and Xbox go to your own country by themselves
-STEAM_SAYS = {"soon": "Wishlist on Steam", "pre": "Pre-order on Steam"}
+STEAM_SAYS = {"soon": "Wishlist on Steam", "pre": "Wishlist on Steam", "free": "Free on Steam"}
 LOOK_SECONDS = 15  # at most one look at the wishlist in this time
 
 _lock = threading.Lock()
@@ -54,8 +57,14 @@ def look() -> bool:
         _lock.release()
 
 
+def unpriced() -> bool:
+    """Is there a game on your wishlist that the Deals page doesn't have yet?"""
+    return bool(wished() - {int(r["appid"]) for r in (store.load_state().get("deals") or {}).get("rows") or [] if r.get("appid")})
+
+
 def buttons(g: dict, wish: set[int]) -> dict[str, dict]:
-    """{platform: {"url", "say", "exact": this game's own page (not a search), "wish": on your wishlist}}"""
+    """{platform: {"url", "say", "exact": this game's own page (not a search), "wish": on your wishlist}}
+    A PC game on Steam also has "app" and "sale": "pre" | "out" = it has a price to compare."""
     out, pages = {}, g.get("shops") if isinstance(g.get("shops"), dict) else {}
     known = {s: u for s, u in pages.items() if s in SITES and isinstance(u, str) and u.startswith(SITES[s]) and not re.search(r"[\s\"'<>]", u)}
     for on in g.get("on") or []:
@@ -63,7 +72,8 @@ def buttons(g: dict, wish: set[int]) -> dict[str, dict]:
             other = next((s for s in ("Epic", "GOG") if s in known), "")
             if g.get("steam"):
                 app = int(g["steam"])
-                out[on] = {"url": f"https://store.steampowered.com/app/{app}/", "say": STEAM_SAYS.get(g.get("sale"), "Open on Steam"), "exact": True, "wish": app in wish}
+                out[on] = {"url": f"https://store.steampowered.com/app/{app}/", "say": STEAM_SAYS.get(g.get("sale"), "Open on Steam"), "exact": True, "wish": app in wish,
+                           "app": app, "sale": g.get("sale") if g.get("sale") in ("pre", "out") else ""}
             elif other:
                 out[on] = {"url": known[other], "say": f"Open on {other}", "exact": True, "wish": False}
         elif on in known:

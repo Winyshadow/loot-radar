@@ -14,7 +14,7 @@ Loot Radar reads your Steam library and the games installed from your other laun
 |---|---|
 | Game library | Your Steam library (with hours played) plus games installed with Epic, EA app, Battle.net, Ubisoft Connect, Xbox, Rockstar, Riot and GOG (no logins needed). Set each game to **Off**, **Alerts**, **Auto-mine** or **Muted** |
 | Any Twitch drop | **Browse drops** lists every campaign on Twitch, so you can add events and games that aren't on Steam (e.g. ExileCon) |
-| Alerts | Every game you can claim for free right now (Epic, GOG, Steam, itch.io, IndieGala and more) with player and critic scores, deals on the games you mark, and official Steam announcements, each in its own tab. News also has the trailers from the big shows and a Release radar, with buttons to wishlist or pre-order a game in its store |
+| Alerts | Every game you can claim for free right now (Epic, GOG, Steam, itch.io, IndieGala and more) with player and critic scores, deals on the games you mark, and official Steam announcements, each in its own tab. News also has the trailers from the big shows and a Release radar, with buttons to wishlist a game or compare its prices |
 | Pop-ups and Discord | Settings → Alerts: choose which alerts also show as a Windows pop-up or go to a Discord channel (both optional), with quiet hours |
 | Auto-mine | Collects drops in the background with the built-in drop miner |
 | Muted mode | Opens a real live stream, muted and at the lowest quality, in its own window of your default browser (Brave, Chrome, Edge or Vivaldi; otherwise Edge), and switches channel when it ends |

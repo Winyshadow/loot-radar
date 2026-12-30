@@ -656,7 +656,20 @@ def api_releases():
 @app.post("/api/wishlist/look")
 def api_wishlist_look():
     """Is there something new on your Steam wishlist? For the tick on the store buttons (shops.py)."""
-    return jsonify({"ok": True, "changed": shops.look()})
+    changed = shops.look()
+    if changed and store.load_config().get("deals_enabled"):
+        _bg(_price_new_wishes)
+    return jsonify({"ok": True, "changed": changed})
+
+
+def _price_new_wishes() -> None:
+    """Something new on your wishlist: have it on the Deals page now, not in 6 hours."""
+    for _ in range(60):  # a check that's already running may have started before you added it
+        if not deals._lock.locked():
+            break
+        time.sleep(5)
+    if shops.unpriced():
+        deals.check(True)
 
 
 @app.get("/api/releases/search")

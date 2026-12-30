@@ -22,6 +22,7 @@ import html
 import re
 import threading
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
@@ -73,14 +74,30 @@ def wishlist(steam_id: str, waits: tuple = WISHLIST_WAITS) -> list[int]:
     return [int(i["appid"]) for i in items if i.get("appid")]
 
 
+def home_currency(prices) -> str:
+    """The currency most of these Steam prices are in: yours."""
+    seen = Counter(p["currency"] for p in prices if p and p.get("currency"))
+    return seen.most_common(1)[0][0] if seen else ""
+
+
 def steam_prices(appids: list[int]) -> dict[int, dict]:
     """Steam store price per game, in your currency. Free or unlisted games come back without a price."""
+    out = _steam_prices(appids)
+    # Steam's answers come from shared caches, so now and then one was made for another country: ask again, with yours
+    home = home_currency(out.values())
+    wrong = [a for a, p in out.items() if p.get("currency") and p["currency"] != home]
+    if wrong and len(wrong) * 2 < sum(bool(p.get("currency")) for p in out.values()) and home in CURRENCY_COUNTRY:
+        out.update({a: p for a, p in _steam_prices(wrong, CURRENCY_COUNTRY[home]).items() if p.get("currency") == home})
+    return out
+
+
+def _steam_prices(appids: list[int], country: str = "") -> dict[int, dict]:
     out: dict[int, dict] = {}
     for i in range(0, len(appids), 50):
         chunk = appids[i:i + 50]
         try:
             r = requests.get(f"{STORE}/api/appdetails", params={"appids": ",".join(map(str, chunk)),
-                             "filters": "price_overview"}, headers=HEADERS, timeout=TIMEOUT)
+                             "filters": "price_overview", **({"cc": country} if country else {})}, headers=HEADERS, timeout=TIMEOUT)
             data = r.json() or {}
         except (requests.RequestException, ValueError) as exc:
             raise DealsError(f"Couldn't get prices from Steam ({exc.__class__.__name__}).") from exc
@@ -235,11 +252,11 @@ def editions_from(data: dict, currency: str = "") -> list[dict]:
     return out
 
 
-def app_details(appid: int) -> dict | None:
+def app_details(appid: int, home: str = "", country: str = "") -> dict | None:
     """One game's full store details, boiled down: price, editions, add-on or not, picture.
-    None if Steam couldn't be reached (an app Steam doesn't sell here comes back with ok=False)."""
+    home: your currency; a price in another one is asked again for your country (see steam_prices). None if Steam couldn't be reached (an app Steam doesn't sell here comes back with ok=False)."""
     try:
-        r = requests.get(f"{STORE}/api/appdetails", params={"appids": appid}, headers=HEADERS, timeout=TIMEOUT)
+        r = requests.get(f"{STORE}/api/appdetails", params={"appids": appid, **({"cc": country} if country else {})}, headers=HEADERS, timeout=TIMEOUT)
         if r.status_code == 429:
             return None
         d = (r.json() or {}).get(str(appid)) or {}
@@ -254,6 +271,8 @@ def app_details(appid: int) -> dict | None:
         "discount": int(po.get("discount_percent") or 0), "currency": po.get("currency", ""),
         "text": po.get("final_formatted") or "", "initial_text": po.get("initial_formatted") or "",
     }
+    if home in CURRENCY_COUNTRY and not country and steam.get("currency") not in (None, "", home):
+        return app_details(appid, home, CURRENCY_COUNTRY[home])
     full = data.get("fullgame") if isinstance(data.get("fullgame"), dict) else {}
     eds = editions_from(data, steam.get("currency") or "")
     return {
@@ -265,12 +284,12 @@ def app_details(appid: int) -> dict | None:
     }
 
 
-def details_many(appids: list[int], workers: int = 4) -> dict[int, dict]:
+def details_many(appids: list[int], workers: int = 4, home: str = "") -> dict[int, dict]:
     """app_details for a handful of games at once (the search box: up to 10)."""
     if not appids:
         return {}
     with ThreadPoolExecutor(max_workers=min(workers, len(appids))) as ex:
-        return {a: d for a, d in zip(appids, ex.map(app_details, appids)) if d}
+        return {a: d for a, d in zip(appids, ex.map(lambda a: app_details(a, home), appids)) if d}
 
 
 def edition_gg(cfg: dict, editions: list[dict], ceiling: float | None, gg: dict[int, dict] | None = None) -> None:
@@ -690,7 +709,7 @@ def _check(force: bool, ping: bool) -> dict:
     due_ids = sorted((a for a in watch if now - ((eds_state.get(str(a)) or {}).get("at") or 0) > DETAILS_SECONDS - 900),
                      key=lambda a: (eds_state.get(str(a)) or {}).get("at") or 0)[:DETAILS_PER_CHECK]
     for n, a in enumerate(due_ids):
-        d = app_details(a)
+        d = app_details(a, home_currency(steam.values()))
         if d is None:  # Steam is busy or unreachable: the rest wait for the next check
             break
         eds_state[str(a)] = {"at": now, "list": (d.get("editions") or []) if d.get("ok") else []}
@@ -813,8 +832,7 @@ def search(term: str) -> dict:
         found = hit[1]
     else:
         block = state.get("deals") or {}
-        cur = next(((r.get("steam") or {}).get("currency") for r in block.get("rows") or []
-                    if (r.get("steam") or {}).get("currency")), "")
+        cur = home_currency(r.get("steam") for r in block.get("rows") or [])
         appid = appid_from(term)
         games: list[dict] = []
         if appid:  # a store link, or a number that may be an app ID ("570") or part of a name ("2077")
@@ -827,7 +845,7 @@ def search(term: str) -> dict:
             games = games[:SEARCH_MAX]
         ids = [g["appid"] for g in games]
         errors: list[str] = []
-        det = details_many(ids)  # price, every edition, add-on or not, picture
+        det = details_many(ids, home=cur)  # price, every edition, add-on or not, picture
         missed = [a for a in ids if a not in det]
         if ids and len(missed) == len(ids):
             errors.append("Couldn't get prices from the Steam store just now. Try again in a minute.")
