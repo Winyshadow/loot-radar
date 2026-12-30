@@ -6,6 +6,10 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 2.11.1 (2026-12-30)
+
+- **Fixed: after an update, the trailers and the Release radar could show the older lists for up to 6 hours**, so new buttons like Compare prices weren't there yet. Now they're fetched as soon as the new version starts.
+
 ## 2.11.0 (2026-12-30)
 
 - **New: store buttons** under the trailers and on the Release radar. **Wishlist on Steam** opens the game's page on Steam.

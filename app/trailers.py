@@ -2,7 +2,7 @@
 
 Our GitHub job collects them from IGDB.com twice a day (.github/scripts/trailers.py), because the IGDB
 key may never be in the app. Loot Radar only reads that one file; nothing about you is sent anywhere.
-Kept in data/trailers.json: {"data": the file, "checked", "error", "told": [events you had a pop-up for]}.
+Kept in data/trailers.json: {"data": the file, "checked", "error", "by": the version that fetched it, "told": [events you had a pop-up for]}.
 """
 
 from __future__ import annotations
@@ -15,17 +15,26 @@ import requests
 
 import alerts
 import notify
+import paths
 import shops
 import store
 
 URL = "https://raw.githubusercontent.com/Winyshadow/loot-radar/scores/trailers.json"
 PATH = store.DATA_DIR / "trailers.json"
-DEFAULT = {"data": {}, "checked": 0, "error": "", "told": []}
+DEFAULT = {"data": {}, "checked": 0, "error": "", "by": "", "told": []}
 HEADERS = {"User-Agent": "LootRadar (desktop app; trailers)"}
 CHECK_SECONDS = 6 * 3600
 RETRY_SECONDS = 30 * 60
 
 _lock = threading.Lock()
+
+
+def by() -> str:
+    """This version. After an update the lists are fetched straight away: the new version may show more of them."""
+    try:
+        return paths.VERSION_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
 
 
 def load() -> dict:
@@ -40,7 +49,7 @@ def _save(**changes) -> None:
 
 def due() -> bool:
     saved = load()
-    return time.time() - (saved["checked"] or 0) > (RETRY_SECONDS if saved["error"] else CHECK_SECONDS)
+    return saved["by"] != by() or time.time() - (saved["checked"] or 0) > (RETRY_SECONDS if saved["error"] else CHECK_SECONDS)
 
 
 def check() -> None:
@@ -52,9 +61,9 @@ def check() -> None:
         data = r.json()
         if not isinstance(data, dict) or not isinstance(data.get("shows"), list) or not isinstance(data.get("events"), list):
             raise ValueError("unexpected answer")
-        _save(data=data, checked=int(time.time()), error="")
+        _save(data=data, checked=int(time.time()), error="", by=by())
     except (requests.RequestException, ValueError) as exc:  # the trailers from last time stay
-        _save(checked=int(time.time()), error="The trailers couldn't be refreshed.")
+        _save(checked=int(time.time()), error="The trailers couldn't be refreshed.", by=by())
         store.log(f"Trailers check failed ({exc.__class__.__name__}).", "warn")
     finally:
         _lock.release()

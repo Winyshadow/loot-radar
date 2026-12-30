@@ -3,7 +3,7 @@
 The games and their dates come from releases.json, made by our GitHub job from IGDB.com
 (.github/scripts/releases.py). Searching happens in our copy of that file, so what you look for and
 what you're waiting for never leave this PC.
-data/releases.json: {"data": the file, "checked", "ok", "error"}. data/reminders.json: {"games": {id: game}},
+data/releases.json: {"data": the file, "checked", "ok", "error", "by": the version that fetched it}. data/reminders.json: {"games": {id: game}},
 a game as in the file plus "added", "told" (you had its alert) and "was" ({platform: the date before it moved}).
 """
 
@@ -26,7 +26,7 @@ import trailers
 URL = "https://raw.githubusercontent.com/Winyshadow/loot-radar/scores/releases.json"
 PATH = store.DATA_DIR / "releases.json"
 MINE = store.DATA_DIR / "reminders.json"
-DEFAULT = {"data": {}, "checked": 0, "ok": 0, "error": ""}
+DEFAULT = {"data": {}, "checked": 0, "ok": 0, "error": "", "by": ""}
 HEADERS = {"User-Agent": "LootRadar (desktop app; release dates)"}
 PLATFORMS = ("PC", "PlayStation", "Xbox", "Nintendo")
 CHECK_SECONDS = 6 * 3600
@@ -61,7 +61,7 @@ def _save_mine(games: dict) -> None:
 
 def due() -> bool:
     saved = load()
-    return time.time() - (saved["checked"] or 0) > (RETRY_SECONDS if saved["error"] else CHECK_SECONDS)
+    return saved["by"] != trailers.by() or time.time() - (saved["checked"] or 0) > (RETRY_SECONDS if saved["error"] else CHECK_SECONDS)
 
 
 def check() -> None:
@@ -77,11 +77,11 @@ def check() -> None:
                 raise ValueError("unexpected answer")
         except (requests.RequestException, ValueError) as exc:  # the dates from last time stay
             with store._lock:
-                store._write(PATH, {**store._read(PATH, DEFAULT), "checked": now, "error": "The release dates couldn't be refreshed."})
+                store._write(PATH, {**store._read(PATH, DEFAULT), "checked": now, "error": "The release dates couldn't be refreshed.", "by": trailers.by()})
             store.log(f"Release dates check failed ({exc.__class__.__name__}).", "warn")
             return
         with store._lock:
-            store._write(PATH, {"data": data, "checked": now, "ok": now, "error": ""})
+            store._write(PATH, {"data": data, "checked": now, "ok": now, "error": "", "by": trailers.by()})
         refresh(_games({"data": data}))
     finally:
         _lock.release()
