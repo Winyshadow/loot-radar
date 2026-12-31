@@ -156,11 +156,6 @@ function approx(v, fx) {  // GG.deals price → estimate in your currency ("≈ 
   const x = v * fx.rate;
   return "≈ " + symMoney(x, fx.to, x >= 100 ? 0 : 2);
 }
-// GG.deals only shares the cheapest key-shop price, not the shop, platform (DRM), region or kind of offer.
-const KEY_CHECK_TIP = "Before buying this key, check:\n"
-  + "• DRM: GG.deals doesn't say which platform the cheapest key is for. It's sometimes an Xbox or other non-Steam key, so check it says Steam.\n"
-  + "• Region: GLOBAL or ROW (Rest of World) keys work in South Africa. EU-, US-, UK-, Asia- or RU/CIS-only keys may not activate.\n"
-  + "• Account/key: buy a game key (\"Steam Key\" / \"CD Key\"), not an account or \"gift\". Accounts aren't yours and can be taken back.";
 /* Good price? Today's price next to the lowest one GG.deals has ever seen, each inside GG.deals' own numbers:
    official shops with official shops, keys with keys. Never a price in your currency with a converted one. */
 function goodOf(s, g, keyshops) {
@@ -200,9 +195,7 @@ function renderDeals() {
   discPut("deals-sales", salesLine());
   $("#deals-good").innerHTML = d.has_gg ? ` <b>Good price?</b> puts today's price next to the lowest GG.deals has ever seen: at official shops, so Steam and others like it, and at key shops.` : "";
   $("#deals-banner").style.display = notes.length ? "" : "none"; discPut("deals-banner", notes.map(n => `<div>${n}</div>`).join(""));
-  const help = $("#deal-help"), keys = st.deals_enabled && keyshops && d.has_gg;
-  if (keys && help.style.display === "none") help.open = !store("lr-keyhelp-read");  // open until you've closed it once
-  help.style.display = keys ? "" : "none";
+  keyHelp();
   let list = rows;
   if (dealFilter === "sale") list = rows.filter(r => r.on_sale);
   if (dealFilter === "low") list = rows.filter(r => { const { shop, key } = goodOf(r.steam || {}, r.gg || {}, keyshops); return (shop && shop.best) || (key && key.best); });
@@ -224,10 +217,11 @@ function renderDeals() {
   $$("#deals [data-al]").forEach(el => alWatch && alWatch.observe(el));
 }
 $("#deal-help").addEventListener("toggle", e => { if (!e.target.open && e.target.style.display !== "none") store("lr-keyhelp-read", 1); });
-document.addEventListener("click", e => {  // "Check before you buy" under a key shop price
-  if (!e.target.closest("[data-keyhelp]")) return;
-  const h = $("#deal-help"); h.style.display = ""; h.open = true; h.scrollIntoView({ block: "center" });
-});
+function keyHelp() {  // "Check three things first": there whenever key shop prices are, in your list or in a search
+  const h = $("#deal-help"), st = S ? S.settings : {}, on = st.deals_keyshops !== false && ((st.deals_enabled && (DEALS || {}).has_gg) || (DEAL_SEARCH || {}).has_gg);
+  if (on && h.style.display === "none") h.open = !store("lr-keyhelp-read");  // open until you've closed it once
+  h.style.display = on ? "" : "none";
+}
 const dealHead = o => `<div class="it dl${o.hasGg ? " gp" : ""} hd" aria-hidden="true"><span></span><span>Game</span><span>Steam</span><span>${o.keyshops ? "Cheapest key shop" : ""}</span>${o.hasGg ? `<span>Good price?</span>` : ""}<span></span></div>`;
 // One game row, on the deals list and in search results (o.search: the line under the name and a Watch button).
 let ED_OPEN = new Set(store("lr-ed-open") || []);  // games whose editions are shown ("l:123" list, "s:123" search)
@@ -245,7 +239,7 @@ function keyCellOf(g, o, url, name) {
   const hid = g.key_hidden;
   if (g.keyshop == null) return (hid ? `<small title="${esc(`The cheapest key-shop listing (${money(hid.price, g.currency)}) looks fake: ${hid.why}. Loot Radar ignores it.`)}">Hidden: looks fake</small>` : `<small>No key shop price</small>`) + all;
   return `<div class="pr"><b>${gfx ? approx(g.keyshop, gfx) : money(g.keyshop, g.currency)}</b>${gfx ? `<span>${money(g.keyshop, g.currency)}</span>` : ""}</div>${
-    atLow || g.low_keyshop == null ? "" : `<small>Lowest ever: ${both(g.low_keyshop)}</small>`}${all}<button class="kcheck" data-keyhelp title="${esc(KEY_CHECK_TIP)}">Check before you buy</button>`;
+    atLow || g.low_keyshop == null ? "" : `<small>Lowest ever: ${both(g.low_keyshop)}</small>`}${all}`;
 }
 // With its editions (Standard, Deluxe, …) folded underneath when it has more than one.
 function dealRow(r, o) {
@@ -297,6 +291,7 @@ async function searchDeals(link, name) {  // link: one game, from Compare prices
 }
 function renderDealSearch() {
   const box = $("#deal-results"), r = DEAL_SEARCH;
+  keyHelp();
   if (!r) { box.innerHTML = ""; return; }
   const keyshops = !S || S.settings.deals_keyshops !== false;
   const head = `<div class="fhead">${r.name && shopFrom ? `<button class="sm" data-deal-back>← Back to ${shopFrom.say}</button>` : ""}<div><b>${r.name ? `Prices for ${esc(r.name)}` : `Search: “${esc(r.query)}”`}</b>${r.loading ? `<small>Searching…</small>` : r.error || r.name ? "" : `<small>${r.rows.length} game${r.rows.length === 1 ? "" : "s"}</small>`}</div><button class="sm" data-act="deal-search-close">Close</button></div>`;
