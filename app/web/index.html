@@ -437,7 +437,6 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
     <p class="note">Steam games come from your Steam account. Scan my PC adds games installed with Epic, EA app, Battle.net, Ubisoft Connect, Xbox, Rockstar, Riot and GOG. It also runs by itself every 6 hours.</p>
   </section>
 
-  <!-- ===================== the list for Discover, Loot: Free games, and your deal alerts -->
   <!-- Discover: one place for its three headings. app.js fills it (renderDiscover) -->
   <section class="pane v3" id="p-disc">
     <div id="d-ev"></div>
@@ -446,41 +445,41 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
     <div class="bar2" id="d-bar"></div>
     <div id="d-list"></div>
   </section>
-  <section class="pane" id="p-alerts">
-    <div class="head">
-      <button class="sm" id="btn-al-seen">Mark all as seen</button>
-    </div>
-    <div class="banner" id="al-banner" style="display:none"></div>
-    <div id="al-week"></div>
-    <div class="al-bar" id="al-bar"></div>
-    <div id="al-list"></div>
+  <!-- Loot: Free games. app.js fills it (renderFree) -->
+  <section class="pane v3" id="p-free">
+    <div class="banner warn" id="f-banner" style="display:none"></div>
+    <div class="sh" id="f-top"></div>
+    <div class="bar2" id="f-bar"></div>
+    <div id="f-list"></div>
+    <p class="note" id="f-note"></p>
   </section>
 
   <!-- ===================== LOOT: DEALS -->
-  <section class="pane" id="p-deals">
-    <div class="head">
-      <span class="pillbox" id="deals-sub"></span>
-      <button class="sm" id="btn-deals-check">Check deals now</button>
-      <div class="sub">Your Steam wishlist (and games you add) is checked every 6 hours on Steam and, with a free GG.deals key, across dozens of key shops. Press <b>Alert me</b> on a game to be told when it's on sale, once per sale. Prices by <a href="https://gg.deals/" target="_blank">GG.deals</a>.<span id="deals-fx"></span></div>
-    </div>
-    <div class="banner" id="deals-banner" style="display:none"></div>
-    <div class="panel">
-      <div class="phead">
-        <div class="filters">
-          <button class="pill sm on" data-dealf="all">All</button>
-          <button class="pill sm" data-dealf="sale">On sale</button>
-          <button class="pill sm" data-dealf="low">Lowest ever</button>
-          <button class="pill sm" data-dealf="alert">Alerts on</button>
-          <select id="deal-sort" aria-label="Sort by" style="width:auto"><option value="off">Biggest discount first</option><option value="new">Newest deals first</option><option value="name">Name, A to Z</option></select>
-        </div>
-        <div class="right row" style="gap:6px">
-          <input id="deal-q" type="search" enterkeyhint="search" placeholder="Search any game, or paste a Steam link" style="width:290px">
-          <button class="sm" id="btn-deal-search">Search</button>
-        </div>
+  <section class="pane v3" id="p-deals">
+    <div class="sh"><h2>Your wishlist</h2><p id="deals-sub"></p></div>
+    <div class="banner notes" id="deals-banner" style="display:none"></div>
+    <div class="bar2" id="deals-bar">
+      <div class="set">
+        <button class="pill on" data-dealf="all">All</button>
+        <button class="pill" data-dealf="sale">On sale</button>
+        <button class="pill" data-dealf="low">Lowest ever</button>
+        <button class="pill" data-dealf="alert">Alerts on</button>
       </div>
-      <div id="deal-results"></div>
-      <div id="deals"></div>
+      <select id="deal-sort" aria-label="Sort by"><option value="off">Biggest discount first</option><option value="new">Newest deals first</option><option value="name">Name, A to Z</option></select>
+      <div class="find"><input id="deal-q" type="search" enterkeyhint="search" placeholder="Search a game or paste a Steam link" aria-label="Search any game, or paste a Steam link"><button id="btn-deal-search">Search</button></div>
+      <button id="btn-deals-check">Check now</button>
+      <button id="btn-dl-seen" style="display:none">Mark all as seen</button>
     </div>
+    <div id="deal-results"></div>
+    <details class="keyhelp" id="deal-help" style="display:none">
+      <summary>Buying from a key shop? Check three things first</summary>
+      <div><p><b>Platform (DRM)</b>GG.deals doesn't say which platform the cheapest key is for, and it's sometimes an Xbox or other non-Steam key. Check that it says <b>Steam</b>.</p>
+        <p><b>Region</b><b>GLOBAL</b> or <b>ROW</b> (Rest of World) keys work in South Africa. EU-, US-, UK-, Asia- or RU/CIS-only keys may not activate on your Steam account.</p>
+        <p><b>Key, not account</b>Buy a <b>game key</b> ("Steam Key" or "CD Key"), not an <b>account</b> or "gift": accounts aren't yours and can be taken back.</p></div>
+      <small>The key shop price here is the cheapest offer of any kind. <b>All key shops</b> opens GG.deals, which lists every offer. Buying on Steam itself is always the safe choice.</small>
+    </details>
+    <div id="deals"></div>
+    <p class="note">Your Steam wishlist, and games you add, are checked every 6 hours on Steam and, with a free GG.deals key, across dozens of key shops. <b>Alert me</b> tells you once per sale. Prices by <a href="https://gg.deals/" target="_blank">GG.deals</a>.<span id="deals-fx"></span></p>
   </section>
 
   <!-- ===================== SETTINGS -->
