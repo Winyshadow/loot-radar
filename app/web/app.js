@@ -47,7 +47,8 @@ const scroller = () => IN_APP ? $(".shell") : window;
 
 /* ---------------- routing: #/<page>/<heading>. Every page has a top (.page, "p-<page>"); what's under a heading is a .pane */
 const PAGES = { home: [], discover: ["trailers", "radar", "games"], loot: ["free", "deals"], drops: ["overview", "browse", "games"], settings: [] };
-const PANE = { "loot/deals": "p-deals", "drops/overview": "p-overview", "drops/browse": "p-browse", "drops/games": "p-library" };  // Discover and Free games: p-alerts
+const PANE = { "loot/deals": "p-deals", "drops/overview": "p-overview", "drops/browse": "p-browse", "drops/games": "p-library",
+  "discover/trailers": "p-disc", "discover/radar": "p-disc", "discover/games": "p-disc" };  // Free games: p-alerts
 // Addresses from before 3.0, in pop-ups and bookmarks. The ones from an alert show their list without your filters, so nothing is hidden.
 const MOVED = { overview: "home", browse: "drops/browse", library: "drops/games", deals: "loot/deals", activity: "settings/logs", alerts: "loot/free",
   "alerts/free": "loot/free", "alerts/deal": "loot/deals", "alerts/news": "discover/trailers", "alerts/radar": "discover/radar", "alerts/posts": "discover/games" };
@@ -72,13 +73,14 @@ function route() {
   if (p === "settings") { loadPhone(); loadDeals(); }
   if (AT === "loot/deals") loadDeals();
   if (AT !== was) AL_NEW.clear();
-  if (feedOn()) { if (ALERTS && S) renderAlerts(); loadAlerts(); }
+  if (feedOn() || discOn()) { if (ALERTS && S) renderAlerts(); loadAlerts(); }
   if (!stay) scroller().scrollTo({ top: 0 });
   fitLists();
   if (p === "settings" && part) openSect("sec-" + part);
 }
-// p-alerts is one list for Discover, Loot: Free games, and (above the prices, with "Alerts on") your deal alerts
-const feedOn = () => /^discover|^loot\/free/.test(AT) || (AT === "loot/deals" && dealFilter === "alert");
+// p-alerts is one list for Loot: Free games and (above the prices, with "Alerts on") your deal alerts. Discover has its own, from the same answer (/api/alerts)
+const feedOn = () => AT === "loot/free" || (AT === "loot/deals" && dealFilter === "alert");
+const discOn = () => AT.startsWith("discover");
 function showPanes() {
   $$(".pane").forEach(el => el.classList.toggle("on", el.id === "p-alerts" ? feedOn() : el.id === PANE[AT]));
   if (AT === "home") $("#p-home .hero").after($("#notices")); else if (AT === "drops/overview") $("#p-overview").prepend($("#notices"));  // what needs you: on Home and on Drops
@@ -294,7 +296,7 @@ async function loadAlerts() {
   try { ALERTS = await api("/api/alerts"); } catch (e) { ALERTS = { ...(ALERTS || { items: [] }), error: e.message }; }
   ALERTS.items.forEach(i => { if (!i.seen && !alMine(i) && !alKey(i)) AL_NEW.add(i.id); });
   renderAlerts();
-  if (ALERTS.checking) setTimeout(() => { if (feedOn()) loadAlerts(); }, 3000);
+  if (ALERTS.checking) setTimeout(() => { if (feedOn() || discOn()) loadAlerts(); }, 3000);
 }
 function renderAlertBadge() {  // how many you haven't seen: on Discover and Loot in the menu, and on their headings
   const k = (S.alerts || {}).kinds || {}, out = rrToday().length, n = { "loot/free": k.free || 0, "loot/deals": k.deal || 0, "discover/games": k.news || 0, "discover/radar": out };
@@ -304,7 +306,7 @@ function renderAlertBadge() {  // how many you haven't seen: on Discover and Loo
     b.textContent = !c ? "" : menu ? (c > 99 ? "99+" : c) : b.dataset.new === "discover/radar" ? `${c} out` : `${c} new`;
     if (menu) { b.style.display = c ? "" : "none"; b.title = `${c} not seen yet`; }
   });
-  if (feedOn() && (!ALERTS || (S.alerts || {}).rev !== ALERTS.rev)) loadAlerts();
+  if ((feedOn() || discOn()) && (!ALERTS || (S.alerts || {}).rev !== ALERTS.rev)) loadAlerts();
 }
 const alMine = i => i.kind === "free" && !!(i.got || i.owned);  // yours already: goes to the bottom
 const alKey = i => i.kind === "free" && !!i.via && !alMine(i);  // a key from another site: its own part, never "new"
@@ -426,10 +428,6 @@ function alDeal(i) {
     <div class="cost">${i.discount ? `<span class="tag good">−${i.discount}%</span> ` : ""}<b>${esc(i.price_text || "")}</b>${i.discount && i.initial_text ? `<s class="faint">${esc(i.initial_text)}</s>` : ""}</div>
     <div class="acts"><a class="go" href="${esc(i.url)}" target="_blank" rel="noopener">Steam page</a>${i.gg_url ? `<a href="${esc(i.gg_url)}" target="_blank" rel="noopener">All prices</a>` : ""}<button data-al-stop="${i.appid}" title="No more deal alerts for this game">Stop alerts</button></div></div>`;
 }
-function alNews(i) {
-  return `<a class="al news" data-al="${esc(i.id)}" href="${esc(i.url)}" target="_blank" rel="noopener">${alPic(i)}
-    <div class="nm"><b>${esc(i.title)}</b> ${alNewTag(i)}<div class="txt"><b>${esc(i.game)}</b> · ${esc(ago(i.ts))}</div>${i.text ? `<div class="sum">${esc(i.text)}</div>` : ""}</div></a>`;
-}
 function alDay(ts) {
   const d = new Date(ts * 1000), t = new Date(), days = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
   return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? "This week" : "Earlier";
@@ -439,11 +437,11 @@ const alH = (t, sub) => `<div class="al-h">${t}${sub ? `<span>${sub}</span>` : "
 const alSelect = (id, label, key, all, list) => `<select id="${id}" aria-label="${label}"><option value="">${all}</option>${list.map(([n, c]) => `<option value="${esc(n)}"${AL[key] === n ? " selected" : ""}>${esc(n)} (${c})</option>`).join("")}</select>`;
 function renderAlerts() {
   if (!S) return;
-  if (AL.kind === "news") { loadTrailers(); loadRadar(); }
+  if (AL.kind === "news") { loadTrailers(); loadRadar(); return renderDiscover(); }
   const d = ALERTS || { items: [] }, of = k => (d.items || []).filter(i => i.kind === k), k = AL.kind, all = of(k), ch = S.settings.alert_channels || {};
   const free = of("free"), todo = free.filter(i => !alMine(i) && !alKey(i));
-  $("#btn-al-seen").parentNode.style.display = (k !== "news" || AL.sub === "posts") && all.some(i => !i.seen && !alMine(i) && !alKey(i)) ? "" : "none";
-  const errs = d.error ? [d.error] : k === "free" ? d.errors || [] : k === "news" && AL.sub === "trailers" && TR && TR.error && TR.shows.length ? [TR.error] : k === "news" && AL.sub === "radar" && RR && RR.error && RR.known ? [RR.error] : [];
+  $("#btn-al-seen").parentNode.style.display = all.some(i => !i.seen && !alMine(i) && !alKey(i)) ? "" : "none";
+  const errs = d.error ? [d.error] : k === "free" ? d.errors || [] : [];
   $("#al-banner").style.display = errs.length ? "" : "none";
   $("#al-banner").innerHTML = errs.length ? `<b>⚠️ Some things couldn't be refreshed</b><span class="muted">${esc(errs.join(" "))} Loot Radar tries again in 30 minutes.</span>` : "";
   const off = !(ch[k === "deal" ? "deals" : k] || {}).app ? `Switched off in <a href="#/settings/alerts">Settings → Alerts</a>.` : "";
@@ -469,24 +467,17 @@ function renderAlerts() {
       : empty(!free.length ? (d.checking || !d.checked ? "Looking for free games…" : "No free games right now. Loot Radar looks again every 3 hours.") : todo.length ? "Nothing matches these filters." : "You have them all. New ones show up here.");
     if (keys.length) html += alH("Keys from other sites", "Free, but you sign up on another site to get the key.") + `<div class="al-cards">${keys.map(alFree).join("")}</div>`;
     if (mine.length) html += alH("Already yours", "They leave this list when the offer ends.") + `<div class="al-cards">${mine.map(alFree).join("")}</div>`;
-  } else if (k === "deal") {
+  } else {
     const wait = d.deals_waiting || [];
     bar = `<p>Only games you pressed <b>Alert me</b> on. The rest of your wishlist is under All.</p>`;
     html = all.length ? `<div class="panel">${all.map(alDeal).join("")}</div>` : empty(!S.settings.deals_enabled ? `Game deals are off. Switch them on in <a href="#/settings/deals">Settings → Game deals</a>.`
       : wait.length ? "None of your marked games are on sale right now." : `You haven't marked any games yet. Pick <b>All</b> below and press <b>Alert me</b> next to a game.`);
     if (wait.length && !off && S.settings.deals_enabled) html += alH("Waiting for a sale") + `<div class="filters">${wait.map(n => `<span class="tag src" style="font-size:12px">${esc(n)}</span>`).join("")}</div>`;
-  } else {
-    if (AL.game && !all.some(i => i.game === AL.game)) AL.game = "";
-    if (AL.show !== "all" && TR && TR.shows.length && !TR.shows.some(s => String(s.id) === AL.show)) AL.show = String(TR.shows[0].id);
-    bar = trBar(all);
-    const days = new Map(); all.filter(i => !AL.game || i.game === AL.game).forEach(i => { const t = alDay(i.ts); days.set(t, [...(days.get(t) || []), i]); });
-    html = AL.sub === "trailers" ? trList() : AL.sub === "radar" ? rrList() : [...days].map(([t, l]) => alH(t) + `<div class="panel">${l.map(alNews).join("")}</div>`).join("") || empty("No news yet. Posts about your games show up here.");
   }
-  if ($("#al-bar").dataset.sig !== bar) { alBar(bar); $("#al-bar").dataset.sig = bar; }
+  if ($("#al-bar").dataset.sig !== bar) { $("#al-bar").innerHTML = bar; $("#al-bar").dataset.sig = bar; }
   if (html !== alSig) { alPopClose(); $("#al-list").innerHTML = html; alSig = html; }
   $$("#al-list .al").forEach(el => alWatch && alWatch.observe(el));
 }
-function alBar(html) { $("#al-bar").innerHTML = html; if ($("#rr-q")) $("#rr-q").value = RQ.q; }
 /* An alert counts as seen once it has been on your screen for a moment. */
 let alSeen = new Set(), alTimer = 0;
 const alWatch = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
@@ -505,9 +496,10 @@ document.addEventListener("click", async e => {
     try { await api("/api/alerts/check", {}); toast("Looking for free games… this can take a minute."); setTimeout(loadAlerts, 1500); } catch (err) { toast(err.message, "bad"); }
     return;
   }
-  const b = e.target.closest("#p-alerts button"); if (!b) return;
+  const b = e.target.closest(":is(#p-alerts, #p-disc) button"); if (!b) return;
   const d = b.dataset;
-  if (d.trOn !== undefined) AL.on = d.trOn;
+  if (d.evAll !== undefined) evAll = !evAll;
+  else if (d.trOn !== undefined) AL.on = d.trOn;
   else if (d.trOnly !== undefined) AL.only = !AL.only;
   else if (d.alPlat !== undefined) AL.plat = d.alPlat;
   else if (d.alGood !== undefined) { AL.good = !AL.good; alSave(); }
@@ -561,7 +553,7 @@ async function loadTrailers() {
   if (Date.now() - trAt < (TR && TR.shows.length ? 6e5 : 2e4)) return;
   trAt = Date.now();
   try { TR = await api("/api/trailers"); } catch (e) { TR = { events: [], undated: [], shows: [], ...(TR || {}), error: e.message }; }
-  if (AL.kind === "news") renderAlerts();
+  if (discOn()) renderAlerts();
   if (!TR.shows.length) setTimeout(() => { if (AT.startsWith("discover")) loadTrailers(); }, 21e3);  // just started: they arrive in a moment
 }
 /* The store buttons (shops.py), the same on both pages: one main button for the platform you play on, and every platform's name is a link. */
@@ -573,11 +565,11 @@ function shopMain(g) {  // a game's own page before a search in the store
 /* Steam is for the wishlist only: a game that's for sale gets "Compare prices", our own Deals page (key shops too) */
 const shopPrice = (b, g, cls, say) => `<a class="${cls}" href="#/loot/deals" data-price="${b.app}" data-name="${esc(g.name)}" aria-label="${esc(say + ": " + g.name)}">${say}</a>`;
 const shopTicked = b => !!b && b.wish && b.say.startsWith("Wishlist");
-const shopBtn = (g, b = shopMain(g)) => !b ? "" : b.sale === "out" ? shopPrice(b, g, "price", "Compare prices") : `<a class="shop${shopTicked(b) ? " wish" : b.exact ? "" : " find"}" href="${esc(b.url)}" target="_blank" rel="noopener" aria-label="${esc((shopTicked(b) ? "On your Steam wishlist, open its page" : b.say) + ": " + g.name)}">${shopTicked(b) ? "✓ On your wishlist" : esc(b.say)}</a>`;
-const shopNames = (names, g) => names.map(p => { const b = (g.buy || {})[p]; return b ? `<a class="shop on-shop" href="${esc(b.url)}" target="_blank" rel="noopener" title="${esc(b.say)}">${esc(p)}</a>` : esc(p); }).join(", ");
+const shopBtn = (g, b = shopMain(g)) => !b ? "" : b.sale === "out" ? shopPrice(b, g, "btn", "Compare prices") : `<a class="btn${shopTicked(b) ? " on" : ""}" href="${esc(b.url)}" target="_blank" rel="noopener" aria-label="${esc((shopTicked(b) ? "On your Steam wishlist, open its page" : b.say) + ": " + g.name)}">${shopTicked(b) ? "✓ On your wishlist" : esc(b.say)}</a>`;
+const shopNames = (names, g) => names.map(p => { const b = (g.buy || {})[p]; return b ? `<a class="shop" href="${esc(b.url)}" target="_blank" rel="noopener" title="${esc(b.say)}">${esc(p)}</a>` : esc(p); }).join(", ");
 const shopLine = g => {
   const pc = (g.buy || {}).PC || {}, main = shopMain(g);
-  return (pc.wish && !shopTicked(main) ? `<br><span class="wished">✓ On your Steam wishlist</span>` : "") + (main === pc && pc.sale === "pre" ? `<br>Pre-orders are open: ${shopPrice(pc, g, "on-shop", "compare prices")}` : "");
+  return (pc.wish && !shopTicked(main) ? `<small class="gold">✓ On your Steam wishlist</small>` : "") + (main === pc && pc.sale === "pre" ? `<small class="pre">Pre-orders are open: ${shopPrice(pc, g, "", "compare prices")}</small>` : "");
 };
 let shopLooked = 0, shopWent = false;
 async function shopLook(every) {  // anything new on your Steam wishlist? Asked now and then, and when you come back from Steam
@@ -602,59 +594,106 @@ document.addEventListener("click", e => { const a = e.target.closest("a.shop"); 
 const trDay = iso => new Date(iso + "T12:00:00"), trOut = g => g.out > 0 && g.out < nowS();
 const trWhen = g => trOut(g) ? "Out now" : g.when && g.when !== "TBD" ? "Expected " + g.when.replace(/ 0(\d),/, " $1,") : "No release date yet";
 const trShort = d => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
-function trEvents() {  // on now: gold, opens its page. Still to come: greyed out and not a link, there's nothing to see yet
+/* The events under the headings: what's on now in gold and a link, the next ones greyed out (nothing to see there yet), the rest under "The whole year". */
+let evAll = false;
+const EV_KIND = { sale: "Sale", show: "Show" };
+function discEvents() {
   if (!TR || !(TR.events.length || TR.undated.length)) return "";
   const today = new Date(); today.setHours(12, 0, 0, 0);
-  const chip = e => {
-    const first = e.first ? trDay(e.first) : null, days = first ? Math.round((first - today) / 864e5) : -1, more = e.last !== e.first;
-    const at = e.ts ? `, ${new Date(e.ts * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}` : "", until = `until ${trShort(trDay(e.last))}`;
-    if (days > 0 || (e.ts && e.ts > nowS()))
-      return `<span class="later"><b>${esc(e.name)}</b> ${esc((days <= 0 ? "today" : days === 1 ? "tomorrow" : trShort(first)) + at)}</span>`;
-    const inner = `<b>${esc(e.name)}</b> ${esc(days < 0 || more ? `on now, ${until}` : `today${at}`)}`;
-    return /^https:\/\//.test(e.url || "") ? `<a class="on" href="${esc(e.url)}" target="_blank" rel="noopener">${inner}</a>` : `<span class="on">${inner}</span>`;
-  };
-  return `<div class="tr-ev" role="group" aria-label="Game events">${TR.events.slice(0, 6).map(chip).join("")}${TR.undated.length ? `<span class="none">No date yet: ${esc(TR.undated.join(", "))}</span>` : ""}</div>`
-    + TR.events.filter(e => e.tip && (!e.first || trDay(e.first) <= today) && trDay(e.last) >= today).map(e => `<p class="tr-tip"><b>${esc(e.name)}:</b> ${esc(e.tip)}</p>`).join("");
+  const all = TR.events.map(e => {
+    const first = e.first ? trDay(e.first) : null, last = trDay(e.last), days = first ? Math.round((first - today) / 864e5) : -1, more = e.last !== e.first;
+    const at = e.ts ? `, ${new Date(e.ts * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}` : "";
+    const on = !(days > 0 || (e.ts && e.ts > nowS()));
+    const say = !on ? (days <= 0 ? "today" : days === 1 ? "tomorrow" : trShort(first)) + at : days < 0 || more ? `on now, until ${trShort(last)}` : `today${at}`;
+    const name = on && /^https:\/\//.test(e.url || "") ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : `<b>${esc(e.name)}</b>`;
+    return { on, say, name, long: !on && more && days > 1 ? `${trShort(first)} to ${trShort(last)}` : say, kind: EV_KIND[e.kind] || "", tip: on && e.tip ? `<p class="tip"><b>${esc(e.name)}:</b> ${esc(e.tip)}</p>` : "" };
+  });
+  const row = (cls, when, name, kind) => `<div${cls}><span>${esc(when[0].toUpperCase() + when.slice(1))}</span>${name}<small>${kind}</small></div>`;
+  return `<div class="evs" role="group" aria-label="Game events">${all.slice(0, 4).map(e => `<span${e.on ? ` class="on"` : ""}>${e.name} ${esc(e.say)}</span>`).join("")}${
+    all.length > 4 || TR.undated.length ? `<button data-ev-all aria-expanded="${evAll}">${evAll ? "Close" : "The whole year"}</button>` : ""}</div>${all.map(e => e.tip).join("")}`
+    + (evAll ? `<div class="year cut">${all.map(e => row(e.on ? ` class="on"` : "", e.long, e.name, e.kind)).join("")}${TR.undated.map(n => row("", "No date yet", `<b>${esc(n)}</b>`, "")).join("")}</div>` : "");
 }
 const trShowDay = s => new Date(s.ts * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-function trBar(posts) {
-  let more = "";
-  if (AL.sub === "trailers" && TR && TR.shows.length) {
-    more = `<select id="tr-show" aria-label="Show">${TR.shows.map(s => `<option value="${s.id}"${String(s.id) === AL.show ? " selected" : ""}>${esc(s.name)}, ${esc(trShowDay(s))} (${s.games.length})</option>`).join("")}<option value="all"${AL.show === "all" ? " selected" : ""}>Every show of the past year</option></select>`
-      + ["", ...TR_ON].map(p => `<button class="pill sm${AL.on === p ? " on" : ""}" aria-pressed="${AL.on === p}" data-tr-on="${p}">${p || `All<i> platforms</i>`}</button>`).join("")
-      + `<button class="pill sm only${AL.only ? " on" : ""}" aria-pressed="${!!AL.only}" data-tr-only title="${esc(AL.on ? `Only games that aren't on anything but ${AL.on}` : "Only games that are on one platform")}">Only</button>`;
-  } else if (AL.sub === "radar") {
-    const mine = S.settings.play_on || [];
-    more = `<input id="rr-q" type="search" placeholder="Find a game that's coming" aria-label="Find a game that's coming" autocomplete="off" spellcheck="false"><span class="lbl">I play on</span>`
-      + [["", "All"], ...TR_ON.map(p => [p, p])].map(([p, n]) => { const on = p ? mine.includes(p) : !mine.length; return `<button class="pill sm${on ? " on" : ""}" aria-pressed="${on}" data-rr-on="${p}">${n}</button>`; }).join("");
-  } else if (AL.sub === "posts") more = posts.length ? alSelect("al-game", "Game", "game", "All games", alCount(posts, "game")) : "";
-  return (more ? `<div class="tr-bar">${more}</div>` : "") + (AL.sub === "radar" ? "" : trEvents());
+function trBar() {
+  if (!TR || !TR.shows.length) return "";
+  return `<select id="tr-show" aria-label="Show">${TR.shows.map(s => `<option value="${s.id}"${String(s.id) === AL.show ? " selected" : ""}>${esc(s.name)}, ${esc(trShowDay(s))} (${s.games.length})</option>`).join("")}<option value="all"${AL.show === "all" ? " selected" : ""}>Every show of the past year</option></select>
+    <div class="set">${["", ...TR_ON].map(p => `<button class="pill${AL.on === p ? " on" : ""}" aria-pressed="${AL.on === p}" data-tr-on="${p}">${p || "All"}</button>`).join("")}<button class="pill only${AL.only ? " on" : ""}" aria-pressed="${!!AL.only}" data-tr-only title="${esc(AL.on ? `Only games that aren't on anything but ${AL.on}` : "Only games that are on one platform")}">Only</button></div>`;
 }
+function rrBar() {
+  const mine = S.settings.play_on || [];
+  return `<input id="rr-q" type="search" placeholder="Find a game that's coming" aria-label="Find a game that's coming" autocomplete="off" spellcheck="false">
+    <div class="set" role="group" aria-label="I play on"><span class="lbl">I play on</span>${[["", "All"], ...TR_ON.map(p => [p, p])].map(([p, n]) => { const on = p ? mine.includes(p) : !mine.length; return `<button class="pill${on ? " on" : ""}" aria-pressed="${on}" data-rr-on="${p}">${n}</button>`; }).join("")}</div>`;
+}
+const shot = g => `<em aria-hidden="true">${esc(g.name)}</em>${/^\w+$/.test(g.pic || "") ? `<img loading="lazy" src="https://images.igdb.com/igdb/image/upload/t_screenshot_med/${g.pic}.jpg" alt="" onerror="this.remove()">` : ""}`;  // the name shows when there's no picture
 function trCard(g, n) {
   const many = g.videos.length > 1, yt = S.settings.trailers_in === "youtube", link = v => `href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener"`;
-  const [tag, does, say] = yt ? ["a", link(g.videos[0]), "Watch on YouTube"] : ["button", `data-tr-play="${n}"`, many ? `${g.videos.length} trailers` : "Watch"];
-  return `<div class="tr"><${tag} class="shot" ${does} aria-label="Watch the trailer of ${esc(g.name)}${yt ? " on YouTube" : ""}"><em aria-hidden="true">${esc(g.name)}</em>${/^\w+$/.test(g.pic || "") ? `<img loading="lazy" src="https://images.igdb.com/igdb/image/upload/t_screenshot_med/${g.pic}.jpg" alt="" onerror="this.remove()">` : ""}<span>▶ ${say}</span></${tag}>
-    <div class="nm"><b>${esc(g.name)}</b><div class="txt">${shopNames(g.on, g) || "Platforms not announced"}<br>${esc(trWhen(g))}${shopLine(g)}${yt && many ? `<br>Also: ${g.videos.slice(1).map(v => `<a ${link(v)}>${esc(v.name)}</a>`).join(", ")}` : ""}</div>${trOut(g) && !shopMain(g) ? "" : `<div class="acts">${shopBtn(g)}${trOut(g) ? "" : rrBtn(g)}</div>`}</div></div>`;
+  const [tag, does, say] = yt ? ["a", link(g.videos[0]), "Watch on YouTube"] : ["button", `data-tr-play="${n}"`, many ? `${g.videos.length} trailers` : "Play"];
+  const acts = (trOut(g) ? "" : rrBtn(g)) + shopBtn(g);
+  return `<div class="gcard cut"><${tag} class="shot" ${does} aria-label="Watch the trailer of ${esc(g.name)}${yt ? " on YouTube" : ""}">${shot(g)}<span class="play cut">${say}</span></${tag}>
+    <div class="t"><h3>${esc(g.name)}</h3><small>${shopNames(g.on, g) || "Platforms not announced"}</small><small>${esc(trWhen(g))}</small>${shopLine(g)}${yt && many ? `<small>Also: ${g.videos.slice(1).map(v => `<a ${link(v)}>${esc(v.name)}</a>`).join(", ")}</small>` : ""}${acts ? `<div class="acts">${acts}</div>` : ""}</div></div>`;
 }
+/* The lists under the headings: [title, line under it] for the top one, and everything below the filters. */
+const discH = ([t, sub]) => `<h2>${t}</h2><p>${sub}</p>`, discBox = t => `<div class="rows cut"><div class="empty">${t}</div></div>`;
+const discParts = l => ({ top: l[0].head, html: l.map((p, n) => n ? `<div class="sec"><div class="sh">${discH(p.head)}</div>${p.html}</div>` : p.html).join("") });
 function trList() {
-  if (!TR) return `<div class="panel"><div class="empty">Loading the trailers…</div></div>`;
-  if (!TR.shows.length) return `<div class="panel"><div class="empty">${TR.checked && !TR.error ? "No trailers yet. Loot Radar looks again in a few hours." : "The trailers aren't here yet. Loot Radar tries again in 30 minutes."}</div></div>`;
+  const soonH = ["Still to come", "Trailers from the big game shows"];
+  if (!TR) return { top: soonH, html: discBox("Loading the trailers…") };
+  if (!TR.shows.length) return { top: soonH, html: discBox(TR.checked && !TR.error ? "No trailers yet. Loot Radar looks again in a few hours." : "The trailers aren't here yet. Loot Radar tries again in 30 minutes.") };
+  const show = TR.shows.find(s => String(s.id) === AL.show) || TR.shows[0];
   let games = [];
   if (AL.show === "all") {  // a game shown twice: once, with its newest trailer
     const had = new Set();
     TR.shows.forEach(s => s.games.forEach(g => { if (!had.has(g.id)) { had.add(g.id); games.push(g); } }));
     games.sort((a, b) => b.hype - a.hype);
-  } else games = (TR.shows.find(s => String(s.id) === AL.show) || TR.shows[0]).games.slice();
+  } else games = show.games.slice();
   if (AL.on) games = games.filter(g => g.on.includes(AL.on));
   if (AL.only) games = games.filter(g => g.on.length === 1);  // "Only": not announced for anything else
-  const just = !AL.only ? "" : AL.on ? `Only on ${AL.on}` : "Only on one platform";
-  const soon = games.filter(g => !trOut(g)), out = games.filter(trOut);
+  const just = !AL.only ? "" : AL.on ? `Only on ${AL.on}` : "Only on one platform", from = AL.show === "all" ? "Every show of the past year" : esc(show.name);
+  const soon = games.filter(g => !trOut(g)), out = games.filter(trOut), parts = [];
   trShown = [...soon, ...out];
-  const title = (t, sub) => `<div class="tr-h"><h2>${t}</h2><p>${sub}</p></div>`;
-  const cards = (l, from) => `<div class="al-cards">${l.map((g, n) => trCard(g, from + n)).join("")}</div>`;
-  return (soon.length ? title("Still to come", just ? just + ", most wanted first" : "Most wanted first") + cards(soon, 0) : "") + (out.length ? title("Already out", just || "You can play these now") + cards(out, soon.length) : "")
-    + (trShown.length ? "" : `<div class="panel"><div class="empty">${just ? `No games that are only on ${esc(AL.on || "one platform")}` : `Nothing for ${esc(AL.on)}`} in ${AL.show === "all" ? "these shows" : "this show"}.</div></div>`)
-    + `<p class="faint" style="margin:18px 2px 0;font-size:12.5px">Shows and trailers from <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a>. They play from YouTube.</p>`;
+  const cards = (l, at) => `<div class="cards three">${l.map((g, n) => trCard(g, at + n)).join("")}</div>`;
+  if (soon.length) parts.push({ head: ["Still to come", `${from}, ${just ? just[0].toLowerCase() + just.slice(1) + ", " : ""}most wanted first`], html: cards(soon, 0) });
+  if (out.length) parts.push({ head: ["Already out", just || "You can play these now"], html: cards(out, soon.length) });
+  if (!parts.length) parts.push({ head: ["Nothing here", from], html: discBox(`${just ? `No games that are only on ${esc(AL.on || "one platform")}` : `Nothing for ${esc(AL.on)}`} in ${AL.show === "all" ? "these shows" : "this show"}.`) });
+  const r = discParts(parts);
+  r.html += `<p class="note">Shows and trailers from <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a>. They play from YouTube.</p>`;
+  return r;
+}
+/* My games: news about games you follow, by day. */
+function alNews(i) {
+  const none = "/brand/nav/free-games.png";
+  return `<a class="it nw" data-al="${esc(i.id)}" href="${esc(i.url)}" target="_blank" rel="noopener">${i.image ? `<img loading="lazy" src="${esc(i.image)}" alt="" onerror="this.onerror=null;this.src='${none}';this.classList.add('none')">` : `<img class="none" src="${none}" alt="">`}
+    <div class="nm"><b>${esc(i.title)}</b>${AL_NEW.has(i.id) ? ` <span class="tag live">New</span>` : ""}<small>${esc(i.game)}, ${esc(ago(i.ts))}</small>${i.text ? `<small class="sum">${esc(i.text)}</small>` : ""}</div><span class="btn cut" aria-hidden="true">Read</span></a>`;
+}
+function newsList(all) {
+  const off = !((S.settings.alert_channels || {}).news || {}).app, days = new Map();
+  all.filter(i => !AL.game || i.game === AL.game).forEach(i => { const t = alDay(i.ts); days.set(t, [...(days.get(t) || []), i]); });
+  return { top: ["News", "From the makers of games you play"], html: [...days].map(([t, l]) => `<h3 class="day">${t}</h3><div class="rows cut">${l.map(alNews).join("")}</div>`).join("")
+    || discBox(off ? `Switched off in <a href="#/settings/alerts">Settings → Alerts</a>.` : "No news yet. Posts about your games show up here.") };
+}
+/* Discover: only what changed is drawn again, and the button you pressed keeps the focus. */
+const DISC = {};
+function discPut(id, html) {
+  if (DISC[id] === html) return;
+  DISC[id] = html;
+  const box = $("#" + id), all = () => [...box.querySelectorAll("a, button, select, input")], at = all().indexOf(document.activeElement);
+  box.innerHTML = html;
+  if (at >= 0 && all()[at]) all()[at].focus({ preventScroll: true });
+}
+function renderDiscover() {
+  const d = ALERTS || { items: [] }, posts = (d.items || []).filter(i => i.kind === "news"), sub = AL.sub;
+  if (AL.game && !posts.some(i => i.game === AL.game)) AL.game = "";
+  if (AL.show !== "all" && TR && TR.shows.length && !TR.shows.some(s => String(s.id) === AL.show)) AL.show = String(TR.shows[0].id);
+  const errs = d.error ? [d.error] : sub === "trailers" && TR && TR.error && TR.shows.length ? [TR.error] : sub === "radar" && RR && RR.error && RR.known ? [RR.error] : [];
+  $("#d-banner").style.display = errs.length ? "" : "none";
+  $("#d-banner").innerHTML = errs.length ? `<b>Some things couldn't be refreshed</b><span class="muted">${esc(errs.join(" "))} Loot Radar tries again in 30 minutes.</span>` : "";
+  const { top, html } = sub === "trailers" ? trList() : sub === "radar" ? rrList() : newsList(posts);
+  discPut("d-ev", discEvents());
+  discPut("d-top", discH(top));
+  discPut("d-bar", sub === "trailers" ? trBar() : sub === "radar" ? rrBar() : posts.length ? alSelect("al-game", "Game", "game", "All games", alCount(posts, "game")) + (posts.some(i => !i.seen) ? `<button id="btn-d-seen">Mark all as seen</button>` : "") : "");
+  if ($("#rr-q") && $("#rr-q").value !== RQ.q) $("#rr-q").value = RQ.q;
+  discPut("d-list", html);
+  $$("#d-list [data-al]").forEach(el => alWatch && alWatch.observe(el));
 }
 /* Release radar (releases.py): the games you pressed "Remind me" on, and finding others. */
 let RR = null, rrAt = 0, rrTimer = 0, RQ = { q: "", games: null, error: "" };  // RQ: what you're searching for, and what was found
@@ -662,34 +701,39 @@ async function loadRadar(now) {
   if (!now && Date.now() - rrAt < 6e4) return;
   rrAt = Date.now();
   try { RR = await api("/api/releases"); } catch (e) { RR = { games: [], known: 0, ...(RR || {}), error: e.message }; }
-  if (AL.kind === "news") renderAlerts();
+  if (discOn()) renderAlerts();
 }
 const rrToday = () => ((RR || {}).games || []).filter(g => g.left === 0 && !g.off).length;
 const rrHas = id => ((RR || {}).games || []).some(g => g.id === id);
-const rrBtn = g => { const on = rrHas(g.id); return `<button class="rr-btn${on ? " on" : ""}" aria-pressed="${on}" data-rr="${g.id}" aria-label="${on ? "Stop the reminder for" : "Remind me when it's out:"} ${esc(g.name)}">${on ? "✓ Reminder on" : "Remind me"}</button>`; };
+const rrBtn = g => { const on = rrHas(g.id); return `<button${on ? ` class="on"` : ""} aria-pressed="${on}" data-rr="${g.id}" aria-label="${on ? "Stop the reminder for" : "Remind me when it's out:"} ${esc(g.name)}">${on ? "✓ Reminder on" : "Remind me"}</button>`; };
 const rrNice = said => said.replace(/ 0(\d),/, " $1,"), rrAnd = l => l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : l[0] || "";
 function rrCard(g) {
   const out = g.left !== null && g.left <= 0;
-  const big = g.off ? "Cancelled" : g.left === 0 ? "Out today" : out ? "Out now" : g.left === 1 ? "Tomorrow" : g.left ? `In ${g.left} days` : g.said ? rrNice(g.said) : "No date yet";
-  const about = [shopNames(g.places, g) || (g.only ? esc(`Only announced for ${rrAnd(g.on)}`) : shopNames(g.on, g) || "Platforms not announced"), g.day && !g.off ? esc(rrNice(g.said)) : ""].filter(Boolean);
-  return `<div class="tr rr${g.left === 0 && !g.off ? " today" : ""}"><div class="shot" style="cursor:default"><em aria-hidden="true">${esc(g.name)}</em>${/^\w+$/.test(g.pic) ? `<img loading="lazy" src="https://images.igdb.com/igdb/image/upload/t_screenshot_med/${g.pic}.jpg" alt="" onerror="this.remove()">` : ""}</div>
-    <div class="nm"><div class="left">${esc(big)}</div><b>${esc(g.name)}</b><div class="txt">${about.join("<br>")}${g.was && !out && !g.off ? `<br><span class="moved">Moved, it was ${esc(rrNice(g.was))}</span>` : ""}${shopLine(g)}</div>
-    <div class="acts">${shopBtn(g) || (g.url && out && !g.off ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">Open its page</a>` : "")}${out || g.off ? `<button class="rr-btn" data-rr="${g.id}">Remove</button>` : rrBtn(g)}</div></div></div>`;
+  const big = g.off ? "Cancelled" : g.left === 0 ? "Out today" : out ? "Out now" : g.left === 1 ? "Tomorrow" : g.left ? "" : g.said ? rrNice(g.said) : "No date yet";
+  const on = shopNames(g.places, g) || (g.only ? esc(`Only announced for ${rrAnd(g.on)}`) : shopNames(g.on, g) || "Platforms not announced");
+  return `<div class="gcard cut${g.left === 0 && !g.off ? " today" : ""}"><div class="shot">${shot(g)}</div>
+    <div class="t">${big ? `<div class="n say">${esc(big)}</div>` : `<div class="n">${g.left} <i>days</i></div>`}<h3>${esc(g.name)}</h3>${g.day && !g.off ? `<small>${esc(rrNice(g.said))}</small>` : ""}<small>${on}</small>${
+    g.was && !out && !g.off ? `<small class="pre">Moved, it was ${esc(rrNice(g.was))}</small>` : ""}${shopLine(g)}
+    <div class="acts">${out || g.off ? `<button data-rr="${g.id}">Remove</button>` : rrBtn(g)}${shopBtn(g) || (g.url && out && !g.off ? `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Open its page</a>` : "")}</div></div></div>`;
 }
 function rrList() {
-  const title = (t, sub) => `<div class="tr-h"><h2>${t}</h2><p>${sub}</p></div>`, cards = l => `<div class="al-cards">${l.map(rrCard).join("")}</div>`, box = t => `<div class="panel" style="margin-top:22px"><div class="empty">${t}</div></div>`;
-  const by = `<p class="faint" style="margin:18px 2px 0;font-size:12.5px">Release dates from <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a>. They can still change.</p>`;
-  if (!RR) return box("Loading your games…");
+  const cards = l => `<div class="cards">${l.map(rrCard).join("")}</div>`, soonH = ["Coming soon", "You get one alert on the day it's out"];
+  const by = `<p class="note">Release dates from <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB.com</a>. They can still change.</p>`;
+  if (!RR) return { top: soonH, html: discBox("Loading your games…") };
   if (RQ.q.trim()) {
-    if (RQ.error) return box(esc(RQ.error));
-    if (!RQ.games) return box("Looking…");
-    return RQ.games.length ? title("Found", "Press Remind me on the ones you want") + cards(RQ.games) + by
-      : box(RR.known ? `No game that's still to come has that name${(S.settings.play_on || []).length ? " on your platforms" : ""}.` : "The list of games isn't here yet. Loot Radar tries again in 30 minutes.");
+    const top = ["Found", "Press Remind me on the ones you want"], none = ["Find a game", "Only games that are still to come"];
+    if (RQ.error) return { top: none, html: discBox(esc(RQ.error)) };
+    if (!RQ.games) return { top: none, html: discBox("Looking…") };
+    return RQ.games.length ? { top, html: cards(RQ.games) + by }
+      : { top: none, html: discBox(RR.known ? `No game that's still to come has that name${(S.settings.play_on || []).length ? " on your platforms" : ""}.` : "The list of games isn't here yet. Loot Radar tries again in 30 minutes.") };
   }
-  const g = RR.games, out = g.filter(x => !x.off && x.left !== null && x.left <= 0).reverse(), soon = g.filter(x => !x.off && x.left > 0), rough = g.filter(x => !x.off && x.left === null), off = g.filter(x => x.off);
-  if (!g.length) return box("You're not waiting for any games yet. Press <b>Remind me</b> on a trailer, or find a game above. You get one alert on the day it's out.");
-  return (out.length ? title("Out now", "They leave this list after 30 days") + cards(out) : "") + (soon.length ? title("Coming soon", "You get one alert on the day it's out") + cards(soon) : "")
-    + (rough.length ? title("No exact day yet", "The day shows up here once it's known") + cards(rough) : "") + (off.length ? title("Cancelled", "These won't come out") + cards(off) : "") + by;
+  const g = RR.games, parts = [
+    [["Out now", "They leave this list after 30 days"], g.filter(x => !x.off && x.left !== null && x.left <= 0).reverse()],
+    [soonH, g.filter(x => !x.off && x.left > 0)],
+    [["No exact day yet", "The day shows up here once it's known"], g.filter(x => !x.off && x.left === null)],
+    [["Cancelled", "These won't come out"], g.filter(x => x.off)]].filter(([, l]) => l.length).map(([head, l]) => ({ head, html: cards(l) }));
+  if (!parts.length) return { top: soonH, html: discBox("You're not waiting for any games yet. Press <b>Remind me</b> on a trailer, or find a game above. You get one alert on the day it's out.") };
+  const r = discParts(parts); r.html += by; return r;
 }
 async function rrSet(id, on) {
   try {
@@ -698,7 +742,7 @@ async function rrSet(id, on) {
     toast(!on ? `No more reminder for ${game.name}.` : game.only ? `Reminder on. It's only announced for ${rrAnd(game.on)} so far.` : game.day ? `You'll get an alert on ${rrNice(game.said)}.` : "You'll get an alert on the day it's out.", "ok");
   } catch (e) { toast(e.message, "bad"); }
   await loadRadar(true);
-  const b = $(`#al-list [data-rr="${id}"]`); if (b) b.focus({ preventScroll: true });
+  const b = $(`#d-list [data-rr="${id}"]`); if (b) b.focus({ preventScroll: true });
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-rr], [data-rr-on]"); if (!b) return;
@@ -706,7 +750,7 @@ document.addEventListener("click", async e => {
   const p = b.dataset.rrOn, mine = S.settings.play_on || [], play_on = !p ? [] : mine.includes(p) ? mine.filter(x => x !== p) : [...mine, p];
   try { await api("/api/settings", { play_on }); S.settings.play_on = play_on.length === TR_ON.length ? [] : play_on; } catch (err) { return toast(err.message, "bad"); }
   await loadRadar(true); if (RQ.q.trim()) rrFind();
-  const again = $(`#al-bar [data-rr-on="${p}"]`); if (again) again.focus({ preventScroll: true });
+  const again = $(`#d-bar [data-rr-on="${p}"]`); if (again) again.focus({ preventScroll: true });
 });
 async function rrFind() {
   const q = RQ.q;
@@ -2015,7 +2059,7 @@ document.addEventListener("click", async e => {
     } else if (b.id === "btn-save-discord") { await api("/api/settings", { discord_webhook: $("#f-hook").value, sync_miner_webhook: $("#s-sync-hook").checked }); toast("Discord saved.", "ok");
     } else if (b.id === "btn-test-discord") { await api("/api/test-discord", { webhook: $("#f-hook").value }); toast("Test message sent — check your Discord channel.", "ok");
     } else if (b.id === "btn-test-popup") { await api("/api/test-popup", {}); toast("Pop-up sent. Look at the bottom right of your screen.", "ok"); return;
-    } else if (b.id === "btn-al-seen") { await api("/api/alerts/seen", { ids: ALERTS.items.filter(i => i.kind === AL.kind && !i.seen).map(i => i.id) }); AL_NEW.clear(); refresh(); await loadAlerts(); toast("All marked as seen.", "ok");
+    } else if (["btn-al-seen", "btn-d-seen"].includes(b.id)) { await api("/api/alerts/seen", { ids: ALERTS.items.filter(i => i.kind === AL.kind && !i.seen).map(i => i.id) }); AL_NEW.clear(); refresh(); await loadAlerts(); toast("All marked as seen.", "ok");
     } else if (b.dataset.logf) { logFilter = b.dataset.logf; renderLog(); return;
     } else if (b.id === "btn-miner-login") { await api("/api/miner/login", { switch: (S.miner_account || {}).state === "in" }); toast("A Twitch sign-in window is opening — sign in there.", "ok");
     } else if (b.id === "btn-test-miner") { const r = await api("/api/test-miner", {}); toast(`Miner connected — it can see ${r.campaigns} drop campaigns.`, "ok"); api("/api/check", {});

@@ -438,6 +438,14 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
   </section>
 
   <!-- ===================== the list for Discover, Loot: Free games, and your deal alerts -->
+  <!-- Discover: one place for its three headings. app.js fills it (renderDiscover) -->
+  <section class="pane v3" id="p-disc">
+    <div id="d-ev"></div>
+    <div class="banner warn" id="d-banner" style="display:none"></div>
+    <div class="sh" id="d-top"></div>
+    <div class="bar2" id="d-bar"></div>
+    <div id="d-list"></div>
+  </section>
   <section class="pane" id="p-alerts">
     <div class="head">
       <button class="sm" id="btn-al-seen">Mark all as seen</button>
@@ -677,7 +685,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
   </section>
 </main>
 
-<div class="tv" id="tv" role="dialog" aria-modal="true" aria-labelledby="tv-name"></div>
+<div class="tv v3" id="tv" role="dialog" aria-modal="true" aria-labelledby="tv-name"></div>
 <div class="wiz" id="wiz" role="dialog" aria-modal="true" aria-labelledby="wiz-title"><div class="wbox" id="wiz-box"></div></div>
 <div class="wiz" id="fb" role="dialog" aria-modal="true" aria-labelledby="fb-title"></div>
 <div class="al-pop" id="al-pop" role="tooltip"></div>
