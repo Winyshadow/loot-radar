@@ -479,7 +479,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
       <small>The key shop price here is the cheapest offer of any kind. <b>All key shops</b> opens GG.deals, which lists every offer. Buying on Steam itself is always the safe choice.</small>
     </details>
     <div id="deals"></div>
-    <p class="note">Your Steam wishlist, and games you add, are checked every 6 hours on Steam and, with a free GG.deals key, across dozens of key shops. <b>Set my price</b> gives you one alert when a game costs that or less, or once per sale if you pick <b>Any sale</b>.<span id="deals-good"></span> Prices by <a href="https://gg.deals/" target="_blank">GG.deals</a>.<span id="deals-fx"></span></p>
+    <p class="note">Your Steam wishlist, and games you add, are checked every 6 hours on Steam and, with a free GG.deals key, across dozens of key shops. <b>Set my price</b> gives you one alert when a game costs that or less.<span id="deals-good"></span> Prices by <a href="https://gg.deals/" target="_blank">GG.deals</a>.<span id="deals-fx"></span></p>
   </section>
 
   <!-- ===================== SETTINGS -->
@@ -611,8 +611,8 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
           <div class="hint">Adds the cheapest key-shop price across dozens of key shops, and its lowest ever. To get one: sign in on <a href="https://gg.deals/" target="_blank">gg.deals</a>, then follow "get your API key" on <a href="https://gg.deals/api/" target="_blank">gg.deals/api</a>. Without it, only Steam prices are checked.</div></div>
         <div class="field"><label>Deals Discord channel (webhook link)</label><input id="f-deals-hook" autocomplete="off" placeholder="https://discord.com/api/webhooks/…">
           <div class="hint">Make a channel for deals, then: ⚙️ Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL. Leave empty to use your main Loot Radar channel.</div></div>
-        <div class="field"><label>Alert me when Steam has it at least … % off</label><input id="f-deals-min" type="number" min="5" max="95" step="5">
-          <div class="hint">Also when a key-shop price drops to its lowest ever. Only for games you marked with Any sale: one alert per sale, and again only if it gets at least 10% cheaper.</div></div>
+        <div class="field" id="f-deals-old" style="display:none"><label>Alert me when Steam has it at least … % off</label><input id="f-deals-min" type="number" min="5" max="95" step="5">
+          <div class="hint">Also when a key-shop price drops to its lowest ever. Only for games you marked before you could set your own price: one alert per sale, and again only if it gets at least 10% cheaper.</div></div>
         <div class="field"><label>GG.deals price region</label>
           <select id="f-deals-region">
             <option value="">GG.deals default</option><option value="us">United States (USD)</option><option value="eu">Europe (EUR)</option>

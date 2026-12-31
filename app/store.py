@@ -49,7 +49,7 @@ DEFAULT_CONFIG = {
     "deals_webhook": "",            # Discord channel for deals ("" = the main one)
     "deals_extra": [],              # Steam app IDs you added by hand
     "deals_alerts": None,           # app IDs you want deal alerts for (None: not chosen yet = the ones added by hand)
-    "deals_prices": {},             # your own price for a marked game: app ID -> {"price": 250, "currency": "ZAR"} (none = any sale)
+    "deals_prices": {},             # your own price for a marked game: app ID -> {"price": 250, "currency": "ZAR"} (none = marked before 3.0: once per sale)
     "alert_channels": {},           # which alerts go where: only your changes to alerts.CHANNELS
     "free_notify": "good",          # pop-ups and Discord for free games: good (well rated) | all
     "quiet_hours": False,           # no Windows pop-ups between these times

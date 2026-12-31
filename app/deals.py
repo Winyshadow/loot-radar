@@ -462,23 +462,27 @@ REASON_TEXT = {
 
 
 def marked(cfg: dict) -> set[int]:
-    """The games you want deal alerts for ("Set my price" or "Any sale" on the Deals page). Never a whole wishlist."""
+    """The games you want deal alerts for ("Set my price" on the Deals page). Never a whole wishlist."""
     ids = cfg.get("deals_alerts")
     if not isinstance(ids, list):  # never chosen: the games you added by hand
         ids = cfg.get("deals_extra") or []
     return {int(x) for x in ids if str(x).isdigit()}
 
 
-def set_alert(appid: int, on: bool, price: float | None = None, currency: str = "") -> bool:
-    """Alerts on or off for one game: on any sale, or (with a price) once it costs that or less.
-    A sale that's already running goes on the list quietly; a price it already has is worth one alert,
-    straight away. True when it's that price now."""
+def old_marks(cfg: dict) -> set[int]:
+    """Games marked before 3.0, when alerts had no price: they keep one alert per sale until you set a price or stop."""
+    return marked(cfg) - set(own_prices(cfg))
+
+
+def set_alert(appid: int, price: float | None = None, currency: str = "") -> bool:
+    """One alert once this game costs that or less; no price = stop its alerts.
+    A price it already has is worth one alert, straight away. True when it's that price now."""
     with store.edit_config() as cfg:
         ids = marked(cfg)
-        ids.add(appid) if on else ids.discard(appid)
+        ids.add(appid) if price else ids.discard(appid)
         cfg["deals_alerts"] = sorted(ids)
         mine = {k: v for k, v in (cfg.get("deals_prices") or {}).items() if k != str(appid)}
-        if on and price:
+        if price:
             mine[str(appid)] = {"price": round(float(price), 2), "currency": currency.upper()}
         cfg["deals_prices"] = mine
     now = int(time.time())
@@ -491,14 +495,12 @@ def set_alert(appid: int, on: bool, price: float | None = None, currency: str = 
     with store.edit_state() as state:
         state["deal_own"] = {**{k: v for k, v in (state.get("deal_own") or {}).items() if k != str(appid)}, **({str(appid): kept} if kept else {})}
     with alert_list.edit() as data:
-        if not on or (want and not offer):
+        if not offer:
             data["items"].pop(f"deal:{appid}", None)
-        elif offer:
+        else:
             if new:
                 data["items"].pop(f"deal:{appid}", None)
             alert_list.add(data["items"], own_item(row, want, offer, now))
-        elif row and row.get("why"):
-            alert_list.add(data["items"], alert_item(row, row["why"], now), seen=True)
     if new:
         tell([(row, own_item(row, want, offer, now))], cfg)
     return bool(offer)
@@ -510,7 +512,7 @@ OWN_OVER_SECONDS = 86400      # above your price for less than a day is the same
 
 
 def own_prices(cfg: dict) -> dict[int, dict]:
-    """{appid: {"price", "currency"}} for the marked games that have one. The other marked games: any sale."""
+    """{appid: {"price", "currency"}} for the marked games that have one (the others: old_marks)."""
     marks, out = marked(cfg), {}
     for k, v in (cfg.get("deals_prices") or {}).items():
         if str(k).isdigit() and int(k) in marks and isinstance(v, dict) and _num(v.get("price")) and v.get("currency"):

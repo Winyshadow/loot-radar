@@ -206,7 +206,7 @@ function renderDeals() {
   const o = { keyshops, hasGg: d.has_gg, fx }, table = l => `<div class="rows cut">${dealHead(o)}${l.map(r => dealRow(r, o)).join("")}</div>`;
   let html;
   if (!DEALS) html = discBox("Loading your deals…");
-  else if (!list.length) html = discBox(!st.deals_enabled ? "Switch deals on to start." : !d.updated ? (d.checking ? "Checking your wishlist…" : "Press <b>Check now</b>.") : rows.length ? (dealFilter === "alert" ? `You haven't marked any games yet. Pick <b>All</b> and press <b>Set my price</b> next to a game.` : "Nothing in this filter right now.") : "No games to watch yet.");
+  else if (!list.length) html = discBox(!st.deals_enabled ? "Switch deals on to start." : !d.updated ? (d.checking ? "Checking your wishlist…" : "Press <b>Check now</b>.") : rows.length ? (dealFilter === "alert" ? `You haven't set a price yet. Pick <b>All</b> and press <b>Set my price</b> next to a game.` : "Nothing in this filter right now.") : "No games to watch yet.");
   else if (dealFilter === "alert") {  // the games you marked: first the ones you can buy cheaper today
     const told = new Set(dealNew().map(i => i.appid)), now = list.filter(r => r.my_price ? told.has(r.appid) : r.on_sale || told.has(r.appid)), wait = list.filter(r => !now.includes(r));
     html = (((st.alert_channels || {}).deals || {}).app ? "" : `<p class="note top">Deal alerts are switched off for Loot Radar itself in <a href="#/settings/alerts">Settings → Alerts</a>, so nothing here gets a “New” tag.</p>`)
@@ -253,11 +253,11 @@ function dealRow(r, o) {
     : r.manual ? `Added by you, <button class="lk" data-deal-remove="${r.appid}" aria-label="Remove ${esc(r.name)}">remove</button>` : "On your wishlist";
   const item = o.search ? null : dealNew().find(i => i.appid === r.appid);
   const act = o.search ? (r.watching ? "" : `<button data-deal-watch="${r.appid}" aria-label="Watch ${esc(r.name)}">+ Watch</button>`)
-    : `<button${r.alert ? ` class="on"` : ""} data-deal-price="${r.appid}" aria-haspopup="dialog" aria-label="${esc(`${!r.alert ? "Set my price for" : r.my_price ? `Alert under ${ownMoney(r.my_price)} is on for` : "Alert on any sale is on for"} ${r.name}`)}">${!r.alert ? "Set my price" : r.my_price ? `Under ${esc(ownMoney(r.my_price))}` : "Any sale"}</button>${r.alert && dealFilter === "alert" ? `<button data-deal-alert="${r.appid}" aria-label="Stop alerts for ${esc(r.name)}">Stop</button>` : ""}`;
+    : `<button${r.my_price ? ` class="on"` : ""} data-deal-price="${r.appid}" aria-haspopup="dialog" aria-label="${esc(`${r.my_price ? `Alert under ${ownMoney(r.my_price)} is on for` : "Set my price for"} ${r.name}`)}">${r.my_price ? `Under ${esc(ownMoney(r.my_price))}` : "Set my price"}</button>${r.alert && dealFilter === "alert" ? `<button data-deal-alert="${r.appid}" aria-label="Stop alerts for ${esc(r.name)}">Stop</button>` : ""}`;
   const gp = o.hasGg ? " gp" : "";
   const main = `<div class="it dl${gp}"${item ? ` data-al="${esc(item.id)}"` : ""}>
     ${r.image ? `<img class="wide" loading="lazy" src="${esc(r.image)}" alt=""${r.image_small ? ` data-small="${esc(r.image_small)}"` : ""} onerror="if(this.dataset.small){this.src=this.dataset.small;this.dataset.small=''}else this.style.visibility='hidden'">` : `<span class="wide"></span>`}
-    <div class="nm"><b>${esc(r.name)}</b>${item && AL_NEW.has(item.id) ? ` <span class="tag live">New</span>` : ""}${addon}<small>${status}</small>${!o.search && r.since ? `<small>Deal started ${esc(ago(r.since))}</small>` : ""}${edLine}</div>
+    <div class="nm"><b>${esc(r.name)}</b>${item && AL_NEW.has(item.id) ? ` <span class="tag live">New</span>` : ""}${addon}<small>${status}</small>${!o.search && r.alert && !r.my_price ? `<small>Sale alert on</small>` : ""}${!o.search && r.since ? `<small>Deal started ${esc(ago(r.since))}</small>` : ""}${edLine}</div>
     <div class="p"><em>Steam</em>${steamCellOf(s, r, o, r.store_url, r.name)}</div>
     <div class="p">${o.keyshops ? `<em>Key shop</em>` : ""}${keyCellOf(g, o, r.gg_url, r.name)}</div>
     ${gp ? `<div class="p gd"><em>Good price?</em>${goodCell(s, g, o)}</div>` : ""}
@@ -314,7 +314,7 @@ async function saveDeals(extra) {
 }
 
 /* ---------------- alerts: free games, deals and news on one page (alerts.py) */
-const AL_ROWS = [["free", "Free games", "Games you can claim for keeps"], ["weekends", "Free weekends", "Steam games to play free for a few days, each once"], ["extras", "In-game extras", "Skins, packs and beta keys for games you have"], ["deals", "Deals", "Games you marked, once per sale or at your price"], ["news", "Steam news", "Posts about games you follow"], ["shows", "Game events", "Once, on the day a show or sale starts"], ["releases", "Releases", "Games you pressed Remind me on, on the day they're out"],
+const AL_ROWS = [["free", "Free games", "Games you can claim for keeps"], ["weekends", "Free weekends", "Steam games to play free for a few days, each once"], ["extras", "In-game extras", "Skins, packs and beta keys for games you have"], ["deals", "Deals", "When a game costs your price or less"], ["news", "Steam news", "Posts about games you follow"], ["shows", "Game events", "Once, on the day a show or sale starts"], ["releases", "Releases", "Games you pressed Remind me on, on the day they're out"],
   ["drops", "Twitch drops", "Always under Drops"], ["login", "Twitch sign-in and links", "Once, when Twitch signs the miner out or drops your game links"], ["system", "System messages", "Always in System logs"]];
 let ALERTS = null, AL_NEW = new Set();  // AL_NEW: what was new when you came in; keeps its tag until you leave
 let AL = { sort: "new", good: false, ...(store("lr-al") || {}), kind: "free", plat: "", game: "", sub: "trailers", show: "", on: "" };  // sort and "well rated" are remembered
@@ -548,11 +548,11 @@ document.addEventListener("change", e => {
   else return;
   renderAlerts();
 });
-async function dealAlert(appid, on, own) {  // own: {price, currency}, else any sale
+async function dealAlert(appid, own) {  // own: {price, currency}, or nothing: stop its alerts
   try {
-    const r = await api("/api/deals/alert", { appid, on, ...(own || {}) });
-    ((DEALS || {}).rows || []).forEach(x => { if (String(x.appid) === String(appid)) { x.alert = on; x.my_price = own || undefined; } });
-    toast(!on ? "No more deal alerts for this game." : !own ? "You'll get an alert when it's on sale." : r.now ? `It's ${ownMoney(own)} or less right now.` : `You'll get one alert when it's ${ownMoney(own)} or less.`, "ok"); refresh();
+    const r = await api("/api/deals/alert", { appid, on: !!own, ...(own || {}) });
+    ((DEALS || {}).rows || []).forEach(x => { if (String(x.appid) === String(appid)) { x.alert = !!own; x.my_price = own || undefined; } });
+    toast(!own ? "No more alerts for this game." : r.now ? `It's ${ownMoney(own)} or less right now.` : `You'll get one alert when it's ${ownMoney(own)} or less.`, "ok"); refresh();
     return true;
   } catch (err) { toast(err.message, "bad"); }
 }
@@ -574,8 +574,8 @@ function priceOpen(appid) {
   d.innerHTML = `<form method="dialog"><h2 id="price-h">${esc(r.name)}</h2><p>Tell me when it's this price or less, on Steam${S.settings.deals_keyshops !== false && (DEALS || {}).has_gg ? " or at a key shop" : ""}.</p>
     <label class="pin"><span>${esc(sym)}</span><input id="my-price" inputmode="decimal" autocomplete="off" maxlength="12" value="${r.my_price ? r.my_price.price : ""}" placeholder="Your price" aria-label="Your price in ${esc(cur)}" aria-describedby="price-say"></label>
     <p>${now.length ? `Now ${esc(now.map(n => n.say).join(", "))}.` : "It has no price yet."}</p><p id="price-say" role="status"></p>
-    <div class="acts"><button value="save" class="go">Save my price</button><button type="button" data-price-any${r.alert && !r.my_price ? ` class="on"` : ""}>${r.alert && !r.my_price ? "✓ Any sale" : "Any sale"}</button>${r.alert ? `<button type="button" data-price-off>Stop alerts</button>` : ""}<button type="button" data-price-shut>Cancel</button></div>
-    <small><b>Any sale</b> tells you at ${+S.settings.deals_min_discount || 50}% off or more on Steam${(DEALS || {}).has_gg && S.settings.deals_keyshops !== false ? ", or when a key is at its lowest ever" : ""}.</small></form>`;
+    <div class="acts"><button value="save" class="go">Save my price</button>${r.alert ? `<button type="button" data-price-off>Stop alerts</button>` : ""}<button type="button" data-price-shut>Cancel</button></div>${r.alert && !r.my_price ? `
+    <small>You marked this game before you could set a price, so you get an alert at ${+S.settings.deals_min_discount || 50}% off or more on Steam${(DEALS || {}).has_gg && S.settings.deals_keyshops !== false ? ", or when a key is at its lowest ever" : ""}. Your own price replaces that.</small>` : ""}</form>`;
   if (!d.open) d.showModal();
   priceSay(); $("#my-price").focus(); $("#my-price").select();
 }
@@ -587,18 +587,17 @@ function priceSay(bad) {
 $("#price-dlg").addEventListener("input", () => priceSay());
 $("#price-dlg").addEventListener("submit", async e => {
   e.preventDefault(); const v = priceNum($("#my-price").value); if (!v) { priceSay(true); $("#my-price").focus(); return; }
-  priceDone(true, { price: v, currency: $("#price-dlg").dataset.cur });
+  priceDone({ price: v, currency: $("#price-dlg").dataset.cur });
 });
 $("#price-dlg").addEventListener("click", e => {
   const b = e.target.closest("button"), d = $("#price-dlg");
   if (e.target === d || (b && b.dataset.priceShut !== undefined)) d.close();  // outside it: on the dark part
-  else if (b && b.dataset.priceAny !== undefined) priceDone(true);
-  else if (b && b.dataset.priceOff !== undefined) priceDone(false);
+  else if (b && b.dataset.priceOff !== undefined) priceDone();
 });
 window.addEventListener("hashchange", () => $("#price-dlg").open && $("#price-dlg").close());
-async function priceDone(on, own) {
+async function priceDone(own) {
   const id = priceFor; $("#price-dlg").close();
-  if (await dealAlert(id, on, own)) { renderDeals(); const b = $(`[data-deal-price="${+id}"]`); if (b) b.focus({ preventScroll: true }); }
+  if (await dealAlert(id, own)) { renderDeals(); const b = $(`[data-deal-price="${+id}"]`); if (b) b.focus({ preventScroll: true }); }
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-deal-price]"); if (b) priceOpen(b.dataset.dealPrice); });
 function renderAlertTable() {  // Settings → Alerts
@@ -1721,7 +1720,7 @@ function fillForms() {
   $("#s-quiet").checked = !!st.quiet_hours; $("#s-quiet-from").value = st.quiet_from || "22:00"; $("#s-quiet-to").value = st.quiet_to || "08:00";
   $("#s-win-start").checked = !!st.start_with_windows;
   $("#s-deals").checked = !!st.deals_enabled; $("#f-gg").value = st.ggdeals_key || ""; $("#f-deals-hook").value = st.deals_webhook || "";
-  $("#f-deals-min").value = st.deals_min_discount || 50; $("#f-deals-region").value = st.deals_region || ""; $("#f-deals-cur").value = st.deals_currency || ""; $("#s-deals-keyshops").checked = st.deals_keyshops !== false;
+  $("#f-deals-min").value = st.deals_min_discount || 50; $("#f-deals-old").style.display = st.deals_old_alerts ? "" : "none"; $("#f-deals-region").value = st.deals_region || ""; $("#f-deals-cur").value = st.deals_currency || ""; $("#s-deals-keyshops").checked = st.deals_keyshops !== false;
   if (!(st.steam_api_key && st.steam_id) && !st.steam_skipped) $("#help-steam").open = true;
   if (S.miner_status !== "ok") $("#help-miner").open = true;
 }
@@ -2044,14 +2043,14 @@ document.addEventListener("click", async e => {
   if (b.dataset.dealf) { setDealFilter(b.dataset.dealf); renderDeals(); return; }
   if (b.id === "btn-deal-search") { searchDeals(); return; }
   if (b.dataset.act === "deal-search-close") { DEAL_SEARCH = null; dealSearchN++; renderDealSearch(); return; }
-  if (b.dataset.dealAlert) { b.disabled = true; await dealAlert(b.dataset.dealAlert, false); renderDeals(); return; }  // "Stop", under Alerts on
+  if (b.dataset.dealAlert) { b.disabled = true; await dealAlert(b.dataset.dealAlert); renderDeals(); return; }  // "Stop", under Alerts on
   if (b.dataset.dealWatch) {
     const id = b.dataset.dealWatch; b.disabled = true;
     try {
       await api("/api/deals/watch", { game: id });
       (DEAL_SEARCH && DEAL_SEARCH.rows || []).forEach(x => { if (String(x.appid) === id) x.watching = "added"; });
       renderDealSearch();
-      toast(S && S.settings.deals_enabled ? "Added, with alerts on. Checking its prices…" : "Added. Switch Deals on in Settings to watch its price.", "ok");
+      toast(S && S.settings.deals_enabled ? "Added. Checking its prices… Press Set my price to get an alert." : "Added. Switch Deals on in Settings to watch its price.", "ok");
       setTimeout(loadDeals, 600);
     } catch (err) { b.disabled = false; toast(err.message, "bad"); }
     return;

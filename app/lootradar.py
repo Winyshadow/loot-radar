@@ -279,7 +279,7 @@ def api_state():
     miner_running, miner_builtin_running = minerctl.run_state()  # one look at the process list
     return jsonify({
         "remote": remote,
-        "settings": settings,
+        "settings": {**settings, "deals_old_alerts": bool(deals.old_marks(cfg))},
         "games": games,
         "campaigns": state.get("campaigns") or [],
         "completed": list(reversed(state.get("completed_drops") or [])),
@@ -610,13 +610,12 @@ def api_deals_watch():
     appid = deals.appid_from(data.get("game", ""))
     if not appid:
         return _err("Paste a Steam store link (store.steampowered.com/app/…) or an app ID.")
-    extra = [int(x) for x in store.load_config().get("deals_extra") or []]
+    with store.edit_config() as cfg:
+        cfg["deals_alerts"] = sorted(deals.marked(cfg))  # first: a game you add has no alert until you set a price
+        extra = [int(x) for x in cfg.get("deals_extra") or [] if int(x) != appid]
+        cfg["deals_extra"] = extra if data.get("remove") else extra + [appid]
     if data.get("remove"):
-        extra = [x for x in extra if x != appid]
-    elif appid not in extra:
-        extra.append(appid)
-    store.update_config(deals_extra=extra)
-    deals.set_alert(appid, not data.get("remove"))  # picked by hand, so you want to hear about it
+        deals.set_alert(appid)
     if store.load_config().get("deals_enabled"):
         _bg(deals.check, True)
     return jsonify({"ok": True, "appid": appid})
@@ -624,20 +623,20 @@ def api_deals_watch():
 
 @app.post("/api/deals/alert")
 def api_deals_alert():
-    """"Set my price" on the Deals page: {"appid": 123, "on": true} for any sale,
-    with "price" and "currency" for your own price. "now": it's that price already."""
+    """"Set my price" on the Deals page: {"appid": 123, "price": 250, "currency": "ZAR"}, or {"appid": 123, "on": false}
+    to stop. "now": it's that price already."""
     data = request.get_json(force=True) or {}
     appid = deals.appid_from(str(data.get("appid") or ""))
     if not appid:
         return _err("Which game?")
     price = data.get("price")
-    if price is None:
-        deals.set_alert(appid, bool(data.get("on")))
+    if data.get("on") is False:
+        deals.set_alert(appid)
         return jsonify({"ok": True, "now": False})
     cur = str(data.get("currency") or "").upper()
     if isinstance(price, bool) or not isinstance(price, (int, float)) or not 0.01 <= price < 1e8 or not re.fullmatch(r"[A-Z]{3}", cur):
         return _err("Type a price, like 250.")
-    return jsonify({"ok": True, "now": deals.set_alert(appid, True, price, cur)})
+    return jsonify({"ok": True, "now": deals.set_alert(appid, price, cur)})
 
 
 @app.get("/api/alerts")
