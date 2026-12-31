@@ -9,7 +9,7 @@ html[data-season] nav.top > :is(.brand, .menu, .status) { position: relative; z-
 .deco { position: absolute; pointer-events: none; overflow: visible; }
 .deco svg { display: block; overflow: visible; }
 .garland { left: 0; right: 0; bottom: -38px; height: 52px; z-index: 3; }
-@media (max-width: 1420px) { .garland { bottom: -48px; } }  /* under the statuses */
+@media (max-width: 1680px) { .garland { bottom: -48px; } }  /* under the statuses */
 .garland .bulb { animation: twinkle 3.2s ease-in-out infinite; }
 @keyframes twinkle { 50% { opacity: .5; } }
 .flicker { animation: flicker 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }

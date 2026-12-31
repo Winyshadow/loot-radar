@@ -48,13 +48,13 @@ nav.top { position: sticky; top: 0; z-index: 40; display: grid; grid-template-co
 .menu a:focus-visible { outline-offset: -4px; }
 .menu .badge { padding: 4px 7px; background: var(--lime); color: var(--on-gold); font-size: 12px; line-height: 1; font-weight: 700; --cut: 4px; }
 .status { display: flex; justify-content: flex-end; align-items: center; gap: 16px; min-width: 0; font-size: 13.5px; color: var(--dim); }
-.dot { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--dim); font-size: 13.5px; font-weight: 500; white-space: nowrap; cursor: default; }
+.dot { flex: none; display: flex; align-items: center; gap: 7px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--dim); font-size: 13.5px; font-weight: 500; white-space: nowrap; cursor: default; }
 .dot i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #5d5864; }
 .dot.ok i { background: var(--lime); } .dot.warn i { background: var(--amber); } .dot.bad { color: var(--text); } .dot.bad i { background: var(--red); }
 .dot.live i { background: var(--lime); animation: pulse 1.6s infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(232, 197, 71, 0); } 0% { box-shadow: 0 0 0 0 rgba(232, 197, 71, .6); } }
 button.dot { flex: none; font-weight: 600; cursor: pointer; } button.dot:hover { color: var(--lime); }
-#c-muted { overflow: hidden; text-overflow: ellipsis; }
+#c-muted { display: block; flex: 0 1 auto; min-width: 62px; overflow: hidden; text-overflow: ellipsis; } #c-muted i { display: inline-block; margin: 0 7px 1px 0; }  /* the channel it watches can be long */
 .dock { display: none; }
 
 /* ---------- a page: one gold object, its name, one dry line, and its headings */
@@ -98,7 +98,7 @@ button.dot { flex: none; font-weight: 600; cursor: pointer; } button.dot:hover {
 .call:nth-of-type(odd) { grid-column: 1; text-align: right; } .call:nth-of-type(even) { grid-column: 3; text-align: left; }
 
 /* ---------- when it gets narrower */
-@media (max-width: 1420px) {
+@media (max-width: 1680px) {
   .status { grid-column: 1 / -1; justify-content: center; gap: 22px; margin: 0 calc(-1 * var(--side)); padding: 7px var(--side); border-top: 1px solid var(--line); }
 }
 @media (min-width: 761px) and (max-width: 1190px) { :root { --side: 20px; } .menu a img { display: none; } }  /* the logo and the menu need the room */
