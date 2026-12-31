@@ -285,7 +285,7 @@ const f=document.getElementById("f"),pin=document.getElementById("pin"),err=docu
 async function go(v){err.textContent="";
   const r=await fetch("/api/phone-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin:v})});
   const j=await r.json().catch(()=>({}));
-  if(r.ok&&j.ok){history.replaceState(null,"","/#/overview");location.reload();}else{err.textContent=j.error||"Couldn't sign in.";pin.select();}}
+  if(r.ok&&j.ok){history.replaceState(null,"","/#/home");location.reload();}else{err.textContent=j.error||"Couldn't sign in.";pin.select();}}
 f.addEventListener("submit",e=>{e.preventDefault();if(!/^\\d{6}$/.test(pin.value)){err.textContent="Type the 6-digit PIN.";return;}go(pin.value);});
 const m=location.hash.match(/pin-(\\d{6})/);if(m){pin.value=m[1];history.replaceState(null,"","/");go(m[1]);}
 </script></body></html>"""

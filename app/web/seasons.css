@@ -1,0 +1,206 @@
+/* ---------- seasonal looks (SEASONS in the script picks one; Settings → Preferences → Seasonal look)
+   html[data-season="<id>"] switches a season on. Elements marked data-only="<id>" show only then
+   (the festive pictures and decorations), elements marked data-hide="<id>" step aside. Decorations
+   never take clicks (pointer-events: none) and status colours keep their meaning: lime = fine,
+   amber = waiting, red = a problem. */
+.snow { position: fixed; inset: 0; z-index: 0; pointer-events: none; }  /* behind the page: never covers text */
+html[data-season] .shell { position: relative; z-index: 1; }
+html[data-season] nav.top > :is(.brand, .menu, .status) { position: relative; z-index: 2; }
+.deco { position: absolute; pointer-events: none; overflow: visible; }
+.deco svg { display: block; overflow: visible; }
+.garland { left: 0; right: 0; bottom: -38px; height: 52px; z-index: 3; }
+@media (max-width: 1420px) { .garland { bottom: -48px; } }  /* under the statuses */
+.garland .bulb { animation: twinkle 3.2s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .5; } }
+.flicker { animation: flicker 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes flicker { 30% { transform: scale(.94, 1.06); } 60% { transform: scale(1.04, .95); } }
+.season-hat { position: absolute; left: -11px; top: -16px; width: 36px; height: 31px; pointer-events: none; transform: rotate(-18deg); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
+html:is([data-season="christmas"], [data-season="halloween"], [data-season="easter"]) :is(.brand .by b, :is(.lead, .hero) h1) { color: transparent; -webkit-background-clip: text; background-clip: text; }
+.nav-l { left: 0; top: 0; width: 240px; height: 64px; z-index: 1; }
+.nav-r { right: 0; top: 0; width: 230px; height: 64px; z-index: 1; }
+.x-corner { position: fixed; bottom: 0; width: 210px; height: 137px; z-index: 35; pointer-events: none; }
+html[data-season]:not([data-season="newyear"]) body { padding-bottom: 150px; }  /* room to scroll anything clear of the corner decorations */
+html[data-season]:not([data-season="newyear"]).in-app body { padding-bottom: 0; }
+html[data-season]:not([data-season="newyear"]).in-app .shell { padding-bottom: 150px; }
+.x-corner.l { left: 0; } .x-corner.r { right: 0; }
+.x-ground { position: fixed; left: 0; right: 0; bottom: 0; height: 18px; z-index: 34; pointer-events: none; background: var(--x-drift) left bottom / 160px 18px repeat-x; }
+html.in-app .x-corner.r { right: 12px; } html.in-app .x-ground { right: 12px; }  /* leave the scrollbar free */
+@media (max-width: 760px) { .x-corner, .nav-r { display: none; } .x-ground { bottom: calc(64px + env(safe-area-inset-bottom)); } }
+/* the present opens a little every few seconds: the lid lifts, golden light and sparks come out */
+.gift-lid { animation: gift-lid 6s ease-in-out infinite; transform-box: fill-box; transform-origin: 12% 88%; }
+@keyframes gift-lid { 0%, 34%, 90%, 100% { transform: none; } 50%, 74% { transform: translateY(-9px) rotate(-5deg); } 62% { transform: translateY(-11px) rotate(-6.5deg); } }
+.gift-glow { opacity: 0; animation: gift-glow 6s ease-in-out infinite; }
+@keyframes gift-glow { 0%, 36%, 88%, 100% { opacity: 0; } 52%, 72% { opacity: 1; } 62% { opacity: .85; } }
+.gift-spark { opacity: 0; animation: gift-spark 6s ease-out infinite; transform-box: fill-box; }
+@keyframes gift-spark { 0%, 46% { opacity: 0; transform: translateY(0); } 54% { opacity: 1; } 86% { opacity: 0; transform: translateY(-38px); } 100% { opacity: 0; transform: translateY(-38px); } }
+@media (prefers-reduced-motion: reduce) { .garland .bulb, .flicker, .gift-lid, .gift-glow, .gift-spark { animation: none; } }
+
+/* Christmas: berry red and gold, a present, an advent wreath, a gold star, a snow globe, pine
+   branches, fairy lights, snow along the cards and the bottom of the window */
+html:not([data-season="christmas"]) [data-only~="christmas"] { display: none !important; }
+html[data-season="christmas"] [data-hide~="christmas"] { display: none !important; }
+html[data-season="christmas"] { --gold: #f2c14e; --bg0: #061520; --bg1: #0a2232;
+  --glass: rgba(13, 42, 58, .62); --glass2: rgba(18, 55, 74, .55); --glass3: rgba(24, 68, 90, .45); }  /* navy panels: black ones clash with the snow */
+html.in-app[data-season="christmas"] nav.top { background: linear-gradient(180deg, var(--chrome) 0, #0a2232 26px); }
+html[data-season="christmas"] body {
+  background:
+    radial-gradient(760px 520px at 8% 0%, rgba(255, 196, 90, .07), transparent 62%),
+    radial-gradient(760px 560px at 96% 100%, rgba(255, 80, 100, .08), transparent 62%),
+    radial-gradient(900px 600px at 12% 88%, rgba(110, 170, 200, .12), transparent 60%),
+    radial-gradient(800px 600px at 55% 70%, rgba(30, 110, 150, .22), transparent 65%),
+    radial-gradient(1000px 700px at 95% 0%, rgba(25, 100, 140, .3), transparent 60%),
+    linear-gradient(160deg, var(--bg1), var(--bg0) 70%);
+  background-attachment: fixed;
+}
+html[data-season="christmas"] .brand .by b { background-image: linear-gradient(90deg, #ff8a96, #ffd27a); }
+html[data-season="christmas"] :is(.lead, .hero) h1 { background-image: linear-gradient(180deg, #ffffff 35%, #f2dcae); }
+html[data-season="christmas"] :is(.lead, .hero) h1::after { content: ""; display: inline-block; width: .78em; height: .78em; margin-left: .35em; vertical-align: -.04em; background: var(--x-flake) center / contain no-repeat; opacity: .6; }
+/* menu, buttons, filters: gold instead of lime where it's only decoration */
+html[data-season="christmas"] button.lime { background: linear-gradient(180deg, #ffd96b, #f0a526); border-color: #ffd36a; color: #2a1600; box-shadow: 0 0 24px rgba(255, 190, 60, .3); }
+html[data-season="christmas"] button.lime:hover { background: linear-gradient(180deg, #ffe48f, #f6b33a); }
+html[data-season="christmas"] #btn-check::before { content: ""; display: inline-block; width: 16px; height: 16px; margin: -3px 7px 0 -3px; vertical-align: middle; background: var(--x-gift-ic) center / contain no-repeat; }
+html[data-season="christmas"] button:not(.lime):hover { border-color: rgba(242, 193, 78, .6); }
+html[data-season="christmas"] .pill.on { background: rgba(242, 193, 78, .14); border-color: rgba(242, 193, 78, .7); color: var(--gold); }
+/* progress bars: green into gold, the big one with candy-cane ends */
+html[data-season="christmas"] .bar b { background: linear-gradient(90deg, #36b24a, #9fe04a 65%, #ffc94d); box-shadow: 0 0 12px rgba(255, 201, 77, .28); }
+html[data-season="christmas"] .bigbar b { background: repeating-linear-gradient(-50deg, #fff 0 6px, #e3263b 6px 12px) left / 30px 100% no-repeat,
+    repeating-linear-gradient(-50deg, #fff 0 6px, #e3263b 6px 12px) right / 30px 100% no-repeat, linear-gradient(90deg, #2fb34a, #8ee04a); box-shadow: 0 0 18px rgba(120, 220, 90, .35); }
+/* cards: a few faint snowflakes, snow along the bottom edge, holly on some, a little tree on one */
+html[data-season="christmas"] :is(.stat, .ncard) { background-image: var(--x-flakes), linear-gradient(180deg, rgba(14, 44, 62, .78), rgba(8, 28, 42, .9)); }
+html[data-season="christmas"] :is(.stat, .ncard)::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 16px; pointer-events: none; background: var(--x-drift) left bottom / 160px 16px repeat-x; opacity: .9; }
+html[data-season="christmas"] :is(.stat:nth-child(odd), #now-drop, #now-chan)::after { height: 40px; background: var(--x-holly) right 10px bottom 3px / 50px auto no-repeat, var(--x-drift) left bottom / 160px 16px repeat-x; }
+html[data-season="christmas"] #now-points::after { height: 104px; background: var(--x-tree) right 8px bottom 0 / auto 100px no-repeat, var(--x-drift) left bottom / 160px 16px repeat-x; }
+html[data-season] .ncard > * { position: relative; z-index: 1; }
+html[data-season="christmas"] .stat:hover { border-color: rgba(242, 193, 78, .45); }
+html[data-season="christmas"] .ndrop .rimg { border-color: rgba(242, 193, 78, .65); box-shadow: 0 0 16px rgba(242, 193, 78, .22); }
+html[data-season="christmas"] .chan { position: relative; }
+html[data-season="christmas"] .chan::before { content: ""; position: absolute; left: -12px; top: -17px; width: 40px; height: 34px; z-index: 2; pointer-events: none;
+    background: var(--x-hat) center / contain no-repeat; transform: rotate(-20deg); filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
+@media (max-width: 760px) {  /* phones: no corner presents, so the usual room above the dock */
+  html[data-season] body { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+  html[data-season].in-app .shell { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+/*S:css*/
+:root {
+  --e-ground: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 160 16%22%3E%3Cpath d=%22M0 16V10L12 7L22 9L34 5L46 8L58 6L70 9L84 4L96 8L110 6L124 9L136 5L150 8L160 10V16Z%22 fill=%22%231a1420%22/%3E%3Cpath d=%22M0 10L12 7L22 9L34 5L46 8L58 6L70 9L84 4L96 8L110 6L124 9L136 5L150 8L160 10%22 fill=%22none%22 stroke=%22%237a6a6a%22 stroke-opacity=%22.5%22 stroke-width=%221%22/%3E%3C/svg%3E");
+  --e-lily: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-30 -30 70 56%22%3E%3Cpath d=%22M-6 26 Q-12 6 -20 -6 M2 26 Q8 4 24 -2%22 stroke=%22%233f7a35%22 stroke-width=%223%22 fill=%22none%22/%3E%3Cg transform=%22translate%28-4 0%29 scale%28.9 .7%29%22%3E%3Cpath transform=%22rotate%280%29%22 d=%22M0 0C5 -5 6 -15 1 -24C0 -25.5 -.5 -25.5 -1 -24C-6 -15 -5 -5 0 0Z%22 fill=%22%23f8f4ea%22 stroke=%22%23d8d0b8%22 stroke-width=%22.5%22/%3E%3Cpath transform=%22rotate%2875%29%22 d=%22M0 0C5 -5 6 -15 1 -24C0 -25.5 -.5 -25.5 -1 -24C-6 -15 -5 -5 0 0Z%22 fill=%22%23f8f4ea%22 stroke=%22%23d8d0b8%22 stroke-width=%22.5%22/%3E%3Cpath transform=%22rotate%28120%29%22 d=%22M0 0C5 -5 6 -15 1 -24C0 -25.5 -.5 -25.5 -1 -24C-6 -15 -5 -5 0 0Z%22 fill=%22%23f8f4ea%22 stroke=%22%23d8d0b8%22 stroke-width=%22.5%22/%3E%3Cpath transform=%22rotate%28195%29%22 d=%22M0 0C5 -5 6 -15 1 -24C0 -25.5 -.5 -25.5 -1 -24C-6 -15 -5 -5 0 0Z%22 fill=%22%23f8f4ea%22 stroke=%22%23d8d0b8%22 stroke-width=%22.5%22/%3E%3Cpath transform=%22rotate%28240%29%22 d=%22M0 0C5 -5 6 -15 1 -24C0 -25.5 -.5 -25.5 -1 -24C-6 -15 -5 -5 0 0Z%22 fill=%22%23f8f4ea%22 stroke=%22%23d8d0b8%22 stroke-width=%22.5%22/%3E%3Cpath transform=%22rotate%28315%29%22 d=%22M0 0C5 -5 6 -15 1 -24C0 -25.5 -.5 -25.5 -1 -24C-6 -15 -5 -5 0 0Z%22 fill=%22%23f8f4ea%22 stroke=%22%23d8d0b8%22 stroke-width=%22.5%22/%3E%3Ccircle r=%225%22 fill=%22%23cfe7a0%22/%3E%3Ccircle r=%222.6%22 fill=%22%239cc65a%22/%3E%3C/g%3E%3Cg transform=%22translate%2820 8%29 scale%28.6 .48%29 rotate%2830%29%22%3E%3Cpath transform=%22rotate%280%29%22 d=%22M0 0C5 -5 6 -15 1 -24C0 -25.5 -.5 -25.5 -1 -24C-6 -15 -5 -5 0 0Z%22 fill=%22%23f8f4ea%22 stroke=%22%23d8d0b8%22 stroke-width=%22.5%22/%3E%3Cpath transform=%22rotate%2875%29%22 d=%22M0 0C5 -5 6 -15 1 -24C0 -25.5 -.5 -25.5 -1 -24C-6 -15 -5 -5 0 0Z%22 fill=%22%23f8f4ea%22 stroke=%22%23d8d0b8%22 stroke-width=%22.5%22/%3E%3Cpath transform=%22rotate%28120%29%22 d=%22M0 0C5 -5 6 -15 1 -24C0 -25.5 -.5 -25.5 -1 -24C-6 -15 -5 -5 0 0Z%22 fill=%22%23f8f4ea%22 stroke=%22%23d8d0b8%22 stroke-width=%22.5%22/%3E%3Cpath transform=%22rotate%28195%29%22 d=%22M0 0C5 -5 6 -15 1 -24C0 -25.5 -.5 -25.5 -1 -24C-6 -15 -5 -5 0 0Z%22 fill=%22%23f8f4ea%22 stroke=%22%23d8d0b8%22 stroke-width=%22.5%22/%3E%3Cpath transform=%22rotate%28240%29%22 d=%22M0 0C5 -5 6 -15 1 -24C0 -25.5 -.5 -25.5 -1 -24C-6 -15 -5 -5 0 0Z%22 fill=%22%23f8f4ea%22 stroke=%22%23d8d0b8%22 stroke-width=%22.5%22/%3E%3Cpath transform=%22rotate%28315%29%22 d=%22M0 0C5 -5 6 -15 1 -24C0 -25.5 -.5 -25.5 -1 -24C-6 -15 -5 -5 0 0Z%22 fill=%22%23f8f4ea%22 stroke=%22%23d8d0b8%22 stroke-width=%22.5%22/%3E%3Ccircle r=%225%22 fill=%22%23cfe7a0%22/%3E%3Ccircle r=%222.6%22 fill=%22%239cc65a%22/%3E%3C/g%3E%3C/svg%3E");
+  --h-ground: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 160 16%22%3E%3Cpath d=%22M0 16V11C30 8 60 12 90 10C120 8 140 12 160 11V16Z%22 fill=%22%23120a1a%22/%3E%3Cpath d=%22M0 16 L1.5 12 L3 16M4 16 L5.5 12 L7 16M8 16 L9.5 12 L11 16M12 16 L13.5 12 L15 16M16 16 L17.5 12 L19 16M20 16 L21.5 12 L23 16M24 16 L25.5 12 L27 16M28 16 L29.5 12 L31 16M32 16 L33.5 12 L35 16M36 16 L37.5 12 L39 16M40 16 L41.5 12 L43 16M44 16 L45.5 12 L47 16M48 16 L49.5 12 L51 16M52 16 L53.5 12 L55 16M56 16 L57.5 12 L59 16M60 16 L61.5 12 L63 16M64 16 L65.5 12 L67 16M68 16 L69.5 12 L71 16M72 16 L73.5 12 L75 16M76 16 L77.5 12 L79 16M80 16 L81.5 12 L83 16M84 16 L85.5 12 L87 16M88 16 L89.5 12 L91 16M92 16 L93.5 12 L95 16M96 16 L97.5 12 L99 16M100 16 L101.5 12 L103 16M104 16 L105.5 12 L107 16M108 16 L109.5 12 L111 16M112 16 L113.5 12 L115 16M116 16 L117.5 12 L119 16M120 16 L121.5 12 L123 16M124 16 L125.5 12 L127 16M128 16 L129.5 12 L131 16M132 16 L133.5 12 L135 16M136 16 L137.5 12 L139 16M140 16 L141.5 12 L143 16M144 16 L145.5 12 L147 16M148 16 L149.5 12 L151 16M152 16 L153.5 12 L155 16M156 16 L157.5 12 L159 16%22 fill=%22%23120a1a%22/%3E%3C/svg%3E");
+  --h-pumpkin: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-24 -20 48 34%22%3E%3Cg transform=%22translate%280 0%29%22%3E%3Cellipse cx=%22-13.6%22 cy=%220%22 rx=%2210%22 ry=%2215%22 fill=%22%23c0560c%22 stroke=%22%238a3206%22 stroke-opacity=%22.55%22 stroke-width=%220.5%22/%3E%3Cellipse cx=%2213.6%22 cy=%220%22 rx=%2210%22 ry=%2215%22 fill=%22%23c0560c%22 stroke=%22%238a3206%22 stroke-opacity=%22.55%22 stroke-width=%220.5%22/%3E%3Cellipse cx=%22-8%22 cy=%220%22 rx=%2212%22 ry=%2215%22 fill=%22%23f07418%22 stroke=%22%238a3206%22 stroke-opacity=%22.55%22 stroke-width=%220.5%22/%3E%3Cellipse cx=%228%22 cy=%220%22 rx=%2212%22 ry=%2215%22 fill=%22%23f07418%22 stroke=%22%238a3206%22 stroke-opacity=%22.55%22 stroke-width=%220.5%22/%3E%3Cellipse cx=%220%22 cy=%220%22 rx=%2212%22 ry=%2215%22 fill=%22%23f07418%22 stroke=%22%238a3206%22 stroke-opacity=%22.55%22 stroke-width=%220.5%22/%3E%3Cellipse cx=%22-4.8%22 cy=%22-6.6%22 rx=%222.8%22 ry=%223.6%22 fill=%22%23fff%22 opacity=%22.18%22/%3E%3Cpath transform=%22translate%280 -13.8%29 scale%280.400%29%22 d=%22M-4 2 C-6 -8 -2 -16 8 -20 L11 -16 C4 -13 3 -6 5 2 Z%22 fill=%22%235a7a2a%22 stroke=%22%2334501a%22 stroke-width=%221%22/%3E%3Cg transform=%22scale%280.385%29%22 class=%22lantern%22 fill=%22%23ffc030%22%3E%3Cpath d=%22M-28 -6 L-10 -10 L-20 -24 Z%22/%3E%3Cpath d=%22M10 -10 L28 -6 L20 -24 Z%22/%3E%3Cpath d=%22M-6 4 L6 4 L0 -5 Z%22/%3E%3Cpath d=%22M-32 10 C-20 24 20 24 32 10 L28 20 L22 16 L16 24 L8 19 L0 26 L-8 19 L-16 24 L-22 16 L-28 20 Z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --h-web: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Cg fill=%22none%22 stroke=%22%23d8c8f0%22 stroke-opacity=%22.45%22 stroke-width=%22.8%22%3E%3Cpath d=%22M100 0 L0 0%22/%3E%3Cpath d=%22M100 0 L4.9 30.9%22/%3E%3Cpath d=%22M100 0 L19.1 58.8%22/%3E%3Cpath d=%22M100 0 L41.2 80.9%22/%3E%3Cpath d=%22M100 0 L69.1 95.1%22/%3E%3Cpath d=%22M100 0 L100 100%22/%3E%3Cpath d=%22M82 0Q83.6 2.6 82.9 5.6Q85.2 7.5 85.4 10.6Q88.3 11.7 89.4 14.6Q92.5 14.8 94.4 17.1Q97.4 16.4 100 18%22/%3E%3Cpath d=%22M66 0Q69.1 4.9 67.7 10.5Q72.1 14.2 72.5 20Q77.9 22.1 80 27.5Q85.8 27.9 89.5 32.3Q95.1 30.9 100 34%22/%3E%3Cpath d=%22M48 0Q52.7 7.5 50.5 16.1Q57.4 21.7 57.9 30.6Q66.2 33.8 69.4 42.1Q78.3 42.6 83.9 49.5Q92.5 47.3 100 52%22/%3E%3Cpath d=%22M28 0Q34.6 10.4 31.5 22.2Q41 30.1 41.8 42.3Q53.2 46.8 57.7 58.2Q69.9 59 77.8 68.5Q89.6 65.4 100 72%22/%3E%3C/g%3E%3Ccircle cx=%2280%22 cy=%2230%22 r=%222.4%22 fill=%22%232a1a3a%22/%3E%3Cpath d=%22M80 30 V0%22 stroke=%22%23d8c8f0%22 stroke-opacity=%22.4%22 stroke-width=%22.5%22/%3E%3C/svg%3E");
+}
+/* shared by the seasons with a scene across the top (Easter, Halloween) and their small movements */
+.x-scene { position: absolute; left: 0; right: 0; top: 0; height: 190px; z-index: 0; pointer-events: none; overflow: hidden; border-radius: var(--r-xl) var(--r-xl) 0 0;
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent); mask-image: linear-gradient(180deg, #000 62%, transparent); }
+html.in-app .x-scene { border-radius: 0; }
+.x-scene svg { display: block; width: 130%; }  /* the moon and the hill stand beside the page's name, not behind it */
+html[data-season] .shell > :not(.x-scene) { position: relative; z-index: 1; }
+.pulse { animation: pulse-glow 3.2s ease-in-out infinite; }
+@keyframes pulse-glow { 50% { opacity: .55; } }
+.lantern { animation: lantern 2.4s ease-in-out infinite; }
+@keyframes lantern { 20% { opacity: .78; } 35% { opacity: 1; } 55% { opacity: .88; } 70% { opacity: 1; } }
+.sand { animation: sand .5s linear infinite; }
+@keyframes sand { to { stroke-dashoffset: -10; } }
+.page-flip { transform-box: view-box; transform-origin: 120px 64px; animation: page-flip 9s ease-in-out infinite; }
+@keyframes page-flip { 0%, 55% { transform: scaleX(1); } 68% { transform: translateY(-5px) scaleX(.02); } 80%, 100% { transform: scaleX(-1); } }
+.bat { animation: bat-fly 24s linear infinite; }
+@keyframes bat-fly { 0% { transform: translate(-60px, 0); } 25% { transform: translate(400px, -14px); } 50% { transform: translate(800px, 6px); } 75% { transform: translate(1200px, -10px); } 100% { transform: translate(1660px, 0); } }
+.wing { animation: flap .32s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes flap { to { transform: scaleY(.35); } }
+@media (prefers-reduced-motion: reduce) { .pulse, .lantern, .sand, .page-flip, .bat, .wing { animation: none; } }
+
+/* Easter (Holy Week to the Sunday after Easter): sunrise over three crosses, gold and purple, lilies, light rising */
+html:not([data-season="easter"]) [data-only~="easter"] { display: none !important; }
+html[data-season="easter"] [data-hide~="easter"] { display: none !important; }
+html[data-season="easter"] { --gold: #f2c14e; --bg0: #0e0b13; --bg1: #1b1522; --line: rgba(255, 228, 196, .1); --line2: rgba(255, 228, 196, .18);
+  --dim: #b6a9b8; --faint: #7e7084; --glass: rgba(30, 22, 38, .62); --glass2: rgba(40, 30, 50, .6); --glass3: rgba(70, 52, 82, .5); }
+html[data-season="easter"] body {
+  background: radial-gradient(900px 520px at 66% 0%, rgba(255, 196, 90, .14), transparent 62%), radial-gradient(800px 600px at 8% 90%, rgba(140, 80, 220, .14), transparent 62%),
+    radial-gradient(900px 700px at 90% 90%, rgba(255, 150, 80, .06), transparent 60%), linear-gradient(160deg, var(--bg1), var(--bg0) 70%);
+  background-attachment: fixed; }
+html.in-app[data-season="easter"] nav.top { background: linear-gradient(180deg, var(--chrome) 0, #17121d 26px); }
+html[data-season="easter"] :is(.lead, .hero) h1 { background-image: linear-gradient(180deg, #ffffff 40%, #f3dfb6); text-shadow: none; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .6)); }
+html[data-season="easter"] .brand img { box-shadow: 0 0 0 2px rgba(242, 193, 78, .7), 0 0 18px rgba(242, 193, 78, .5); }
+html[data-season="easter"] .brand .by b { background-image: linear-gradient(90deg, #c486ff, #ffd27a); }
+html[data-season="easter"] :is(.panel, .ncard, .sect, .card) { background-color: rgba(30, 22, 38, .72); }
+html[data-season="easter"] :is(.stat, .ncard) { background-image: linear-gradient(180deg, rgba(40, 30, 50, .8), rgba(20, 15, 28, .92)); }
+html[data-season="easter"] button.lime { background: linear-gradient(180deg, #ffd96b, #f0a526); border-color: #ffd36a; color: #2a1600; box-shadow: 0 0 24px rgba(255, 190, 60, .3); }
+html[data-season="easter"] button.lime:hover { background: linear-gradient(180deg, #ffe48f, #f6b33a); }
+html[data-season="easter"] button:not(.lime):hover { border-color: rgba(242, 193, 78, .6); }
+html[data-season="easter"] .head .pillbox { background: rgba(22, 16, 28, .92); }
+html[data-season="easter"] .pill.on { background: rgba(242, 193, 78, .14); border-color: rgba(242, 193, 78, .7); color: var(--gold); }
+html[data-season="easter"] .bar b { background: linear-gradient(90deg, #7b3fe0, #b26cff 60%, #ffc94d); box-shadow: 0 0 12px rgba(178, 108, 255, .35); }
+html[data-season="easter"] .bigbar b { background: linear-gradient(90deg, #6a2fd0, #a65cff 70%, #ffc94d); box-shadow: 0 0 18px rgba(178, 108, 255, .45); }
+html[data-season="easter"] .ndrop .rimg { border-color: rgba(242, 193, 78, .65); box-shadow: 0 0 16px rgba(242, 193, 78, .22); }
+html[data-season="easter"] .stat:hover { border-color: rgba(242, 193, 78, .45); }
+html[data-season="easter"] :is(.stat, .ncard)::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 16px; pointer-events: none; background: var(--e-ground) left bottom / 160px 16px repeat-x; }
+html[data-season="easter"] :is(.stat:nth-child(4), #now-points)::after { height: 60px; background: var(--e-lily) right 6px bottom 2px / 76px auto no-repeat, var(--e-ground) left bottom / 160px 16px repeat-x; }
+
+/* Halloween (October): a full moon over a haunted house, bats, purple and pumpkin orange, embers rising */
+html:not([data-season="halloween"]) [data-only~="halloween"] { display: none !important; }
+html[data-season="halloween"] [data-hide~="halloween"] { display: none !important; }
+html[data-season="halloween"] { --gold: #ff9a2e; --bg0: #0b0612; --bg1: #1a0d29; --line: rgba(214, 180, 255, .11); --line2: rgba(214, 180, 255, .2);
+  --dim: #ad9cc0; --faint: #76658a; --glass: rgba(28, 14, 40, .62); --glass2: rgba(38, 20, 56, .6); --glass3: rgba(70, 40, 100, .5); }
+html[data-season="halloween"] body {
+  background: radial-gradient(900px 520px at 68% 0%, rgba(155, 77, 255, .2), transparent 62%), radial-gradient(800px 600px at 6% 92%, rgba(255, 120, 30, .08), transparent 62%),
+    radial-gradient(900px 700px at 94% 94%, rgba(155, 77, 255, .12), transparent 60%), linear-gradient(160deg, var(--bg1), var(--bg0) 70%);
+  background-attachment: fixed; }
+html.in-app[data-season="halloween"] nav.top { background: linear-gradient(180deg, var(--chrome) 0, #150a20 26px); }
+html[data-season="halloween"] :is(.lead, .hero) h1 { background-image: linear-gradient(180deg, #ffd27a 10%, #ff7a1a); filter: drop-shadow(0 0 12px rgba(255, 120, 30, .35)); }
+html[data-season="halloween"] .brand img { visibility: hidden; }
+.season-pumpkin { position: absolute; left: -4px; top: 50%; width: 42px; height: 42px; margin-top: -21px; pointer-events: none; filter: drop-shadow(0 0 8px rgba(255, 140, 30, .45)); }
+html[data-season="halloween"] .brand .by b { background-image: linear-gradient(90deg, #c486ff, #ff9a2e); }
+html[data-season="halloween"] :is(.panel, .ncard, .sect, .card) { background-color: rgba(28, 14, 40, .74); }
+html[data-season="halloween"] :is(.stat, .ncard) { background-image: linear-gradient(180deg, rgba(38, 20, 56, .82), rgba(18, 9, 28, .92)); }
+html[data-season="halloween"] :is(.stat:nth-child(4), #now-points) { background-image: var(--h-web), linear-gradient(180deg, rgba(38, 20, 56, .82), rgba(18, 9, 28, .92)); background-size: 84px auto, auto; background-position: right top, 0 0; background-repeat: no-repeat; }
+html[data-season="halloween"] button.lime { background: linear-gradient(180deg, #ffbe5c, #ff7a1a); border-color: #ffb050; color: #2a0e00; box-shadow: 0 0 24px rgba(255, 120, 30, .35); }
+html[data-season="halloween"] button.lime:hover { background: linear-gradient(180deg, #ffcc7a, #ff8c30); }
+html[data-season="halloween"] button:not(.lime):hover { border-color: rgba(255, 154, 46, .6); }
+html[data-season="halloween"] .head .pillbox { background: rgba(22, 10, 32, .92); }
+html[data-season="halloween"] .pill.on { background: rgba(255, 140, 40, .14); border-color: rgba(255, 154, 46, .7); color: var(--gold); }
+html[data-season="halloween"] .bar b { background: linear-gradient(90deg, #ff5e1a, #ff9a2e 70%, #ffd25a); box-shadow: 0 0 12px rgba(255, 120, 30, .35); }
+html[data-season="halloween"] .bigbar b { background: linear-gradient(90deg, #e8480e, #ff8a1f 70%, #ffc94d); box-shadow: 0 0 18px rgba(255, 120, 30, .5); }
+html[data-season="halloween"] .ndrop .rimg { border-color: rgba(255, 154, 46, .65); box-shadow: 0 0 16px rgba(255, 140, 40, .25); }
+html[data-season="halloween"] .stat:hover { border-color: rgba(255, 154, 46, .45); }
+html[data-season="halloween"] :is(.stat, .ncard)::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 16px; pointer-events: none; background: var(--h-ground) left bottom / 160px 16px repeat-x; }
+html[data-season="halloween"] :is(.stat:nth-child(4), #now-points)::after { height: 44px; background: var(--h-pumpkin) right 8px bottom 2px / 54px auto no-repeat, var(--h-ground) left bottom / 160px 16px repeat-x; }
+/* New Year (January): a big banner above Overview (a neon city with fireworks; art in brand/new-year) and gold accents, on the normal background */
+html:not([data-season="newyear"]) [data-only~="newyear"] { display: none !important; }
+html[data-season="newyear"] [data-hide~="newyear"] { display: none !important; }
+html[data-season="newyear"] { --gold: #f2c14e; }
+.ny-banner { position: relative; overflow: hidden; margin: 18px 6px 0; min-height: clamp(244px, 19vw, 320px); display: flex; background: #00040c;
+  border-radius: var(--r-xl); box-shadow: 0 0 34px rgba(0, 229, 255, .1), 0 0 60px rgba(255, 45, 200, .07), 0 18px 40px rgba(0, 0, 0, .35); }
+.ny-banner::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
+  background: linear-gradient(110deg, rgba(0, 229, 255, .45), rgba(255, 45, 200, .45) 30%, #ffe9a6 45%, rgba(0, 229, 255, .45) 60%, rgba(255, 45, 200, .45) 80%, rgba(0, 229, 255, .45)) 0 0 / 300% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: ny-edge 9s linear infinite; }
+@keyframes ny-edge { from { background-position: 100% 0; } to { background-position: -200% 0; } }
+/* the city: its left half sticks to the left edge and its right half to the right, so a phone sees the towers too */
+.ny-sky { position: absolute; inset: 0; pointer-events: none; container-type: size; }
+.ny-city { position: absolute; top: 0; bottom: 0; left: 0; width: calc(50% + 1px); background: url("/brand/new-year/city.png") 0 63% / max(100cqw, 720px) auto no-repeat; }
+.ny-city + .ny-city { left: auto; right: 0; background-position-x: 100%; }
+/* one firework: a spark climbs from the skyline, then the burst opens, hangs, sinks and fades, with its light on the water */
+.ny-fw { position: absolute; left: var(--x); top: var(--y); --s: var(--big); --t: 7.5s; }
+.ny-fw * { position: absolute; animation: var(--t) linear var(--d) infinite both; }
+.ny-fw img { width: var(--s); height: var(--s); left: calc(var(--s) / -2); top: calc(var(--s) / -2); animation-name: ny-burst; }
+.ny-fw i { left: -1px; top: 0; width: 2px; height: 16px; border-radius: 2px; background: linear-gradient(#fff, var(--c) 40%, transparent); animation-name: ny-rise; }
+.ny-fw b { width: calc(var(--s) * 1.1); height: 32cqh; left: calc(var(--s) * -.55); top: calc(63.5cqh - var(--y)); background: linear-gradient(var(--c), transparent); -webkit-mask: radial-gradient(50% 100% at 50% 0, #000, transparent); mask: radial-gradient(50% 100% at 50% 0, #000, transparent); animation-name: ny-glow; }
+@keyframes ny-rise { 0% { opacity: 0; transform: translateY(calc(61cqh - var(--y))); animation-timing-function: cubic-bezier(.15, .7, .4, 1); } 2% { opacity: 1; } 12% { opacity: .9; transform: none; } 13%, 100% { opacity: 0; transform: none; } }
+@keyframes ny-burst { 0%, 12% { opacity: 0; transform: scale(.05); animation-timing-function: cubic-bezier(.1, .75, .25, 1); } 14% { opacity: 1; } 32% { opacity: 1; transform: scale(1); animation-timing-function: ease-in; } 42% { opacity: .85; } 62%, 100% { opacity: 0; transform: scale(1.06) translateY(12px); } }
+@keyframes ny-glow { 0%, 12% { opacity: 0; } 16% { opacity: .26; } 32% { opacity: .18; } 60%, 100% { opacity: 0; } }
+.ny-text { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; padding: 24px 40px 18px; }
+.ny-kicker { font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 1.1; letter-spacing: .3em; margin-right: -.3em; text-transform: uppercase; color: #fff; text-shadow: 0 0 8px rgba(255, 45, 200, .9), 0 0 24px rgba(255, 45, 200, .6); }
+.ny-year { display: flex; justify-content: center; gap: 2px; margin: 4px 0 auto; filter: drop-shadow(0 0 12px rgba(0, 229, 255, .45)); }
+.ny-year img { height: 112px; display: block; }
+.ny-text p { margin: 0; font-family: var(--display); font-size: 14px; line-height: 1.55; letter-spacing: .06em; color: #f4eee3; text-shadow: 0 0 3px #00040c, 0 0 8px #00040c, 0 0 16px #00040c; text-wrap: balance; }
+html.asleep .ny-banner :is(img, i, b), html.asleep .ny-banner::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ny-fw *, .ny-banner::after { animation: none; } .ny-fw i, .ny-fw b, .ny-fw.extra { display: none; } }
+@media (max-width: 1020px) { .ny-fw.wide { display: none; } }
+@media (max-width: 760px) { .ny-text { padding: 20px 16px 14px; } .ny-kicker { font-size: 15px; letter-spacing: .22em; margin-right: -.22em; } .ny-year { margin-top: 8px; } .ny-year img { height: 66px; } .ny-text p { font-size: 12px; letter-spacing: .03em; }
+  .ny-fw { --s: calc(var(--big) * .52); } }
+html[data-season="newyear"] .head .pillbox { background: rgba(17, 16, 20, .92); }
+html[data-season="newyear"] button.lime { background: linear-gradient(180deg, #ffe08a, #f2b33a); border-color: #ffd36a; color: #2a1600; box-shadow: 0 0 22px rgba(255, 190, 60, .28); }
+html[data-season="newyear"] button.lime:hover { background: linear-gradient(180deg, #ffe9a6, #f6c050); }
+html[data-season="newyear"] .pill.on { background: rgba(242, 193, 78, .14); border-color: rgba(242, 193, 78, .7); color: var(--gold); }
+html[data-season="newyear"] .bar b { background: linear-gradient(90deg, #d99a2a, #f2c14e 60%, #fff0b0); box-shadow: 0 0 12px rgba(242, 193, 78, .3); }
+html[data-season="newyear"] .bigbar b { background: linear-gradient(90deg, #c8861e, #f2c14e 70%, #fff0b0); box-shadow: 0 0 18px rgba(242, 193, 78, .4); }
+html[data-season="newyear"] .stat:hover { border-color: rgba(242, 193, 78, .45); }
+/*/S:css*/

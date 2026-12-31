@@ -1,0 +1,141 @@
+/* Loot Radar's look since 3.0: black, bone white and koban gold, cut corners, one gold object on every page.
+   old.css has what hasn't been redrawn yet; seasons.css has the seasonal looks. */
+@font-face { font-family: "Loot Radar Display"; src: url("/fonts/lootradar-display-regular.woff") format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Loot Radar Display"; src: url("/fonts/lootradar-display-bold.woff") format("woff"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Manrope"; src: url("/fonts/manrope.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }  /* its licence is next to it */
+:root {
+  color-scheme: dark;
+  --bg0: #070708; --bg1: #0b0b0d; --bg2: #15141a; --up: #26242c;  /* page, menu, card, button */
+  --text: #efe8dc; --dim: #a9a2ad; --faint: #6f6873;  /* faint: decoration only, use dim for text */
+  --line: rgba(239, 232, 220, .08); --line2: rgba(239, 232, 220, .15);
+  --lime: #e8c547; --lime2: #c9a32e; --on-gold: #1a1404;  /* "lime" is the accent's old name: it's koban gold */
+  --amber: #f4c25a; --red: #ff6b70; --blood: #d6323a;
+  --chrome: #0b0b0d;  /* the menu bar; window.py paints the title bar in the same colour */
+  --display: "Loot Radar Display", Manrope, system-ui, sans-serif;
+  --page-w: 1320px; --side: 28px; --cut: 18px;
+  /* only for old.css */
+  --glass: rgba(17, 16, 20, .92); --glass2: rgba(21, 20, 26, .85); --glass3: rgba(28, 26, 32, .7);
+  --limeglow: rgba(232, 197, 71, .35); --violet: #a989ff; --sky: #5cc8ff; --r-xl: 28px; --r-lg: 20px; --r-md: 14px;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg0); scrollbar-color: #3a3742 var(--bg0); }
+body { margin: 0; min-height: 100vh; color: var(--text); font: 14px/1.5 "Manrope", "Segoe UI", system-ui, sans-serif; background: var(--bg0); }
+a { color: var(--lime); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 4px; }
+::selection { background: var(--lime); color: var(--on-gold); }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+
+/* ---------- the diagonal cut corners */
+.cut { clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.btn { --cut: 9px; display: inline-grid; place-items: center; min-height: 40px; padding: 8px 18px; border: 0; border-radius: 0; background: var(--up); color: var(--text); font-weight: 700; font-size: 14px; transition: background .2s, color .2s; }
+.btn:hover { background: var(--lime); color: var(--on-gold); text-decoration: none; }
+.btn:focus-visible { outline-offset: -4px; }
+
+/* ---------- the menu: always in the middle, always on screen, with the statuses beside it.
+   When there's no room beside it they get a slim line of their own under the menu. */
+nav.top { position: sticky; top: 0; z-index: 40; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 0 20px; padding: 0 var(--side); background: var(--chrome); border-bottom: 1px solid var(--line); }
+.brand { position: relative; justify-self: start; display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.brand img { display: block; width: 38px; height: 38px; }
+.brand-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+.brand .name { font: 700 18px/1.1 var(--display); letter-spacing: .1em; color: var(--lime); white-space: nowrap; }
+.brand .by { margin-top: 3px; font-size: 13px; color: var(--dim); } .brand .by b { font-weight: 500; color: var(--red); }
+.brand a:hover { text-decoration: none; }
+.menu { display: flex; gap: 4px; }
+.menu a { position: relative; display: flex; align-items: center; gap: 9px; min-height: 62px; padding: 0 17px; color: var(--dim); font-size: 15px; font-weight: 600; white-space: nowrap; transition: color .2s; }
+.menu a img { width: 22px; height: 22px; object-fit: contain; opacity: .7; transition: opacity .2s; }
+.menu a:is(:hover, .on) { color: var(--text); text-decoration: none; } .menu a:is(:hover, .on) img { opacity: 1; }
+.menu a.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 4px; background: var(--lime); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+.menu a:focus-visible { outline-offset: -4px; }
+.menu .badge { padding: 4px 7px; background: var(--lime); color: var(--on-gold); font-size: 12px; line-height: 1; font-weight: 700; --cut: 4px; }
+.status { display: flex; justify-content: flex-end; align-items: center; gap: 16px; min-width: 0; font-size: 13.5px; color: var(--dim); }
+.dot { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--dim); font-size: 13.5px; font-weight: 500; white-space: nowrap; cursor: default; }
+.dot i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #5d5864; }
+.dot.ok i { background: var(--lime); } .dot.warn i { background: var(--amber); } .dot.bad { color: var(--text); } .dot.bad i { background: var(--red); }
+.dot.live i { background: var(--lime); animation: pulse 1.6s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(232, 197, 71, 0); } 0% { box-shadow: 0 0 0 0 rgba(232, 197, 71, .6); } }
+button.dot { flex: none; font-weight: 600; cursor: pointer; } button.dot:hover { color: var(--lime); }
+#c-muted { overflow: hidden; text-overflow: ellipsis; }
+.dock { display: none; }
+
+/* ---------- a page: one gold object, its name, one dry line, and its headings */
+.shell { padding: 0 var(--side) 60px; }
+:is(.page, .pane) { display: none; } :is(.page, .pane).on { display: block; animation: rise .35s ease; }
+@keyframes rise { from { opacity: 0; } }
+.pane, .sects, #notices { max-width: var(--page-w); margin: 0 auto; }
+.pane { padding-top: 34px; }
+.lead { position: relative; margin: 0 calc(-1 * var(--side)); padding: 26px var(--side) 0; text-align: center; background: radial-gradient(620px 330px at 50% 150px, rgba(232, 197, 71, .12), transparent 74%); }
+.lead h1 { margin: 0; font: 700 clamp(30px, 4vw, 48px)/1.08 var(--display); letter-spacing: .06em; }
+.lead .line { margin: 7px 0 0; font-size: 15px; color: var(--dim); }
+.lead-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 20px 0 28px; }
+.obj { position: relative; width: calc(var(--h, 250px) * var(--r)); max-width: 88%; aspect-ratio: var(--r); margin: 0 auto 14px; }
+.obj img { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: lighten; }
+.obj::after { content: ""; position: absolute; left: var(--gx); top: var(--gy); width: var(--gw); height: var(--gh); transform: translate(-50%, -50%); border-radius: 50%; mix-blend-mode: screen; animation: breathe 6s ease-in-out infinite;
+  background: radial-gradient(closest-side, rgba(255, 220, 120, .62), rgba(232, 197, 71, .2) 48%, transparent); }
+@keyframes breathe { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+
+/* the headings on a page: the highlight glides to the one you open */
+.tabs { --n: 3; --at: 0; --cut: 14px; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); max-width: 900px; margin: 26px auto 0; background: var(--bg1); }
+.tabs.two { --n: 2; max-width: 680px; }
+.tabs::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(100% / var(--n)); background: linear-gradient(var(--lime), var(--lime)) bottom / 100% 4px no-repeat, var(--up); transform: translateX(calc(var(--at) * 100%)); transition: transform .38s cubic-bezier(.3, .8, .3, 1); }
+.tabs a { position: relative; padding: 15px 12px 18px; color: var(--dim); text-align: center; }
+.tabs a:hover { text-decoration: none; } .tabs a:focus-visible { outline-offset: -5px; }
+.tabs b { display: block; font-size: 19px; line-height: 1.25; font-weight: 700; color: var(--text); } .tabs a:not(.on):hover b { color: var(--lime); }
+.tabs small { font-size: 14px; } .tabs i { font-style: normal; font-size: 13px; color: var(--lime); }
+
+/* ---------- Home: the radar, with a slow beam */
+.hero { position: relative; margin: 0 calc(-1 * var(--side)); padding: 44px var(--side) 40px; text-align: center; background: radial-gradient(760px 420px at 50% 47%, rgba(232, 197, 71, .13), transparent 72%); }
+.hero h1 { margin: 0; font: 700 clamp(30px, 4vw, 52px)/1.08 var(--display); letter-spacing: .05em; text-wrap: balance; }
+.hero .line { margin: 8px 0 0; font-size: 15px; color: var(--dim); }
+.scope { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(560px, 42vw)) minmax(0, 1fr); align-items: center; gap: 8px 20px; max-width: var(--page-w); margin: 6px auto 0; }
+.dial { position: relative; grid-column: 2; grid-row: 1 / 3; aspect-ratio: 837 / 647; } .dial > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dial .lit { opacity: .78; filter: sepia(.25) saturate(1.15); }
+@property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.dial .beam { --a: 0deg; filter: brightness(1.45); animation: beam 9s steps(270) infinite;  /* 30 steps a second: smooth, and light on the PC */
+  -webkit-mask: conic-gradient(from calc(var(--a) - 80deg) at 51.4% 48.6%, transparent 0deg, #000 78deg, transparent 80deg); mask: conic-gradient(from calc(var(--a) - 80deg) at 51.4% 48.6%, transparent 0deg, #000 78deg, transparent 80deg); }
+@keyframes beam { to { --a: 360deg; } }
+.call { padding: 12px 6px; color: var(--text); transition: color .2s; } .call:hover { color: var(--lime); text-decoration: none; }
+.call strong { display: block; font: 700 clamp(20px, 2vw, 28px)/1.2 var(--display); letter-spacing: .06em; } .call span { font-size: 15px; color: var(--dim); }
+.call:nth-of-type(odd) { grid-column: 1; text-align: right; } .call:nth-of-type(even) { grid-column: 3; text-align: left; }
+
+/* ---------- when it gets narrower */
+@media (max-width: 1420px) {
+  .status { grid-column: 1 / -1; justify-content: center; gap: 22px; margin: 0 calc(-1 * var(--side)); padding: 7px var(--side); border-top: 1px solid var(--line); }
+}
+@media (min-width: 761px) and (max-width: 1190px) { :root { --side: 20px; } .menu a img { display: none; } }  /* the logo and the menu need the room */
+@media (min-width: 761px) and (max-width: 1020px) { .brand-text { display: none; } }
+@media (max-width: 760px) {
+  :root { --side: 16px; }
+  /* phones: the menu is at the bottom, the logo and the statuses scroll along with the page */
+  nav.top { position: static; grid-template-columns: minmax(0, 1fr); } nav.top .menu { display: none; } .brand { padding: 10px 0; }
+  .status { gap: 18px; overflow-x: auto; scrollbar-width: none; justify-content: safe center; } .status button.dot { display: none; }
+  body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); } .shell { padding-bottom: 28px; }
+  .dock { position: fixed; inset: auto 0 0; z-index: 40; display: flex; gap: 0; padding: 0 4px env(safe-area-inset-bottom); background: var(--bg1); border-top: 1px solid var(--line2); }
+  .dock a { flex: 1; flex-direction: column; justify-content: center; gap: 4px; min-height: 60px; padding: 9px 2px 7px; font-size: 12px; } .dock a.on::after { top: 0; bottom: auto; }
+  .dock .badge { position: absolute; top: 5px; left: calc(50% + 6px); padding: 3px 5px; font-size: 11px; }
+  .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .pane { padding-top: 22px; }
+  .lead { padding-top: 18px; background: radial-gradient(330px 230px at 50% 110px, rgba(232, 197, 71, .14), transparent 75%); } .obj { --h: 175px !important; margin-bottom: 8px; }
+  .tabs { margin-top: 18px; } .tabs a { padding: 12px 4px 15px; } .tabs b { font-size: 15.5px; } .tabs small { display: none; } .tabs i { display: block; }
+  .hero { padding-block: 26px; background: radial-gradient(330px 260px at 50% 250px, rgba(232, 197, 71, .15), transparent 75%); } .hero h1 { font-size: 28px; }
+  .scope { grid-template-columns: 1fr 1fr; gap: 4px 10px; } .dial { grid-column: 1 / -1; grid-row: auto; width: min(100%, 350px); margin: 0 auto; } .scope .call { grid-column: auto; padding: 10px 4px; text-align: center; } .call strong { font-size: 18px; } .call span { font-size: 13.5px; }
+}
+
+/* ---------- Loot Radar's own window (?app=window): the menu sits right under the title bar in the same colour,
+   and only the part below it scrolls. */
+html.in-app, html.in-app body { height: 100%; overflow: hidden; }
+html.in-app body { display: flex; flex-direction: column; padding-bottom: 0; }
+html.in-app nav.top { position: relative; flex: none; }
+html.in-app .shell { flex: 1; min-height: 0; overflow-y: auto; outline: none; }
+html.in-app ::-webkit-scrollbar { width: 12px; height: 12px; }
+html.in-app ::-webkit-scrollbar-track, html.in-app ::-webkit-scrollbar-corner { background: transparent; }
+html.in-app ::-webkit-scrollbar-button { display: none; }
+html.in-app ::-webkit-scrollbar-thumb { background: rgba(239, 232, 220, .2); border: 3px solid transparent; border-radius: 99px; background-clip: padding-box; }
+html.in-app ::-webkit-scrollbar-thumb:hover { background-color: rgba(239, 232, 220, .35); }
+html.in-app ::-webkit-scrollbar-thumb:active { background-color: rgba(232, 197, 71, .55); }
+@media (max-width: 760px) { html.in-app .shell { padding-bottom: calc(84px + env(safe-area-inset-bottom)); } }
+
+html.asleep :is(.obj::after, .dial .beam) { animation-play-state: paused; }  /* the window is closed to the tray */
+@media (prefers-reduced-motion: reduce) {
+  .obj::after { animation: none; opacity: .6; } .dial .beam { display: none; } .dial .lit { opacity: .85; }
+  :is(.page, .pane).on, .dot.live i, .float, .spin, .blink { animation: none !important; } .tabs::before { transition: none; }
+}

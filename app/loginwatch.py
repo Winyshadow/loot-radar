@@ -104,11 +104,11 @@ def _set(state: str, since: float) -> None:
     store.patch_state(miner_twitch={"state": state, "since": int(since)})
     if state == "dead":
         store.log("Twitch signed the drop miner out, so it can't mine or see newly linked accounts. This happens "
-                  "after you turn on two-factor or change your password. Sign in again on the Overview.", "error")
+                  "after you turn on two-factor or change your password. Sign in again under Drops.", "error")
         cfg = store.load_config()
         title = "Sign in to Twitch again"
         text = "Twitch signed the drop miner out, so no drops are being mined. Open Loot Radar to sign in again."
-        alerts.popup("login", title, text, "overview", cfg)
+        alerts.popup("login", title, text, "drops/overview", cfg)
         hook = alerts.hook("login", cfg)
         if hook:
             notify.simple(hook, "⚠️ " + title, text, notify.ORANGE)

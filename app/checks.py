@@ -367,7 +367,7 @@ def sync_miner(miner: Miner, cfg: dict, campaigns: list[dict] | None) -> None:
         changes["priority_list_only"] = picked
         store.log("Mining only the games you picked." if picked else
                   "No games picked yet, so the miner mines any drop your linked accounts can get. "
-                  "Pick games in Library or Browse drops to choose what it mines.")
+                  "Pick games under Drops (Browse or My games) to choose what it mines.")
     if current.get("auto_prioritize"):
         changes["auto_prioritize"] = False  # Loot Radar owns the order now
     hook = cfg.get("discord_webhook", "")
@@ -557,7 +557,7 @@ def _run_cycle(watcher, force_news: bool) -> None:
                 store.log(f"New drop campaign for {c.get('game_name')} — {c.get('name')}.")
             new_drops.append(c)
     alerts.popup_for("drops", [{"title": c.get("game_name") or "?", "text": c.get("name") or ""} for c in new_drops],
-                     "New Twitch drops", "new drop campaigns", "overview", cfg)
+                     "New Twitch drops", "new drop campaigns", "drops/overview", cfg)
 
     # 2) Keep the mining order and the miner's game list in sync with your picks
     if campaigns is not None:

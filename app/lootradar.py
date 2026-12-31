@@ -146,7 +146,7 @@ def api_phone_login():
 def manifest():
     """Lets "Add to Home Screen" on a phone show Loot Radar like an app."""
     return jsonify({
-        "name": "Loot Radar", "short_name": "Loot Radar", "start_url": "/#/overview", "display": "standalone",
+        "name": "Loot Radar", "short_name": "Loot Radar", "start_url": "/#/home", "display": "standalone",
         "background_color": "#070708", "theme_color": "#070708",
         "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}],
     }), 200, {"Content-Type": "application/manifest+json"}
@@ -202,11 +202,16 @@ def index():
     return send_from_directory(WEB, "index.html")
 
 
+# Said here, not looked up: some PCs have a wrong type for .js in the registry, and the page would stay empty.
+WEB_FILES = {"png": "image/png", "ico": "image/x-icon", "webp": "image/webp", "woff": "font/woff", "woff2": "font/woff2",
+             "css": "text/css", "js": "text/javascript"}
+
+
 @app.get("/<path:name>.<ext>")
 def static_file(name, ext):
-    if ext not in ("png", "ico", "woff"):  # woff: the dashboard's headline font (web/fonts)
+    if ext not in WEB_FILES:
         return _err("Not found.", 404)
-    return send_from_directory(WEB, f"{name}.{ext}", mimetype="font/woff" if ext == "woff" else None)
+    return send_from_directory(WEB, f"{name}.{ext}", mimetype=WEB_FILES[ext])
 
 
 def show_dashboard(page: str = "") -> None:

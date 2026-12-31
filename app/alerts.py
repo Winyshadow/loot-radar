@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 import time
+from collections import Counter
 from contextlib import contextmanager
 from datetime import datetime
 
@@ -138,13 +139,13 @@ def is_unseen(item: dict) -> bool:
 
 
 def summary(cfg: dict) -> dict:
-    """For the menu's badge: how many you haven't seen. rev changes whenever the list does."""
+    """For the menu's numbers: how many you haven't seen, per kind. rev changes whenever the list does."""
     try:
         data = load()
         rev = PATH.stat().st_mtime_ns if PATH.exists() else 0
     except OSError:
-        return {"unseen": 0, "rev": "0"}
-    return {"unseen": sum(is_unseen(i) for i in shown(data, cfg)), "rev": str(rev)}
+        return {"kinds": {}, "rev": "0"}
+    return {"kinds": Counter(i["kind"] for i in shown(data, cfg) if is_unseen(i)), "rev": str(rev)}
 
 
 def mark_seen(ids: list | None = None) -> int:

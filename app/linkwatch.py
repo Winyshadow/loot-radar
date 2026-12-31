@@ -75,13 +75,13 @@ def check(cfg: dict, campaigns: list[dict], user: str, mined, has_work, now: flo
         state["links"] = new
     if games:
         store.log(f"Twitch dropped your links to {len(games)} games ({', '.join(games)}). This can happen after you "
-                  "change your Twitch password. The Overview shows which to link again first.", "warn")
+                  "change your Twitch password. Drops shows which to link again first.", "warn")
     if tell:
         first = [g["name"] for g in new["lost"]["games"] if g["todo"]]
         title = f"Twitch dropped {len(games)} of your game links"
         text = (f"Link these first: {', '.join(first[:3])}{f' and {len(first) - 3} more' if len(first) > 3 else ''}."
                 if first else "Nothing urgent: you have no drops left to earn there right now.") + " Open Loot Radar for the list."
-        alerts.popup("login", title, text, "overview", cfg)
+        alerts.popup("login", title, text, "drops/overview", cfg)
         hook = alerts.hook("login", cfg)
         if hook:
             notify.simple(hook, "⚠️ " + title, text, notify.ORANGE)
