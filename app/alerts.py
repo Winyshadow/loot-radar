@@ -25,11 +25,12 @@ DEFAULT = {"items": {}, "scores": {}, "free": {}}
 NEWS_KEEP_SECONDS = 45 * 86400
 NEWS_KEEP = 200
 
-# Which alerts go where. "app" is the Alerts page; weekends, shows, releases, drops, sign-in and system messages
+# Which alerts go where. "app" is the Alerts page (extras: their block under Free games); weekends, shows, releases, drops, sign-in and system messages
 # have their own places (Free games, News, Overview, System logs), so they only have the other two.
 CHANNELS = {
     "free":   {"app": True, "windows": True, "discord": False},
     "weekends": {"windows": True, "discord": False},
+    "extras": {"app": True, "windows": False, "discord": False},
     "deals":  {"app": True, "windows": True, "discord": True},
     "news":   {"app": True, "windows": False, "discord": True},
     "shows":  {"windows": True, "discord": False},

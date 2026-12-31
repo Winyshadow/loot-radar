@@ -291,6 +291,8 @@ html.asleep .layers img { animation-play-state: paused; }  /* the window is clos
 
 /* ---------- Loot: Deals. A row per game: Steam's price, the cheapest key, and one button */
 .v3 .dl { grid-template-columns: 132px minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, 1.05fr) 138px; } .v3 .dl .acts :is(button, a.btn) { flex: 1; padding-inline: 10px; }
+.v3 .gp { grid-template-columns: 132px minmax(0, 1.15fr) minmax(0, .8fr) minmax(0, 1fr) minmax(0, .85fr) 138px; } .v3 .dl .acts { flex-wrap: wrap; gap: 6px; } @media (min-width: 1181px) { .v3 .dl .acts button { flex: 1 1 100% !important; } }
+.gd > div + div { margin-top: 8px; } .gd small:not(.at) { display: block; } .gd b { font-weight: 700; } .gd b.gold { color: var(--lime); } .gd .at { white-space: nowrap; }
 .v3 .hd { padding-block: 12px; font-size: 14px; color: var(--dim); } .v3 .hd:hover { background: none; }
 .dl .wide { display: block; width: 132px; height: 62px; object-fit: cover; background: var(--up); }
 .dl .p { min-width: 0; } .dl .p em { display: none; font-style: normal; font-size: 14px; color: var(--dim); } .dl .p > :is(small, a, button) { display: block; width: fit-content; margin-top: 2px; }
@@ -304,7 +306,14 @@ html.asleep .layers img { animation-play-state: paused; }  /* the window is clos
 .v3 .found .empty { padding: 10px 22px 30px; } .fnote { margin: 0; padding: 4px 22px 10px; font-size: 14px; color: var(--dim); } .fsub { margin: 0; padding: 22px 22px 8px; font-size: 16px; border-top: 1px solid var(--line); }
 .keyhelp { margin: 0 0 22px; text-align: center; font-size: 14px; color: var(--dim); } .keyhelp summary { display: inline-block; padding: 4px 0; font-size: 14px; color: var(--amber); list-style: none; } .keyhelp summary::-webkit-details-marker { display: none; } .keyhelp summary::after { content: " ▾"; } .keyhelp[open] summary::after { content: " ▴"; } .keyhelp summary:hover { color: var(--lime); }
 .keyhelp > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 28px; margin: 14px 0 12px; text-align: left; } .keyhelp p { margin: 0; } .keyhelp p > b:first-child { display: block; font-size: 16px; } .keyhelp b { color: var(--text); }
-.note.top { margin: 0 auto 18px; }
+.note.top { margin: 0 auto 18px; } .v3 .note button { padding: 8px 18px; } .v3 .exr { grid-template-columns: minmax(0, 1fr) auto; } .exr .nm b { overflow-wrap: anywhere; }
+
+/* ---------- a small window with one question (Set my price) */
+.dlg { width: min(500px, calc(100vw - 24px)); max-height: calc(100vh - 24px); margin: auto; padding: 28px 30px 24px; border: 0; background: var(--bg2); color: var(--text); box-shadow: inset 0 3px 0 var(--lime); } .dlg::backdrop { background: rgba(4, 4, 6, .8); }
+.dlg h2 { margin: 0; font: 700 23px/1.2 var(--display); letter-spacing: .04em; overflow-wrap: anywhere; } .dlg p { margin: 8px 0 0; color: var(--dim); } .dlg p.gold { color: var(--lime); } .dlg p.bad { color: var(--red); } .dlg #price-say { min-height: 21px; } .dlg small { display: block; margin-top: 16px; font-size: 13.5px; color: var(--dim); }
+.dlg .pin { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 0 16px; background: var(--bg0); box-shadow: inset 0 0 0 1px var(--line2); } .dlg .pin:focus-within { box-shadow: inset 0 0 0 2px var(--lime); } .dlg .pin span { font: 700 24px/1 var(--display); color: var(--lime); }
+.dlg.v3 .pin input { flex: 1; width: 0; min-width: 0; height: 58px; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: 700 24px/1 var(--display); } .dlg .pin input::placeholder { font: 500 16px/1 Manrope, system-ui, sans-serif; color: var(--dim); }
+.dlg.v3 .acts { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin-top: 14px; } .dlg.v3 .acts .go { background: var(--lime); color: var(--on-gold); } .dlg.v3 .acts .go:hover { background: var(--text); } .dlg.v3 .acts .on:not(:hover) { background: rgba(232, 197, 71, .18); color: var(--lime); }
 
 @media (max-width: 1180px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .now { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #now-drop { grid-column: 1 / -1; }
@@ -314,6 +323,7 @@ html.asleep .layers img { animation-play-state: paused; }  /* the window is clos
   .v3 .lib { grid-template-columns: 24px 122px minmax(0, 1fr) auto; } .v3 .lib .tw { grid-column: 3; grid-row: 2; } .lib .seg { grid-column: 4; }
   .cards.loot.n1 { grid-template-columns: calc((100% - 16px) / 2); } .cards.loot.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .v3 .dl { grid-template-columns: 132px minmax(0, 1fr) minmax(0, 1.1fr); } .v3 .hd { display: none; } .dl .p em { display: block; } .dl .wide { align-self: start; } .v3 .dl .nm { grid-column: 2; } .v3 .dl:not(.ed) .acts { grid-area: 1 / 3; align-self: start; } .v3 .dl .acts :is(button, a.btn) { flex: none; padding-inline: 16px; } .dl .p { align-self: start; } .v3 .dl .nm ~ .p { grid-column: 2; } .v3 .dl .p ~ .p { grid-column: 3; }
+  .v3 .dl .p ~ .p.gd { grid-column: 2 / -1; } .gd { display: flex; flex-wrap: wrap; gap: 2px 28px; padding-top: 8px; } .gd em { flex: 1 1 100%; } .gd > div + div { margin-top: 0; } .gd small:not(.at) { display: inline; margin-right: 4px; }
 }
 @media (max-width: 760px) {
   .v3 .it, .v3 .grow, .v3 button.dhead { gap: 8px 14px; padding: 14px; } .sec { margin-top: 44px; } .sh { margin-bottom: 18px; } .sh h2 { font-size: 23px; } .bar2 { margin-bottom: 18px; } .bar2 > input { width: 100% !important; } .v3 button.pill { padding: 8px 11px; }
@@ -334,6 +344,8 @@ html.asleep .layers img { animation-play-state: paused; }  /* the window is clos
   #f-bar select { flex: 1 1 40%; width: 40%; } #f-bar .set { order: 1; flex: 1 1 100%; } #f-bar button:not(.pill) { order: 2; }
   .dl .pr b { font-size: 19px; } .find { flex: 1 1 100%; } .v3 .find input { flex: 1; width: 0; } .keyhelp > div { grid-template-columns: minmax(0, 1fr); } .fhead { flex-wrap: wrap; padding: 16px 14px 10px; } .fnote, .fsub { padding-inline: 14px; }
   .v3 .dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } .v3 .dl:not(.ed) > .wide { width: 100%; height: auto; aspect-ratio: 460 / 215; } .v3 .dl .nm { grid-column: 2; } .v3 .dl .nm ~ .p { grid-column: 1; } .v3 .dl .p ~ .p { grid-column: 2; } .v3 .dl:not(.ed) .acts { grid-area: 3 / 1 / 4 / 3; } .v3 .dl .acts :is(button, a.btn) { flex: 1; } .v3 .ed > span:empty { display: none; } .v3 .ed .nm { grid-column: 1 / -1; }
+  .v3 .dl .p ~ .p.gd { grid-column: 1 / -1; padding-top: 2px; } .v3 .gp:not(.ed) .acts { grid-area: 4 / 1 / 5 / 3; }
+  .v3 .exr { grid-template-columns: minmax(0, 1fr); } .v3 .exr .acts { justify-content: flex-start; } .dlg { padding: 24px 20px 20px; } .dlg.v3 .acts button { flex: 1 1 40%; } .dlg.v3 .acts .go { flex-basis: 100%; }
   .v3 .legend { grid-template-columns: 1fr 1fr; gap: 14px; } .under input { flex: 1; min-width: 0; }
 }
 
@@ -382,3 +394,4 @@ html.asleep :is(.obj::after, .dial .beam) { animation-play-state: paused; }  /* 
   .obj::after { animation: none; opacity: .6; } .dial .beam { display: none; } .dial .lit { opacity: .85; }
   :is(.page, .pane).on, .dot.live i, .float, .spin, .blink { animation: none !important; } .tabs::before { transition: none; }
 }
+@media (max-width: 345px) { .dl .pr b { font-size: 16px; } }

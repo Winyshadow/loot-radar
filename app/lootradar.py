@@ -21,6 +21,7 @@ import alerts
 import autostart
 import checks
 import deals
+import extras
 import feedback
 import freegames
 import memguard
@@ -259,7 +260,7 @@ def _miner_account(running: bool) -> dict:
 def _alerts_summary(cfg: dict) -> dict:
     """alerts.summary, whose rev also changes when a free weekend starts or ends."""
     out = alerts.summary(cfg)
-    return {**out, "rev": f"{out['rev']}|{weekends.rev()}"}
+    return {**out, "rev": f"{out['rev']}|{weekends.rev()}|{extras.rev()}"}
 
 
 @app.get("/api/state")
@@ -566,8 +567,9 @@ def api_deals():
             block["fx"] = deals.fx_for(block, store.load_config())
         except Exception:
             pass
-    marks = deals.marked(store.load_config())
-    block["rows"] = [{**r, "alert": r["appid"] in marks} for r in block.get("rows") or []]
+    cfg = store.load_config()
+    marks, own = deals.marked(cfg), deals.own_prices(cfg)
+    block["rows"] = [{**r, "alert": r["appid"] in marks, **({"my_price": own[r["appid"]]} if r["appid"] in own else {})} for r in block.get("rows") or []]
     return jsonify({"ok": True, **block, "checking": deals._lock.locked()})
 
 
@@ -622,13 +624,20 @@ def api_deals_watch():
 
 @app.post("/api/deals/alert")
 def api_deals_alert():
-    """"Alert me" on the Deals page: {"appid": 123, "on": true}."""
+    """"Set my price" on the Deals page: {"appid": 123, "on": true} for any sale,
+    with "price" and "currency" for your own price. "now": it's that price already."""
     data = request.get_json(force=True) or {}
     appid = deals.appid_from(str(data.get("appid") or ""))
     if not appid:
         return _err("Which game?")
-    deals.set_alert(appid, bool(data.get("on")))
-    return jsonify({"ok": True})
+    price = data.get("price")
+    if price is None:
+        deals.set_alert(appid, bool(data.get("on")))
+        return jsonify({"ok": True, "now": False})
+    cur = str(data.get("currency") or "").upper()
+    if isinstance(price, bool) or not isinstance(price, (int, float)) or not 0.01 <= price < 1e8 or not re.fullmatch(r"[A-Z]{3}", cur):
+        return _err("Type a price, like 250.")
+    return jsonify({"ok": True, "now": deals.set_alert(appid, True, price, cur)})
 
 
 @app.get("/api/alerts")
@@ -642,7 +651,7 @@ def api_alerts():
             i["owned"] = freegames.owned_in(i["title"], have, i.get("appid"))
     names = {str(r["appid"]): r["name"] for r in (state.get("deals") or {}).get("rows") or []}
     waiting = sorted(names[str(a)] for a in deals.marked(cfg) if str(a) in names and f"deal:{a}" not in data["items"])
-    return jsonify({"ok": True, "items": alerts.shown(data, cfg), "deals_waiting": waiting, "rev": _alerts_summary(cfg)["rev"], "weekends": weekends.on_now(),
+    return jsonify({"ok": True, "items": alerts.shown(data, cfg), "deals_waiting": waiting, "rev": _alerts_summary(cfg)["rev"], "weekends": weekends.on_now(), "extras": extras.page(cfg),
                     "checked": free.get("checked") or 0, "errors": free.get("errors") or [], "checking": freegames.checking()})
 
 
@@ -730,6 +739,17 @@ def api_alerts_check():
     if not alerts.wants("free", "app"):
         return _err("Free games are switched off in Settings > Alerts.")
     _bg(freegames.check)
+    if alerts.wants("extras", "app"):
+        _bg(extras.check)
+    return jsonify({"ok": True})
+
+
+@app.post("/api/extras/got")
+def api_extras_got():
+    """"Got it" on an in-game extra: {"id": 123, "on": true}."""
+    data = request.get_json(force=True) or {}
+    if not extras.mark_got(data.get("id"), bool(data.get("on"))):
+        return _err("That one isn't on the list any more.")
     return jsonify({"ok": True})
 
 
@@ -1076,6 +1096,8 @@ def scheduler():
                 checks.scan_pc()
             if freegames.due():
                 _bg(freegames.check)
+            if extras.due():
+                _bg(extras.check)
             if deals.due():  # wishlist deals every 6 hours, in the background (it makes a few web calls)
                 _bg(deals.check)
             if trailers.due():
