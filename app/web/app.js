@@ -44,6 +44,7 @@ if (IN_APP) {
   sh.focus({ preventScroll: true });
 }
 const scroller = () => IN_APP ? $(".shell") : window;
+const toTop = () => scroller().scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
 /* ---------------- routing: #/<page>/<heading>. Every page has a top (.page, "p-<page>"); what's under a heading is a .pane */
 const PAGES = { home: [], discover: ["trailers", "radar", "games"], loot: ["free", "deals"], drops: ["overview", "browse", "games"], settings: [] };
@@ -89,9 +90,14 @@ document.addEventListener("click", e => {
   const a = e.target.closest(".menu a, .brand a[data-p], .tabs a"); if (!a || e.ctrlKey || e.shiftKey || e.metaKey) return;
   if (a.dataset.tab) { tabPress = true; if (a.dataset.tab === AT) { e.preventDefault(); tabPress = false; } }
   else if (a.dataset.p === AT.split("/")[0]) {  // the page you're on: back to its top
-    e.preventDefault(); scroller().scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    e.preventDefault(); toTop();
   }
 });
+// The "Top" button: there once you're well down a long page
+$("#to-top").onclick = e => { toTop(); if (!e.detail) $(".menu a.on")?.focus({ preventScroll: true }); };  // by keyboard: carry on from the menu
+const topShow = () => { $("#to-top").hidden = (scroller().scrollTop ?? scrollY) < innerHeight * 1.2; };
+[window, $(".shell")].forEach(s => s.addEventListener("scroll", topShow, { passive: true }));
+window.addEventListener("resize", topShow);
 function openSect(id) {
   const el = $("#" + id); if (!el || !el.matches("details")) return;
   el.dataset.init = "1"; el.open = true;

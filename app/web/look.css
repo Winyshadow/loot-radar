@@ -56,6 +56,9 @@ nav.top { position: sticky; top: 0; z-index: 40; display: grid; grid-template-co
 button.dot { flex: none; font-weight: 600; cursor: pointer; } button.dot:hover { color: var(--lime); }
 #c-muted { display: block; flex: 0 1 auto; min-width: 62px; overflow: hidden; text-overflow: ellipsis; } #c-muted i { display: inline-block; margin: 0 7px 1px 0; }  /* the channel it watches can be long */
 .dock { display: none; }
+.totop { --cut: 9px; position: fixed; right: 24px; bottom: 22px; z-index: 39; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 0; background: var(--lime); color: var(--on-gold); font: 700 14px/1.2 Manrope, system-ui, sans-serif; cursor: pointer;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.totop[hidden] { display: none; } .totop:hover { background: var(--text); color: var(--on-gold); } .totop:focus-visible { outline-offset: -4px; }
 
 /* ---------- a page: one gold object, its name, one dry line, and its headings */
 .shell { padding: 0 var(--side) 60px; }
@@ -351,6 +354,8 @@ html.asleep .layers img { animation-play-state: paused; }  /* the window is clos
   .dock a { flex: 1; flex-direction: column; justify-content: center; gap: 4px; min-height: 60px; padding: 9px 2px 7px; font-size: 12px; } .dock a.on::after { top: 0; bottom: auto; }
   .dock .badge { position: absolute; top: 5px; left: calc(50% + 6px); padding: 3px 5px; font-size: 11px; }
   .toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .totop { right: 12px; bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .shell::after { content: ""; display: block; height: 36px; }  /* so the Top button never sits on the last line */
   .pane { padding-top: 22px; }
   .lead { padding-top: 18px; background: radial-gradient(330px 230px at 50% 110px, rgba(232, 197, 71, .14), transparent 75%); } .obj { --h: 175px !important; margin-bottom: 8px; }
   .tabs { margin-top: 18px; } .tabs a { padding: 12px 4px 15px; } .tabs b { font-size: 15.5px; } .tabs small { display: none; } .tabs i { display: block; }
