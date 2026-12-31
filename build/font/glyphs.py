@@ -169,7 +169,7 @@ def build(W):
 
     # ---- digits
     B = 620; L, R = h, B - h
-    add("0", B, box(L, Bt, R, T, r, c, r, c), S([(L + 120, 190), (R - 120, CAP - 190)]))
+    add("0", B, box(L, Bt, R, T, r, c, r, c))
     add("1", 420, S([(420 - h - 40, 0), (420 - h - 40, CAP)]), S([(420 - h - 40, T), (40, T - 150)]))
     add("2", B, S(path((0, T), (R, T) + ("r", rm), (R, M) + c, (L, M) + c, (L, Bt) + s, (B, Bt))))
     add("3", B, S(path((0, T), (R, T) + ("r", rm), (R, Bt) + c, (0, Bt))), S([(L + 110, M), (R, M)]))

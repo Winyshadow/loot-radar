@@ -169,13 +169,10 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
   </header>
 
   <!-- ===================== DROPS: OVERVIEW -->
-  <section class="pane" id="p-overview">
-    <div class="head">
-      <span class="pillbox" id="watching-pill">Checking…</span>
-      <button class="lime" id="btn-check">Check now</button>
-    </div>
+  <section class="pane v3" id="p-overview">
+    <div class="state"><span id="watching-pill">Checking…</span><button class="lime" id="btn-check">Check now</button></div>
 
-    <div id="notices">
+    <div id="notices" class="v3">
     <div class="banner pc-only" id="setup-banner" style="display:none">
       <b id="setup-title">Finish setting up</b><span class="muted" id="setup-missing"></span>
       <a href="#/settings" style="margin-left:auto"><button class="sm">Open settings</button></a>
@@ -189,7 +186,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
     </div>
 
     <div class="stats">
-      <div class="stat">
+      <div class="stat cut">
         <div class="ill layers" data-hide="christmas easter halloween" aria-hidden="true"><div id="k-claimed"><!-- a glittering stack of koban coins; a claimed drop lands on it -->
           <img src="/brand/cards/claimed-base.png" alt="" loading="lazy"><img src="/brand/cards/claimed-base.png" alt="" loading="lazy" class="k-shine"><img src="/brand/cards/claimed-coin.png" alt="" loading="lazy" class="k-coin">
           <img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:42.25%; --y:16.9%; --s:20%; --d:-0.2s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:68.9%; --y:30.1%; --s:18%; --d:-2.7s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:27.5%; --y:61.1%; --s:13%; --d:-1.5s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:68.2%; --y:79.3%; --s:16%; --d:-3.9s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:57%; --y:9.5%; --s:11%; --d:-4.4s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:33%; --y:38%; --s:12%; --d:-3.3s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:60%; --y:47%; --s:10%; --d:-0.9s"><img src="/brand/cards/claimed-sparkle.png" alt="" loading="lazy" class="k-spark" style="--x:40%; --y:85%; --s:10%; --d:-2.1s">
@@ -238,7 +235,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
         <div class="lbl">Drops claimed</div>
       </div>
 
-      <div class="stat">
+      <div class="stat cut">
         <div class="ill layers" data-hide="christmas easter halloween" aria-hidden="true"><div id="k-progress"><!-- a radar that sweeps, in a ring that fills one mark per drop, up to 12 -->
           <img src="/brand/cards/progress-empty.png" alt="" loading="lazy"><img src="/brand/cards/progress-full.png" alt="" loading="lazy" class="k-sweep"><img src="/brand/cards/progress-full.png" alt="" loading="lazy" class="k-ring">
         </div></div>
@@ -265,7 +262,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
         <div class="lbl">Drops in progress</div>
       </div>
 
-      <div class="stat">
+      <div class="stat cut">
         <div class="ill layers" data-hide="christmas easter halloween" aria-hidden="true"><div id="k-live"><!-- a bonsai with one lit lantern per live campaign, up to 8 -->
           <img src="/brand/cards/live-base.png" alt="" loading="lazy"><img src="/brand/cards/live-lantern-1.png" alt="" loading="lazy" class="k-lantern"><img src="/brand/cards/live-lantern-2.png" alt="" loading="lazy" class="k-lantern"><img src="/brand/cards/live-lantern-3.png" alt="" loading="lazy" class="k-lantern">
           <img src="/brand/cards/live-lantern-4.png" alt="" loading="lazy" class="k-lantern"><img src="/brand/cards/live-lantern-5.png" alt="" loading="lazy" class="k-lantern"><img src="/brand/cards/live-lantern-6.png" alt="" loading="lazy" class="k-lantern"><img src="/brand/cards/live-lantern-7.png" alt="" loading="lazy" class="k-lantern">
@@ -307,7 +304,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
         <div class="lbl">Live campaigns</div>
       </div>
 
-      <div class="stat">
+      <div class="stat cut">
         <div class="ill layers" data-hide="christmas easter halloween" aria-hidden="true"><div id="k-time"><!-- a zodiac clock: one turn is an hour, winding back to the rat -->
           <img src="/brand/cards/time-base.png" alt="" loading="lazy"><img src="/brand/cards/time-glow-01-rat.png" alt="" loading="lazy" class="k-glow"><img src="/brand/cards/time-glow-02-ox.png" alt="" loading="lazy" class="k-glow"><img src="/brand/cards/time-glow-03-tiger.png" alt="" loading="lazy" class="k-glow">
           <img src="/brand/cards/time-glow-04-rabbit.png" alt="" loading="lazy" class="k-glow"><img src="/brand/cards/time-glow-05-dragon.png" alt="" loading="lazy" class="k-glow"><img src="/brand/cards/time-glow-06-snake.png" alt="" loading="lazy" class="k-glow"><img src="/brand/cards/time-glow-07-horse.png" alt="" loading="lazy" class="k-glow">
@@ -371,102 +368,73 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
     </div>
 
     <div class="now" id="now">
-      <div class="ncard glow" id="now-drop"><h2>Now mining</h2><div class="nidle">Loading…</div></div>
-      <div class="ncard" id="now-chan"><h2>Watching</h2><div class="nidle">—</div></div>
-      <div class="ncard" id="now-points"><h2>Channel points</h2><div class="nidle">—</div></div>
+      <div class="ncard cut" id="now-drop"><h2>Now mining</h2><div class="nidle">Loading…</div></div>
+      <div class="ncard cut" id="now-chan"><h2>Watching</h2><div class="nidle">—</div></div>
+      <div class="ncard cut" id="now-points"><h2>Channel points</h2><div class="nidle">—</div></div>
     </div>
 
-    <div class="panel">
-      <div class="phead">
-        <h2>Running drops</h2><span class="muted" id="run-sub"></span>
-        <div class="right">
-          <button class="sm" id="btn-sort-ending" title="Mine the drops that end soonest first">Sort by ending soonest</button>
-          <label class="check-line" style="font-size:12px"><input type="checkbox" id="s-auto-sort"> Keep sorted</label>
-          <div class="filters">
-            <button class="pill sm on" data-rf="all">All</button>
-            <button class="pill sm" data-rf="live">Live</button>
-            <button class="pill sm" data-rf="soon">Upcoming</button>
-          </div>
-          <button class="sm ghost" id="btn-expand">Expand all</button>
-        </div>
+    <section class="sec">
+      <div class="sh"><h2>Running drops</h2><p id="run-sub"></p></div>
+      <div class="bar2">
+        <span class="set"><button class="pill on" data-rf="all">All</button><button class="pill" data-rf="live">Live</button><button class="pill" data-rf="soon">Upcoming</button></span>
+        <button id="btn-sort-ending" title="Mine the drops that end soonest first">Sort by ending soonest</button>
+        <label class="keep"><input type="checkbox" id="s-auto-sort"> Keep sorted</label>
+        <button class="ghost" id="btn-expand">Expand all</button>
       </div>
-      <div id="running"></div>
-      <div class="waiting" id="waiting" style="display:none"></div>
-    </div>
+      <div class="rows cut">
+        <div id="running"></div>
+        <div class="waiting" id="waiting" style="display:none"></div>
+      </div>
+    </section>
 
-    <div class="panel" id="subs-panel" style="display:none">
-      <div class="phead">
-        <h2>Sub-only drops</h2><span class="muted" id="subs-sub"></span>
-        <div class="right"><span class="faint" style="font-size:12px">Need a paid sub to a streamer, so they're never mined or queued.</span></div>
-      </div>
-      <div id="subs"></div>
-    </div>
+    <section class="sec" id="subs-panel" style="display:none">
+      <div class="sh"><h2>Sub-only drops</h2><p><span id="subs-sub"></span> These need a paid sub to a streamer, so they're never mined or queued.</p></div>
+      <div class="rows cut" id="subs"></div>
+    </section>
 
-    <div class="panel">
-      <div class="phead">
-        <h2>Completed drops</h2><span class="muted" id="done-sub"></span>
-        <div class="right">
-          <button class="sm ghost" id="btn-done-expand">Expand all</button>
-          <button class="sm ghost" id="btn-clear-old">Clear older than a day</button>
-          <button class="sm" id="btn-clear-all">Clear all</button>
-        </div>
+    <section class="sec">
+      <div class="sh"><h2>Completed drops</h2><p id="done-sub"></p></div>
+      <div class="bar2">
+        <button class="ghost" id="btn-done-expand">Expand all</button>
+        <button id="btn-clear-old">Clear older than a day</button>
+        <button id="btn-clear-all">Clear all</button>
       </div>
-      <div id="completed"></div>
-    </div>
+      <div class="rows cut" id="completed"></div>
+    </section>
   </section>
 
   <!-- ===================== DROPS: BROWSE -->
-  <section class="pane" id="p-browse">
-    <div class="head">
-      <span class="pillbox" id="dcount">Loading…</span>
-      <button class="round" id="btn-load-drops" title="Refresh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
-      <div class="sub">Every drop campaign on Twitch you can earn. Add any of them, Steam game or not.</div>
-    </div>
-    <div class="panel">
-      <div class="phead">
-        <div class="filters">
-          <input id="dq" placeholder="Search game, campaign or reward…">
-          <button class="pill sm on" data-df="all">All</button>
-          <button class="pill sm" data-df="live">Live now</button>
-          <button class="pill sm" data-df="lib">In my library</button>
-          <button class="pill sm" data-df="mine">Added</button>
-          <button class="pill sm" data-df="new">Not added</button>
-        </div>
-        <div class="right">
-          <input id="add-name" placeholder="Not listed? Exact Twitch name" style="width:240px; border-radius:99px; padding:8px 14px">
-          <button class="sm lime" id="btn-add-tw">Add</button>
-        </div>
+  <section class="pane v3" id="p-browse">
+    <div class="sh"><h2>All drops</h2><p>Every campaign on Twitch you can earn. Add a game and Loot Radar keeps an eye on it, on Steam or not.</p><p id="dcount">Loading…</p></div>
+    <div class="fit">
+      <div class="bar2">
+        <input id="dq" placeholder="Search game, campaign or reward" aria-label="Search all drops">
+        <span class="set"><button class="pill on" data-df="all">All</button><button class="pill" data-df="live">Live now</button><button class="pill" data-df="lib">In my library</button><button class="pill" data-df="mine">Added</button><button class="pill" data-df="new">Not added</button></span>
+        <button id="btn-load-drops" title="Get the newest list">Refresh</button>
       </div>
-      <div class="scroll xscroll" id="alldrops"><div class="empty">Loading…</div></div>
+      <div class="rows cut scroll" id="alldrops"><div class="empty">Loading…</div></div>
     </div>
+    <div class="under"><label for="add-name">Not listed?</label><input id="add-name" placeholder="Exact name on Twitch"><button id="btn-add-tw">Add</button></div>
   </section>
 
-  <!-- ===================== LIBRARY -->
-  <section class="pane" id="p-library">
-    <div class="head">
-      <span class="pillbox" id="games-count"></span>
-      <button class="sm" id="btn-scan-pc">Scan my PC</button>
-      <button class="sm" id="btn-refresh-lib">Refresh from Steam</button>
-      <div class="sub">Steam games come from your Steam account. <b>Scan my PC</b> adds games installed with Epic, EA app, Battle.net, Ubisoft Connect, Xbox, Rockstar, Riot and GOG (it runs by itself every 6 hours).</div>
+  <!-- ===================== DROPS: MY GAMES -->
+  <section class="pane v3" id="p-library">
+    <div class="sh"><h2>My games</h2><p>Choose what happens when a game has drops.</p><p id="games-count"></p></div>
+    <div class="legend">
+      <div><b>Off</b>Ignore this game.</div>
+      <div><b>Alerts</b>Tells you about drops and news. You watch yourself.</div>
+      <div><b>Auto-mine</b>Alerts, and the miner collects drops in the background.</div>
+      <div><b>Muted</b>Alerts, and a real stream opens without sound to collect drops.</div>
     </div>
-    <div class="panel">
-      <div class="legend">
-        <div><b>Off</b> — ignore this game.</div>
-        <div><b>Alerts</b> — tells you about drops and news. You watch yourself.</div>
-        <div><b>Auto-mine</b> — alerts, and the miner collects drops in the background.</div>
-        <div><b>Muted</b> — alerts, and Loot Radar opens a real muted stream to collect drops.</div>
+    <div class="fit">
+      <div class="bar2">
+        <input id="q" placeholder="Search your games" aria-label="Search your games">
+        <span class="set"><button class="pill on" data-f="played">Played 1h+ or installed</button><button class="pill" data-f="watched">Watching</button><button class="pill" data-f="other">Other launchers</button><button class="pill" data-f="all">All</button></span>
+        <span class="set"><button id="btn-scan-pc">Scan my PC</button><button id="btn-refresh-lib">Refresh from Steam</button></span>
       </div>
-      <div class="phead">
-        <div class="filters">
-          <input id="q" placeholder="Search your games…">
-          <button class="pill sm on" data-f="played">Played 1h+ / installed</button>
-          <button class="pill sm" data-f="watched">Watching</button>
-          <button class="pill sm" data-f="other">Other launchers</button>
-          <button class="pill sm" data-f="all">All</button>
-        </div>
-      </div>
-      <div class="scroll xscroll" id="games"></div>
+      <div class="rows cut scroll" id="games"></div>
     </div>
+    <p class="note">Steam games come from your Steam account. Scan my PC adds games installed with Epic, EA app, Battle.net, Ubisoft Connect, Xbox, Rockstar, Riot and GOG. It also runs by itself every 6 hours.</p>
   </section>
 
   <!-- ===================== the list for Discover, Loot: Free games, and your deal alerts -->

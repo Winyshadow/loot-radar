@@ -104,7 +104,7 @@ function fitLists() {
   if (matchMedia("(max-width: 760px)").matches) { lists.forEach(el => el.style.maxHeight = ""); return; }  // phones: as before
   const viewH = IN_APP ? $(".shell").clientHeight : innerHeight - $("nav.top").offsetHeight;  // the part under the menu
   lists.forEach(el => {
-    const p = el.closest(".panel") || el, r = el.getBoundingClientRect(), panel = p.getBoundingClientRect();
+    const p = el.closest(".panel, .fit") || el, r = el.getBoundingClientRect(), panel = p.getBoundingClientRect();
     const h = Math.max(360, Math.floor(viewH - (r.top - panel.top) - (panel.bottom - r.bottom) - 40)) + "px";  // the whole panel fits once you scroll to it
     if (el.style.maxHeight !== h) el.style.maxHeight = h;
   });
@@ -114,7 +114,7 @@ const fitSoon = () => { cancelAnimationFrame(fitTimer); fitTimer = requestAnimat
 window.addEventListener("resize", fitSoon);
 if ("ResizeObserver" in window) {  // banners or text above a list change its starting point
   const ro = new ResizeObserver(fitSoon);
-  $$(".pane .head, .pane .phead, .pane .legend, .pane > .banner, .pane > .panel").forEach(el => ro.observe(el));
+  $$(".pane .head, .pane .phead, .pane .sh, .pane .legend, .pane .bar2, .pane > .banner, .pane > .panel").forEach(el => ro.observe(el));
 }
 
 /* ---------------- phones: the same menu, at the bottom */
@@ -991,7 +991,7 @@ function render() {
 
   // watching pill
   const watching = mu.state === "watching" ? `Muted mode on <b>${esc(mu.channel)}</b>` : mOk ? (S.miner_paused_by_us ? "Miner paused" : "Miner <b>running</b>") : "Miner <b>offline</b>";
-  $("#watching-pill").innerHTML = watching + ` <span class="faint">· checked ${esc(ago(S.last_check))}</span>`;
+  $("#watching-pill").innerHTML = watching + `, <span>checked ${esc(ago(S.last_check))}</span>`;
   $("#last-check").innerHTML = `Last check <b>${esc(ago(S.last_check))}</b>`;
   const mb = $("#muted-banner");
   if (["needs_login", "paused", "error"].includes(mu.state)) {
@@ -1003,7 +1003,7 @@ function render() {
   renderLoginBanner();
   const fb = (S.miner_watch || {}).fallback, wb = $("#minerwatch-banner");
   wb.style.display = fb && !S.remote ? "" : "none";
-  if (fb) wb.innerHTML = `<b>⚠️ The drop miner keeps crashing</b>
+  if (fb) wb.innerHTML = `<b>The drop miner keeps crashing</b>
     <span class="muted">${esc(fb.reason || "")}. Muted mode watches your drop games until it runs again; Loot Radar tries the miner every 30 minutes.
     Drops earned meanwhile: claim them in your <a href="https://www.twitch.tv/drops/inventory" target="_blank">Twitch inventory</a>, or the miner claims them once it's back.</span>
     <button class="sm" data-act="miner-start" style="margin-left:auto">Try the miner now</button>`;
@@ -1083,10 +1083,10 @@ function renderLoginBanner() {
   el.style.display = dead || failing ? "" : "none";
   if (!dead && !failing) return;
   const busy = ["waiting", "working"].includes(ml.state);
-  el.innerHTML = dead ? `<b>⚠️ Twitch signed the miner out</b>
+  el.innerHTML = dead ? `<b>Twitch signed the miner out</b>
     <span class="muted">${busy ? "Sign in to Twitch in the window that opened." : "No drops are mined until you sign in again. This happens after you turn on two-factor or change your password."}${ml.state === "error" ? " " + esc(ml.note) : ""}</span>
     ${S.remote ? '<span class="muted">Do this on your PC.</span>' : `<button class="lime sm" data-act="miner-signin" style="margin-left:auto" ${ml.state === "working" ? "disabled" : ""}>Sign in again</button>`}`
-    : `<b>⚠️ The miner can't get updates from Twitch</b>
+    : `<b>The miner can't get updates from Twitch</b>
     <span class="muted">Not since ${esc(when(t.since * 1000))}. It keeps trying by itself. If this lasts, sign the miner in again.</span>
     ${S.remote ? "" : '<button class="sm" data-act="miner-signin" style="margin-left:auto">Sign in again</button>'}`;
 }
@@ -1129,7 +1129,7 @@ function renderLinkBanner(camps) {
   el.style.display = show ? "" : "none";
   if (!show) return;
   if (lost.length) return renderLostLinks(el, lost, need);
-  el.innerHTML = `<b>⚠️ ${need.size} game${need.size === 1 ? " can't" : "s can't"} mine yet</b>
+  el.innerHTML = `<b>${need.size} game${need.size === 1 ? " can't" : "s can't"} mine yet</b>
     <span class="muted">Link your game account on Twitch first: Twitch doesn't count watch time until you do. Loot Radar sees a new link within half an hour, or straight away with Check again.</span>
     <div class="links" style="margin-left:auto">${[...need].map(([g, url]) =>
       `<a href="${esc(url)}" target="_blank"><button class="sm">Link ${esc(g)}</button></a>`).join("")}${recheckBtn("")}</div>`;
@@ -1140,7 +1140,7 @@ function renderLostLinks(el, lost, need) {
   const first = lost.filter(g => g.todo), names = new Set(lost.map(g => g.name)), rest = lost.filter(g => !g.todo).map(g => g.name);
   for (const [name, url] of need) if (!names.has(name)) first.push({ name, url });
   const day = iso => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-  el.innerHTML = `<b>⚠️ Twitch dropped your links to ${lost.length} game${lost.length === 1 ? "" : "s"}</b>
+  el.innerHTML = `<b>Twitch dropped your links to ${lost.length} game${lost.length === 1 ? "" : "s"}</b>
     <span class="muted">This can happen after you change your Twitch password. ${first.length ? `Link ${first.length === 1 ? "this one" : "these"} again to keep earning drops${first.length > 1 ? ", the one that ends soonest is first" : ""}.` : "Nothing urgent: you have no drops left to earn there right now."}
     Does a game say it's still linked? Unlink it there, then link it again.</span>
     <div class="links">${first.map(g => `<a href="${esc(g.url || "https://www.twitch.tv/drops/campaigns")}" target="_blank"><button class="sm">Link ${esc(g.name)}${g.ends ? ` <span class="faint">until ${esc(day(g.ends))}</span>` : ""}</button></a>`).join("")}
@@ -1178,7 +1178,7 @@ function renderRunning() {
     $("#waiting").innerHTML = `<button class="wtoggle" data-wtoggle aria-expanded="${WAIT_OPEN}">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
         <span><b>${waiting.length}</b> game${waiting.length === 1 ? "" : "s"} waiting for a campaign</span>
-        <span class="faint hide-sm" style="margin-left:auto">They join the queue by themselves when one starts</span></button>
+        <span class="hint">They join the queue by themselves when one starts</span></button>
       <div class="wgrid">${waiting.map(n => `<span class="chip" title="${esc(n)}">${esc(n)}</span>`).join("")}</div>`;
   }
   $("#waiting").classList.toggle("open", WAIT_OPEN);
@@ -1186,7 +1186,7 @@ function renderRunning() {
   const totalGames = list.length;
   if (rfilter === "live") list = list.filter(g => g.active);
   if (rfilter === "soon") list = list.filter(g => !g.active);
-  $("#run-sub").textContent = totalGames ? `${totalGames} game${totalGames === 1 ? "" : "s"} · ${list.reduce((a, g) => a + g.left, 0)} drops to go` : "";
+  $("#run-sub").textContent = totalGames ? `${totalGames} game${totalGames === 1 ? "" : "s"}, ${list.reduce((a, g) => a + g.left, 0)} drops to go` : "";
   $("#btn-expand").textContent = list.length && list.every(g => OPEN.has(g.name)) ? "Collapse all" : "Expand all";
   const W = (NOW && NOW.waits) || {}, mining = NOW && NOW.drop ? NOW.drop.game_name : (S.muted && S.muted.state === "watching" ? S.muted.game : "");
   const sig = JSON.stringify([rfilter, [...OPEN], list.map(g => [g.name, g.pos, g.pct, g.claimed, g.active, g.linked, g.cs.map(c => c.drops.map(d => [d.current, d.claimed]))]), S.muted && S.muted.channel, W, mining]);
@@ -1198,9 +1198,9 @@ function renderRunning() {
   }
   $("#running").innerHTML = list.map((g, i) => {
     const w = g.linked && g.active ? W[g.name] : null, isMining = g.linked && g.active && mining === g.name;
-    const status = !g.linked ? `<a class="tag warn" href="${esc(g.link || "https://www.twitch.tv/drops/campaigns")}" target="_blank" onclick="event.stopPropagation()">Link account</a>`
+    const status = !g.linked ? `<a class="tag bad" href="${esc(g.link || "https://www.twitch.tv/drops/campaigns")}" target="_blank" onclick="event.stopPropagation()">Link account</a>`
       : isMining ? `<span class="tag live">Mining now</span>`
-      : w ? `<span class="tag ${w.code === "starting" ? "good" : "soon"}">${esc(WAIT_TAG[w.code] || "Waiting")}</span>`
+      : w ? `<span class="tag ${w.code === "starting" ? "live" : ""}">${esc(WAIT_TAG[w.code] || "Waiting")}</span>`
       : g.active ? `<span class="tag live">Live</span>` : `<span class="tag soon">Starts ${esc(until(g.starts))}</span>`;
     const twUrl = (g.cs.find(c => c.active && c.campaign_url) || g.cs.find(c => c.campaign_url) || {}).campaign_url || "https://www.twitch.tv/drops/campaigns";
     const chLinks = w && w.channels && w.channels.length
@@ -1212,31 +1212,33 @@ function renderRunning() {
       const nextNote = w && c.active ? (w.code === "offline" || w.code === "no_streams" ? "Up next · waiting for a live stream" : w.code === "queued" ? "Up next · waiting its turn" : "Up next") : "Up next";
       return `<div class="camp"><div class="ch"><b>${esc(c.name)}</b>
           ${c.active ? '<span class="tag live">Live</span>' : `<span class="tag soon">Starts ${esc(when(c.starts_at))}</span>`}
-          <span class="faint">ends ${esc(when(c.ends_at))} · ${c.drops.filter(d => d.claimed).length}/${c.drops.length} claimed${c.subDrops ? ` · ${c.subDrops} sub drop${c.subDrops === 1 ? "" : "s"} (see Sub-only drops)` : ""}</span>
-          ${c.active && c.linked ? `<button class="sm" style="margin-left:auto" data-watch="${esc(c.game_name)}">Watch muted</button>` : ""}</div>
-        <div class="clinks faint">${c.campaign_url ? `<a href="${esc(c.campaign_url)}" target="_blank">Campaign on Twitch ↗</a>` : ""}${chLinks}</div>
+          <span class="faint">Ends ${esc(when(c.ends_at))}, ${c.drops.filter(d => d.claimed).length} of ${c.drops.length} claimed${c.subDrops ? `, ${c.subDrops} sub drop${c.subDrops === 1 ? "" : "s"} (see Sub-only drops)` : ""}</span>
+          ${c.active && c.linked ? `<button class="sm push" data-watch="${esc(c.game_name)}">Watch muted</button>` : ""}</div>
+        <div class="clinks">${c.campaign_url ? `<a href="${esc(c.campaign_url)}" target="_blank">Campaign on Twitch ↗</a>` : ""}${chLinks}</div>
         ${pending.map((d, k) => {
           const p = d.required ? Math.min(100, Math.round(d.current / d.required * 100)) : 0;
           return `<div class="drop ${k === nextIdx ? "next" : ""}">${img(d.image, "art sq")}
-            <div><b>${esc(d.name)}</b><div class="faint">${!c.linked ? (k === nextIdx ? '<span style="color:var(--red)">Waiting for you to link your account</span>' : "Waiting for account link") : NOW && NOW.drop && NOW.drop.drop_id === d.id ? '<span style="color:var(--lime)">Mining now</span>' : k === nextIdx ? (isMining ? "Up next" : nextNote) : "Queued"}</div></div>
-            <div class="bar hide-sm"><b style="width:${p}%"></b></div>
-            <div class="faint hide-sm" style="text-align:right">${hm(d.current)} / ${hm(d.required)}</div></div>`;
+            <div><b>${esc(d.name)}</b><div class="faint">${!c.linked ? (k === nextIdx ? '<span class="bad">Waiting for you to link your account</span>' : "Waiting for account link") : NOW && NOW.drop && NOW.drop.drop_id === d.id ? '<span class="gold">Mining now</span>' : k === nextIdx ? (isMining ? "Up next" : nextNote) : "Queued"}</div></div>
+            <div class="bar"><b style="width:${p}%"></b></div>
+            <div class="faint end">${hm(d.current)} / ${hm(d.required)}</div></div>`;
         }).join("")}</div>`;
     }).join("");
     return `<div class="game ${OPEN.has(g.name) ? "open" : ""}" data-game="${esc(g.name)}" data-key="${esc(g.appid)}">
       <div class="grow" draggable="true">
-        <span class="prio" title="Drag to change the mining order"><svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="2" cy="3" r="1.5"/><circle cx="8" cy="3" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="13" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg><b>#${g.pos}</b></span>
-        <div class="who">${img(boxArt(g.art), "art")}<div style="min-width:0"><b>${esc(g.name)}</b>
-          <div class="faint">${g.cs.length} campaign${g.cs.length === 1 ? "" : "s"} · ${g.left} drop${g.left === 1 ? "" : "s"} left · <span style="color:var(--violet)">${MODE_LABEL[g.mode]}</span>${!g.linked ? ' · <span style="color:var(--red)">skipped until you link your account</span>' : ""}</div>
-          ${w ? `<div class="why ${w.code === "starting" ? "ok" : ""}" title="${esc(waitText(w))}">${w.code === "starting" ? "▶" : "⏸"} ${esc(waitText(w))}</div>` : ""}</div></div>
-        <div class="hide-md hide-sm"><div class="bar"><b style="width:${g.pct}%"></b></div><div class="faint" style="margin-top:5px">${g.claimed}/${g.total} claimed · ${g.pct}%</div></div>
-        <div class="hide-sm">${status}</div>
-        <div class="hide-md hide-sm faint">${g.active ? "Ends in " + esc(until(g.ends)) : "Starts in " + esc(until(g.starts))}</div>
-        <div class="gacts">
-          <a href="${esc(twUrl)}" target="_blank" title="Open this drop campaign on Twitch"><button class="round tw" aria-label="Open on Twitch"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M4.3 2 3 5.4V19.6h4.8V22h2.7l2.4-2.4h3.9L22 14.4V2H4.3zm15.9 11.6-3 3h-4.8l-2.6 2.6v-2.6H5.8V3.8h14.4v9.8zM16.6 7.1h1.8v5.2h-1.8V7.1zm-4.8 0h1.8v5.2h-1.8V7.1z"/></svg></button></a>
-          <button class="round" data-move="-1" title="Mine this earlier" ${g.pos === 1 ? "disabled" : ""}><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-          <button class="round" data-move="1" title="Mine this later" ${g.pos === RUN_ORDER.length ? "disabled" : ""}><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
-          <button class="round chev" aria-label="Expand"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        <span class="no" title="Drag to change the mining order"><svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="2" cy="3" r="1.5"/><circle cx="8" cy="3" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="13" r="1.5"/><circle cx="8" cy="13" r="1.5"/></svg>#${g.pos}</span>
+        ${img(boxArt(g.art, 108, 144), "art")}
+        <div class="nm"><b>${esc(g.name)}</b>
+          <small>${g.cs.length} campaign${g.cs.length === 1 ? "" : "s"}, ${g.left} drop${g.left === 1 ? "" : "s"} left, <i>${MODE_LABEL[g.mode]}</i></small>
+          ${!g.linked ? '<small class="bad">Skipped until you link your account</small>' : ""}
+          ${w ? `<small class="why" title="${esc(waitText(w))}">${esc(waitText(w))}</small>` : ""}</div>
+        <div class="pg"><div class="bar"><b style="width:${g.pct}%"></b></div><small>${g.claimed} of ${g.total} claimed, ${g.pct}%</small></div>
+        <div class="st">${status}</div>
+        <small class="e">${g.active ? "Ends in " + esc(until(g.ends)) : "Starts in " + esc(until(g.starts))}</small>
+        <div class="acts">
+          <button class="ic" data-move="-1" title="Mine this earlier" aria-label="Mine ${esc(g.name)} earlier" ${g.pos === 1 ? "disabled" : ""}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button>
+          <button class="ic" data-move="1" title="Mine this later" aria-label="Mine ${esc(g.name)} later" ${g.pos === RUN_ORDER.length ? "disabled" : ""}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M12 4v15M5 12l7 7 7-7"/></svg></button>
+          <a class="btn" href="${esc(twUrl)}" target="_blank" title="Open this drop campaign on Twitch">Twitch</a>
+          <button class="more" aria-expanded="${OPEN.has(g.name)}"><span class="o">Rewards</span><span class="c">Close</span></button>
         </div>
       </div>
       <div class="gbody">${body}</div>
@@ -1316,18 +1318,17 @@ function renderSubs() {
   const rows = S.campaigns.flatMap(c => c.drops.filter(d => isSubDrop(d) && !d.claimed).map(d => ({ d, c })))
     .sort((a, b) => String(a.c.ends_at).localeCompare(String(b.c.ends_at)));
   $("#subs-panel").style.display = rows.length ? "" : "none";
-  $("#subs-sub").textContent = rows.length ? `${rows.length} drop${rows.length === 1 ? "" : "s"}` : "";
+  $("#subs-sub").textContent = rows.length ? `${rows.length} drop${rows.length === 1 ? "" : "s"}.` : "";
   const sig = JSON.stringify([rows.map(r => [r.d.id, r.c.active]), [...SUBS_OPEN], STREAMS_V]) + Math.floor(nowS() / 600);
   if (sig === subsSig) return; subsSig = sig;
-  $("#subs").innerHTML = `<div class="camp" style="margin:0 18px 16px">${rows.map(({ d, c }) => `
-    <div class="drop">${img(d.image || boxArt(c.box_art, 92, 92), "art sq", d.name)}
-      <div style="min-width:0"><b>${esc(d.name)}</b><div class="faint">${esc(c.game_name)} · ${esc(c.name)}</div></div>
-      <div class="row" style="gap:6px; flex-wrap:wrap"><span class="tag mode">Needs ${d.subs} sub${d.subs === 1 ? "" : "s"}</span>
-        ${c.active ? "" : `<span class="tag soon">Starts ${esc(when(c.starts_at))}</span>`}
-        <button class="sm ${SUBS_OPEN.has(d.id) ? "" : "ghost"}" data-streams="${esc(d.id)}" data-game-name="${esc(c.game_name)}">${SUBS_OPEN.has(d.id) ? "Hide streamers" : "Streamers"}</button></div>
-      <div class="faint hide-sm" style="text-align:right">ends ${esc(until(c.ends_at))}</div>
-    </div>
-    ${SUBS_OPEN.has(d.id) ? `<div class="streams">${streamsHTML(c)}</div>` : ""}`).join("")}</div>`;
+  $("#subs").innerHTML = rows.map(({ d, c }) => { const open = SUBS_OPEN.has(d.id); return `
+    <div class="it sb">${img(d.image || boxArt(c.box_art, 92, 92), "art sq", d.name)}
+      <div class="nm"><b>${esc(d.name)}</b><small>${esc(c.game_name)}, ${esc(c.name)}</small></div>
+      <div class="st"><span class="tag">Needs ${d.subs} sub${d.subs === 1 ? "" : "s"}</span></div>
+      <small class="e">${c.active ? "Ends in " + esc(until(c.ends_at)) : "Starts " + esc(when(c.starts_at))}</small>
+      <div class="acts"><button data-streams="${esc(d.id)}" data-game-name="${esc(c.game_name)}" aria-expanded="${open}">${open ? "Hide streamers" : "Streamers"}</button></div>
+      ${open ? `<div class="streams">${streamsHTML(c)}</div>` : ""}
+    </div>`; }).join("");
 }
 
 // Live drops streamers per game, loaded when you open a sub drop's list (Twitch, cached 3 min server-side).
@@ -1335,20 +1336,20 @@ const SUBS_OPEN = new Set(), STREAMS = {};
 let STREAMS_V = 0;
 function streamsHTML(c) {
   const s = STREAMS[c.game_name];
-  const links = `<div class="shead faint"><span>Live channels with drops for ${esc(c.game_name)}, most viewers first. Subscribing to one should earn this drop.</span>
+  const links = `<div class="shead"><span>Live channels with drops for ${esc(c.game_name)}, most viewers first. Subscribing to one should earn this drop.</span>
     ${c.campaign_url ? `<a href="${esc(c.campaign_url)}" target="_blank">Campaign page on Twitch (lists the channels taking part)</a>` : ""}
     <a href="https://www.twitch.tv/directory/category/${esc(slug(c.game_name))}" target="_blank">All ${esc(c.game_name)} streams</a></div>`;
   if (!s || s.loading) return links + `<div class="faint" style="padding:6px 0">Loading streamers…</div>`;
   if (s.error) return links + `<div class="faint" style="padding:6px 0">${esc(s.error)}</div>`;
   if (!s.list.length) return links + `<div class="faint" style="padding:6px 0">Nobody is streaming ${esc(c.game_name)} with drops right now. Try again later or check the campaign page.</div>`;
   const shown = s.all ? s.list : s.list.slice(0, 12);
-  const more = s.list.length > shown.length ? `<button class="sm ghost" style="margin-top:8px" data-streams-all="${esc(c.game_name)}">Show all ${s.list.length}</button>` : "";
+  const more = s.list.length > shown.length ? `<button class="sm" data-streams-all="${esc(c.game_name)}">Show all ${s.list.length}</button>` : "";
   return links + `<div class="sgrid">${shown.map(x => `
     <div class="scard">${img(x.avatar, "av", x.name)}
-      <div style="min-width:0"><b>${esc(x.name)}</b> <span class="faint" style="font-size:11px">${Number(x.viewers).toLocaleString()} watching</span>
+      <div class="nm"><b>${esc(x.name)}</b> <span class="faint">${Number(x.viewers).toLocaleString()} watching</span>
         <div class="faint t" title="${esc(x.title)}">${esc(x.title)}</div></div>
-      <div class="acts"><a href="https://www.twitch.tv/${esc(x.login)}" target="_blank">Watch</a>
-        <a class="sub" href="https://www.twitch.tv/subs/${esc(x.login)}" target="_blank" title="Opens Twitch's subscribe page for ${esc(x.name)}">Subscribe</a></div>
+      <div class="acts"><a class="btn sm" href="https://www.twitch.tv/${esc(x.login)}" target="_blank">Watch</a>
+        <a class="btn sm" href="https://www.twitch.tv/subs/${esc(x.login)}" target="_blank" title="Opens Twitch's subscribe page for ${esc(x.name)}">Subscribe</a></div>
     </div>`).join("")}</div>${more}`;
 }
 function slug(name) { return String(name).toLowerCase().replace(/'/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
@@ -1383,7 +1384,7 @@ function doneExpandLabel() {
 function renderCompleted() {
   const done = S.completed || [];
   const groups = doneGroups(done);
-  $("#done-sub").textContent = done.length ? `${done.length} reward${done.length === 1 ? "" : "s"} · ${groups.length} game${groups.length === 1 ? "" : "s"}` : "";
+  $("#done-sub").textContent = done.length ? `${done.length} reward${done.length === 1 ? "" : "s"} from ${groups.length} game${groups.length === 1 ? "" : "s"}` : "";
   $("#btn-clear-all").disabled = $("#btn-clear-old").disabled = !done.length;
   $("#btn-done-expand").style.display = groups.length > 1 ? "" : "none";
   const sig = JSON.stringify(done.map(d => d.id)) + Math.floor(nowS() / 60);
@@ -1393,10 +1394,10 @@ function renderCompleted() {
     const open = DONE_OPEN.has(g.game), first = g.list[0];
     return `<div class="dgame${open ? " open" : ""}" data-done-game="${esc(g.game)}">
       <button class="dhead" data-done-toggle aria-expanded="${open}">
-        ${img(boxArt(first.box_art, 88, 88) || first.image, "art", g.game)}
-        <div class="nm"><b>${esc(g.game)}</b><div class="faint">Latest: ${esc(first.reward)} · ${esc(ago(g.latest))}</div></div>
-        <span class="cnt">${g.list.length} reward${g.list.length === 1 ? "" : "s"}</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        ${img(boxArt(first.box_art, 108, 144) || first.image, "art", g.game)}
+        <span class="nm"><b>${esc(g.game)}</b><small>Latest: ${esc(first.reward)}, ${esc(ago(g.latest))}</small></span>
+        <span class="tag">${g.list.length} reward${g.list.length === 1 ? "" : "s"}</span>
+        <span class="more cut"><span class="o">Rewards</span><span class="c">Close</span></span>
       </button>
       <div class="done-grid">${g.list.map(d => `
         <div class="done">${img(d.image || boxArt(d.box_art, 92, 92), "art sq", d.reward)}
@@ -1432,23 +1433,23 @@ function renderGames() {
   if (filter === "watched") g = g.filter(x => x.mode !== "off");
   if (filter === "other") g = g.filter(x => !["steam", "twitch"].includes(srcOf(x)));
   const others = S.games.filter(x => !/^\d+$/.test(x.appid) && !x.appid.startsWith("tw:")).length;
-  $("#games-count").innerHTML = `<b>${S.games.filter(x => x.mode !== "off").length}</b> watched · <b>${S.games.length - others - S.games.filter(x => x.appid.startsWith("tw:")).length}</b> on Steam · <b>${others}</b> other launchers`;
+  $("#games-count").innerHTML = `<b>${S.games.filter(x => x.mode !== "off").length}</b> watched, <b>${S.games.length - others - S.games.filter(x => x.appid.startsWith("tw:")).length}</b> on Steam, <b>${others}</b> from other launchers`;
   const sig = JSON.stringify([q, filter, g.map(x => [x.appid, x.mode, x.twitch_name, x.playtime_min])]);
   if (sig === gamesSig) return; gamesSig = sig;
   if (!S.games.length) { $("#games").innerHTML = `<div class="empty">Connect Steam in <a href="#/settings">Settings</a> to load your library.</div>`; return; }
   if (!g.length) { $("#games").innerHTML = `<div class="empty">No games match.</div>`; return; }
-  $("#games").innerHTML = `<table><thead><tr><th>#</th><th>Game</th><th>Store</th><th>Hours</th><th class="hide-sm">Last played</th><th>Mode</th><th class="hide-sm">Twitch name</th></tr></thead><tbody>${
-    g.map((x, i) => { const src = srcOf(x), tw = src === "twitch", steam = src === "steam"; return `<tr data-appid="${esc(x.appid)}">
-      <td class="rank">${i + 1}</td>
-      <td><div class="who">${tw ? img(boxArt(x.box_art, 108, 144), "cap") : steam ? img(`https://cdn.cloudflare.steamstatic.com/steam/apps/${x.appid}/capsule_184x69.jpg`, "cap") : `<span class="tile">${esc(STORE[src] || src)}</span>`}
-        <div style="min-width:0"><b>${esc(x.name)}</b>${!steam && !tw && x.removed ? '<div class="faint">Not installed any more</div>' : !steam && !tw && x.installed === false ? '<div class="faint">Owned, not installed (GOG Galaxy)</div>' : ""}</div></div></td>
-      <td><span class="store ${esc(src)}">${esc(STORE[src] || src)}</span></td>
-      <td>${steam || x.playtime_min ? hours(x.playtime_min) : tw ? '<span class="faint">—</span>' : `<span class="faint">${x.installed === false ? "Owned" : "Installed"}</span>`}</td>
-      <td class="hide-sm muted">${x.last_played ? new Date(x.last_played * 1000).toLocaleDateString() : "—"}</td>
-      <td><div class="seg">${["off","alerts","miner","muted"].map(m => `<button data-m="${m}" class="${x.mode === m ? "on" : ""}">${MODE_LABEL[m]}</button>`).join("")}</div></td>
-      <td class="hide-sm">${tw ? '<span class="faint">Twitch game</span>' : `<input class="tw" value="${esc(x.twitch_name || "")}" placeholder="same as ${steam ? "Steam" : "here"}">`}</td></tr>`; }).join("")
-  }</tbody></table>`;
+  $("#games").innerHTML = g.map((x, i) => {
+    const src = srcOf(x), tw = src === "twitch", steam = src === "steam", where = STORE[src] || src;
+    const facts = [tw ? "Only on Twitch" : where, steam || x.playtime_min ? hours(x.playtime_min) : tw || x.removed || x.installed === false ? "" : "installed",
+      x.last_played ? "last played " + new Date(x.last_played * 1000).toLocaleDateString() : ""].filter(Boolean).join(", ");
+    return `<div class="it lib" data-appid="${esc(x.appid)}"><span class="nr">${i + 1}</span>
+      ${tw ? `<span class="cap">${img(boxArt(x.box_art, 108, 144), "")}</span>` : steam ? `<span class="cap">${img(`https://cdn.cloudflare.steamstatic.com/steam/apps/${x.appid}/capsule_184x69.jpg`, "")}</span>` : `<span class="tile">${esc(where)}</span>`}
+      <div class="nm"><b>${esc(x.name)}</b><small>${esc(facts)}</small>${!steam && !tw && x.removed ? '<small class="bad">Not installed any more</small>' : !steam && !tw && x.installed === false ? "<small>Owned, not installed (GOG Galaxy)</small>" : ""}</div>
+      ${tw ? "<span></span>" : `<input class="tw" value="${esc(x.twitch_name || "")}" placeholder="Same name on Twitch" title="Is the game called something else on Twitch? Type that name here." aria-label="Twitch name of ${esc(x.name)}">`}
+      <div class="seg cut">${modeButtons(x.mode)}</div></div>`;
+  }).join("");
 }
+const modeButtons = mode => ["off", "alerts", "miner", "muted"].map(m => `<button data-m="${m}" class="${mode === m ? "on" : ""}" aria-pressed="${mode === m}">${MODE_LABEL[m]}</button>`).join("");
 
 /* ---------------- browse */
 async function loadAllDrops() {
@@ -1472,23 +1473,22 @@ function renderAllDrops() {
   if (sig === allSig) return; allSig = sig;
   if (!g.length) { el.innerHTML = `<div class="empty">Nothing matches. If the game has drops but isn't listed, type its exact Twitch name and press Add.</div>`; return; }
   const same = (a, b) => a.toLowerCase().replace(/[^a-z0-9]/g, "") === b.toLowerCase().replace(/[^a-z0-9]/g, "");
-  el.innerHTML = `<table><thead><tr><th>#</th><th>Twitch game</th><th>Campaigns &amp; rewards</th><th>Account</th><th>Mode</th></tr></thead><tbody>${
-    g.map((x, i) => {
-      const linked = x.campaigns.every(c => c.linked);
-      const link = (x.campaigns.find(c => !c.linked) || {}).link_url || "https://www.twitch.tv/drops/campaigns";
-      const camps = x.campaigns.map(c => `<div style="margin:4px 0"><b>${esc(c.name)}</b>
-          ${c.active ? '<span class="tag live">Live</span>' : `<span class="tag soon">Starts ${esc(when(c.starts_at))}</span>`}
-          ${c.sub_only ? '<span class="tag mode" title="Every drop here needs a paid sub to a streamer; Loot Radar never mines these">Sub only</span>' : ""}
-          <span class="faint">ends ${esc(when(c.ends_at))}${c.total_drops ? ` · ${c.claimed_drops || 0}/${c.total_drops} claimed` : ""}</span>
-          <div class="faint">${c.rewards.slice(0, 6).map(esc).join(" · ")}${c.rewards.length > 6 ? ` · +${c.rewards.length - 6} more` : ""}</div></div>`).join("");
-      return `<tr data-appid="${esc(x.appid || "")}" data-game="${esc(x.game_name)}" data-art="${esc(x.box_art)}">
-        <td class="rank">${i + 1}</td>
-        <td><div class="who">${img(boxArt(x.box_art), "art")}<div><b>${esc(x.game_name)}</b>
-          ${x.owned ? `<div class="row" style="gap:6px;margin-top:3px"><span class="store ${esc(x.source)}">${x.source === "steam" ? "On Steam" : (x.installed === false ? "Owned · " : "Installed · ") + esc(STORE[x.source] || x.source)}</span>${!same(x.owned, x.game_name) ? `<span class="faint">${esc(x.owned)}</span>` : ""}</div>` : ""}</div></div></td>
-        <td>${camps}</td>
-        <td>${linked ? `<span class="tag ok">${x.campaigns.every(c => c.no_link) ? "No link needed" : "Linked"}</span>` : `<a class="tag warn" href="${esc(link)}" target="_blank">Link account</a><div style="margin-top:8px">${recheckBtn(x.game_name)}</div>`}</td>
-        <td><div class="seg" data-src="all">${["off","alerts","miner","muted"].map(m => `<button data-m="${m}" class="${x.mode === m ? "on" : ""}">${MODE_LABEL[m]}</button>`).join("")}</div></td></tr>`;
-    }).join("")}</tbody></table>`;
+  el.innerHTML = g.map((x, i) => {
+    const linked = x.campaigns.every(c => c.linked);
+    const link = (x.campaigns.find(c => !c.linked) || {}).link_url || "https://www.twitch.tv/drops/campaigns";
+    const camps = x.campaigns.map(c => `<div class="cp"><b>${esc(c.name)}</b>
+        ${c.active ? '<span class="tag live">Live</span>' : `<span class="tag">Starts ${esc(when(c.starts_at))}</span>`}
+        ${c.sub_only ? '<span class="tag" title="Every drop here needs a paid sub to a streamer; Loot Radar never mines these">Sub only</span>' : ""}
+        <small>Ends ${esc(when(c.ends_at))}${c.total_drops ? `, ${c.claimed_drops || 0} of ${c.total_drops} claimed` : ""}</small>
+        <small>${c.rewards.slice(0, 6).map(esc).join(", ")}${c.rewards.length > 6 ? ` and ${c.rewards.length - 6} more` : ""}</small></div>`).join("");
+    const owned = !x.owned ? "" : `<small>${x.source === "steam" ? "On Steam" : (x.installed === false ? "Owned, " : "Installed, ") + esc(STORE[x.source] || x.source)}${!same(x.owned, x.game_name) ? ` as ${esc(x.owned)}` : ""}</small>`;
+    return `<div class="it all" data-appid="${esc(x.appid || "")}" data-game="${esc(x.game_name)}" data-art="${esc(x.box_art)}"><span class="nr">${i + 1}</span>
+      ${img(boxArt(x.box_art, 108, 144), "art")}
+      <div class="nm"><b>${esc(x.game_name)}</b>${owned}</div>
+      <div class="cps">${camps}</div>
+      <div class="st">${linked ? `<span class="tag">${x.campaigns.every(c => c.no_link) ? "No link needed" : "Linked"}</span>` : `<a class="tag bad" href="${esc(link)}" target="_blank">Link account</a>${recheckBtn(x.game_name)}`}</div>
+      <div class="seg cut" data-src="all">${modeButtons(x.mode)}</div></div>`;
+  }).join("");
 }
 
 /* ---------------- system logs + settings */
@@ -1619,6 +1619,8 @@ function mmss(sec) {
   sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
   return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
 }
+// the percentage is written twice: light on the empty part, dark on the gold, so you can always read it
+const bigBar = (pct, id = "") => `<div class="bigbar"><span>${pct}%</span><b ${id ? `id="${id}"` : ""} style="width:${pct}%"><span aria-hidden="true">${pct}%</span></b></div>`;
 function renderNow() {
   if (!NOW) return;
   const box = $("#now-drop"), cbox = $("#now-chan"), pbox = $("#now-points");
@@ -1636,10 +1638,10 @@ function renderNow() {
     const camp = (S ? S.campaigns : []).find(c => c.game_name === mu.game && c.active && c.drops.some(x => !x.claimed));
     const nd = camp && camp.drops.find(x => !x.claimed && x.current < x.required);
     const pct = nd && nd.required ? Math.min(100, Math.round(nd.current / nd.required * 100)) : 0;
-    box.innerHTML = `<h2>Now mining <span class="tag mode">Muted mode</span></h2>
-      ${nd ? `<div class="ndrop">${img(nd.image, "rimg")}<div style="min-width:0"><div class="t">${esc(nd.name)}</div><div class="muted">${esc(camp.name)} · ${esc(camp.game_name)}</div></div></div>
-      <div class="bigbar"><b style="width:${pct}%"></b><span>${pct}%</span></div>
-      <div class="nmeta"><span>${nd.current} / ${nd.required} minutes</span><span>about ${hm(nd.required - nd.current)} to go · updates every 2 min</span></div>`
+    box.innerHTML = `<h2>Now mining <span class="tag">Muted mode</span></h2>
+      ${nd ? `<div class="ndrop">${img(nd.image, "rimg")}<div style="min-width:0"><div class="t">${esc(nd.name)}</div><div class="muted">${esc(camp.game_name)}, ${esc(camp.name)}</div></div></div>
+      ${bigBar(pct)}
+      <div class="nmeta"><span>${nd.current} / ${nd.required} minutes</span><span>about ${hm(nd.required - nd.current)} to go (updates every 2 min)</span></div>`
       : `<div class="nidle">Watching ${esc(mu.channel)} for ${esc(mu.game)}.</div>`}`;
   } else if (!d) {
     // say why: the first game in the mining order that's waiting, plus how many more are
@@ -1650,30 +1652,31 @@ function renderNow() {
       : `<span class="faint">${esc(NOW.status && NOW.status !== "Idle" ? NOW.status : "Waiting for a live campaign for one of your games.")}</span>`;
     box.innerHTML = `<h2>Now mining</h2><div class="nidle"><span>${NOW.paused ? '<span class="tag soon">Paused</span> ' : ""}Not mining a drop right now.</span>${why}</div>`;
   } else {
-    box.innerHTML = `<h2>Now mining <span class="tag live">Live</span><span class="right faint">${esc(NOW.status || "")}</span></h2>
+    box.innerHTML = `<h2>Now mining <span class="tag live">Live</span><small>${esc(NOW.status || "")}</small></h2>
       <div class="ndrop">${img(d.image || boxArt(d.box_art, 92, 92), "rimg", d.drop_name)}
-        <div style="min-width:0"><div class="t">${esc(d.drop_name)}</div><div class="muted">${esc(d.campaign_name)} · ${esc(d.game_name)}</div></div></div>
-      <div class="bigbar"><b id="nb"></b><span id="nbp"></span></div>
+        <div style="min-width:0"><div class="t">${esc(d.drop_name)}</div><div class="muted">${esc(d.game_name)}, ${esc(d.campaign_name)}</div></div></div>
+      ${bigBar(0, "nb")}
       <div class="nmeta"><span id="nmin"></span><span class="countdown">Time remaining <b id="ncd"></b></span></div>
       <div class="nfoot">
-        ${d.drops_left ? `<span class="tag ok">${d.drops_left} drop${d.drops_left === 1 ? "" : "s"} left in campaign · ~${hm(d.campaign_minutes_left)}</span>` : ""}
-        ${d.ends_at ? `<span class="faint">Campaign ends in ${esc(until(d.ends_at))}</span>` : ""}
+        ${d.drops_left ? `<span>${d.drops_left} drop${d.drops_left === 1 ? "" : "s"} left in this campaign, about ${hm(d.campaign_minutes_left)}</span>` : ""}
+        ${d.ends_at ? `<span>Campaign ends in ${esc(until(d.ends_at))}</span>` : ""}
       </div>`;
     tickNow();
   }
   // channel
   const c = NOW.channel || (mu.state === "watching" ? { login: mu.channel, name: mu.channel, game: mu.game, muted: true } : null);
-  cbox.innerHTML = `<h2>Watching${NOW.channel_count ? `<span class="right faint">${NOW.channel_count} live channels</span>` : ""}</h2>` + (c ? `
+  cbox.innerHTML = `<h2>Watching${NOW.channel_count ? `<small>${NOW.channel_count} live channel${NOW.channel_count === 1 ? "" : "s"}</small>` : ""}</h2>` + (c ? `
     <div class="chan">${c.logo ? `<img src="${esc(c.logo)}" alt="" onerror="this.style.visibility='hidden'">` : '<span class="ph"></span>'}
       <div style="min-width:0"><div class="nm">${esc(c.name || c.login)}</div>
-        <div class="row" style="gap:6px; margin-top:3px"><span class="tag live">Live</span>${c.drops_enabled !== false ? '<span class="tag ok">Drops</span>' : ""}${c.muted ? '<span class="tag mode">Muted mode</span>' : ""}</div></div></div>
-    <div class="nmeta" style="margin-top:14px"><span>${c.viewers != null ? `<b style="color:var(--text)">${Number(c.viewers).toLocaleString()}</b> viewers` : esc(c.game || "")}</span>
-      <a href="https://www.twitch.tv/${esc(c.login)}" target="_blank">Open on Twitch ↗</a></div>`
+        <div class="tags"><span class="tag live">Live</span>${c.drops_enabled !== false ? '<span class="tag">Drops</span>' : ""}${c.muted ? '<span class="tag">Muted mode</span>' : ""}</div></div></div>
+    <div class="nmeta"><span>${c.viewers != null ? `<b style="color:var(--text)">${Number(c.viewers).toLocaleString()}</b> viewers` : esc(c.game || "")}</span>
+</div>
+    <a class="btn" href="https://www.twitch.tv/${esc(c.login)}" target="_blank">Open on Twitch</a>`
     : `<div class="nidle">Not watching a channel.</div>`);
   // points
   const pts = NOW.points || [], curLogin = c && c.login ? c.login.toLowerCase() : "";
   pbox.innerHTML = `<h2>Channel points</h2>` + (pts.length ? `<div class="plist">${pts.map(p => `<div class="${p.login === curLogin ? "cur" : ""}">
-      <a href="https://www.twitch.tv/${esc(p.login)}" target="_blank">${esc(p.login)}</a><b>${Number(p.balance).toLocaleString()} pts</b></div>`).join("")}</div>`
+      <a href="https://www.twitch.tv/${esc(p.login)}" target="_blank">${esc(p.login)}</a><b>${Number(p.balance).toLocaleString()}</b></div>`).join("")}</div>`
     : `<div class="nidle">Points you earn while watching show up here.</div>`);
 }
 function tickNow() {
@@ -1683,7 +1686,7 @@ function tickNow() {
   const done = total ? Math.min(total, Math.max(d.current_minutes * 60, total - left)) : 0;
   const pct = total ? Math.min(100, done / total * 100) : 0;
   $("#ncd").textContent = mmss(left);
-  $("#nb").style.width = pct.toFixed(2) + "%"; $("#nbp").textContent = Math.floor(pct) + "%";
+  $("#nb").style.width = pct.toFixed(2) + "%"; $$("#now-drop .bigbar span").forEach(el => el.textContent = Math.floor(pct) + "%");
   $("#nmin").textContent = `${Math.floor(done / 60)} / ${d.required_minutes} minutes`;
 }
 setInterval(tickNow, 1000);
@@ -1890,7 +1893,7 @@ document.addEventListener("click", async e => {
   if (row && !e.target.closest("a")) {
     const name = row.parentElement.dataset.game;
     OPEN.has(name) ? OPEN.delete(name) : OPEN.add(name); store("lr-open", [...OPEN]);
-    row.parentElement.classList.toggle("open", OPEN.has(name));
+    row.parentElement.classList.toggle("open", OPEN.has(name)); row.querySelector(".more").setAttribute("aria-expanded", OPEN.has(name));
     $("#btn-expand").textContent = $$(".game").every(g => g.classList.contains("open")) ? "Collapse all" : "Expand all";
     runSig = ""; return;
   }
@@ -1946,13 +1949,13 @@ document.addEventListener("click", async e => {
   }
   try {
     if (b.closest(".seg[data-src=all]")) {
-      const tr = b.closest("tr"), mode = b.dataset.m, name = tr.dataset.game;
+      const tr = b.closest(".it"), mode = b.dataset.m, name = tr.dataset.game;
       if (tr.dataset.appid && !tr.dataset.appid.startsWith("tw:")) await api(`/api/games/${encodeURIComponent(tr.dataset.appid)}`, { mode });
       else await api("/api/twitch-game", { name, mode, box_art: tr.dataset.art });
       const x = ALL.find(g => g.game_name === name); if (x) x.mode = mode;
       allSig = ""; renderAllDrops(); gamesSig = ""; toast(`${name}: ${MODE_LABEL[mode]}`, "ok"); setTimeout(loadAllDrops, 1500);
     } else if (b.closest(".seg")) {
-      const appid = b.closest("tr").dataset.appid, mode = b.dataset.m;
+      const appid = b.closest(".it").dataset.appid, mode = b.dataset.m;
       await api(`/api/games/${encodeURIComponent(appid)}`, { mode });
       const g = S.games.find(x => x.appid === appid); if (g) g.mode = mode; gamesSig = ""; renderGames();
       toast(`${g ? g.name : "Game"}: ${MODE_LABEL[mode]}`, "ok");
@@ -2098,7 +2101,7 @@ document.addEventListener("change", async e => {
     return;
   }
   if (!e.target.classList.contains("tw")) return;
-  const appid = e.target.closest("tr").dataset.appid;
+  const appid = e.target.closest(".it").dataset.appid;
   try { await api(`/api/games/${encodeURIComponent(appid)}`, { twitch_name: e.target.value }); toast("Twitch name saved.", "ok"); } catch (err) { toast(err.message, "bad"); }
   e.target.blur(); gamesSig = ""; refresh();
 });
