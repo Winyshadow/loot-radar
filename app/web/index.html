@@ -11,7 +11,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Loot Radar">
-<link rel="stylesheet" href="/old.css">
 <link rel="stylesheet" href="/look.css">
 <link rel="stylesheet" href="/seasons.css">
 <script>
@@ -192,7 +191,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
     <div class="banner warn" id="login-banner" style="display:none"></div>
     <div class="banner warn" id="link-banner" style="display:none"></div>
     <div class="banner warn" id="minerwatch-banner" style="display:none"></div>
-    <div class="banner violet" id="muted-banner" style="display:none"></div>
+    <div class="banner" id="muted-banner" style="display:none"></div>
     <div class="banner" id="update-banner" style="display:none"></div>
     </div>
 
@@ -500,139 +499,111 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
       <h1>Settings</h1><p class="line">Set it once. Then forget this page.</p>
       <div class="lead-acts"><button class="btn cut pc-only" data-wiz="open">Run the setup guide again</button><button class="btn cut" data-fb="open">Send feedback</button></div>
     </div>
-    <div class="sects">
-    <div class="banner violet phone-only">
+    <div class="sects sets v3">
+    <div class="banner phone-only">
       <b>You're on your phone</b><span class="muted">Steam, Discord, the Twitch login and phone access can only be changed on the PC. Everything else works here.</span>
     </div>
 
-    <details class="sect" id="sec-updates">
-      <summary><span class="stitle">Updates</span><span class="sst" id="sst-updates"></span><span class="chev" aria-hidden="true"></span></summary>
+    <details class="sect cut" id="sec-updates">
+      <summary><span class="stitle">Updates</span><span class="sst" id="sst-updates"></span></summary>
       <div class="sbody">
-        <div class="row" style="justify-content:space-between; padding:2px 18px 10px"><span class="muted" id="upd-checked"></span><button class="sm" id="btn-upd-check">Check for updates</button></div>
-        <div class="xscroll"><table><thead><tr><th>App</th><th>You have</th><th>Newest</th><th></th></tr></thead><tbody id="upd-rows"></tbody></table></div>
-        <div class="banner pc-only" id="upd-switch" style="display:none; margin:12px 18px 0"></div>
-        <div style="padding:12px 18px 16px; display:grid; gap:8px">
-          <label class="check-line"><input type="checkbox" id="s-auto-update"> Install new miner versions automatically</label>
-          <div class="faint">Loot Radar checks GitHub every 6 hours, shows new versions here.</div>
-          <div class="share-line">
-            <div style="min-width:0"><b>Share Loot Radar</b><div class="faint">Send a friend this link. It always opens the newest version; they download <b>LootRadarSetup.exe</b> from there.</div>
-              <a class="share-url" href="https://github.com/Winyshadow/loot-radar/releases/latest" target="_blank" rel="noopener">github.com/Winyshadow/loot-radar/releases/latest</a></div>
-            <button class="sm" id="btn-share-copy">Copy link</button>
-          </div>
-          <div class="maker"><img src="/brand/wolf-mask.png" alt="" loading="lazy"><div class="faint">Loot Radar © 2026 by <b>solitary_samurai</b>. All rights reserved. Free for personal use (<a href="https://github.com/Winyshadow/loot-radar/blob/main/LICENSE" target="_blank" rel="noopener">licence</a>). The drop miner is <a href="https://github.com/SimpliAj/twitchdropsminer" target="_blank" rel="noopener">Twitch Drops Miner</a> by SimpliAj (MIT).</div></div>
-        </div>
+        <div id="upd-rows"></div>
+        <div class="banner pc-only" id="upd-switch" style="display:none"></div>
+        <div class="setr"><div><b>Look for new versions</b><small>By itself every 6 hours, <span id="upd-checked"></span>.</small></div><button id="btn-upd-check">Check for updates</button></div>
+        <label class="setr"><div><b>Install new miner versions automatically</b></div><input type="checkbox" id="s-auto-update"></label>
+        <div class="setr"><div><b>Share Loot Radar</b><small>Send a friend this link. It always opens the newest version; they download <b>LootRadarSetup.exe</b> from there.</small>
+            <a class="share-url" href="https://github.com/Winyshadow/loot-radar/releases/latest" target="_blank" rel="noopener">github.com/Winyshadow/loot-radar/releases/latest</a></div>
+          <button id="btn-share-copy">Copy link</button></div>
       </div>
     </details>
 
-    <details class="sect" id="sec-setup">
-      <summary><span class="stitle">Setup</span><span class="muted ssub">drop miner, Steam, Discord</span><span class="sst" id="sst-setup"></span><span class="chev" aria-hidden="true"></span></summary>
-      <div class="sbody" style="padding:4px 14px 14px">
-    <div class="cards3" style="margin-bottom:0">
-      <div class="card" id="st-miner">
-        <h3><span class="n">1</span>Drop miner<span class="tag req">Required</span></h3>
-        <details id="help-miner"><summary>How it works</summary>
-          <ol style="margin-top:8px">
-            <li>Press <b>Install miner</b>. Loot Radar downloads <a href="https://github.com/SimpliAj/twitchdropsminer" target="_blank">Twitch Drops Miner</a> from its official GitHub and starts it.</li>
-            <li>Press <b>Log the miner in to Twitch</b> and sign in.</li>
-            <li>Link your game accounts on <a href="https://www.twitch.tv/drops/campaigns" target="_blank">twitch.tv/drops/campaigns</a>. Drops only count for games whose account is linked.</li>
-          </ol></details>
-        <div class="muted" id="miner-summary">—</div>
-        <div class="muted" id="miner-account" style="display:none"></div>
-        <div class="row" id="miner-actions"></div>
-        <div class="faint" id="miner-job" style="display:none"></div>
-        <div class="row"><button class="lime pc-only" id="btn-miner-login">Log the miner in to Twitch</button><button id="btn-test-miner">Check connection</button></div>
-        <div class="faint pc-only" id="miner-login-note">You sign in once in Loot Radar's window; it passes the login to the miner. Muted mode uses the same sign-in. <a href="http://127.0.0.1:8080" target="_blank">Open miner dashboard</a></div>
-        <div class="faint">Until you pick games (under Drops: Browse or My games), the miner mines any drop your linked accounts can get.</div>
-      </div>
+    <details class="sect cut" id="sec-setup">
+      <summary><span class="stitle">Setup</span><span class="ssub">drop miner, Steam, Discord</span><span class="sst" id="sst-setup"></span></summary>
+      <div class="sbody">
+        <details class="subs" id="st-miner"><summary><span><b>Drop miner</b><small id="sum-miner">Collects Twitch drops</small></span></summary>
+          <div class="subb">
+            <div id="miner-summary"></div>
+            <div id="miner-account" style="display:none"></div>
+            <div class="faint" id="miner-job" style="display:none"></div>
+            <div class="row"><span class="row" id="miner-actions"></span><button class="lime pc-only" id="btn-miner-login">Log the miner in to Twitch</button><button id="btn-test-miner">Check connection</button></div>
+            <p class="pc-only" id="miner-login-note">You sign in once in Loot Radar's window; it passes the login to the miner. Muted mode uses the same sign-in. <a href="http://127.0.0.1:8080" target="_blank">Open miner dashboard</a></p>
+            <p>Until you pick games (under Drops: Browse or My games), the miner mines any drop your linked accounts can get.</p>
+            <details class="help" id="help-miner"><summary>How it works</summary>
+              <ol>
+                <li>Press <b>Install miner</b>. Loot Radar downloads <a href="https://github.com/SimpliAj/twitchdropsminer" target="_blank">Twitch Drops Miner</a> from its official GitHub and starts it.</li>
+                <li>Press <b>Log the miner in to Twitch</b> and sign in.</li>
+                <li>Link your game accounts on <a href="https://www.twitch.tv/drops/campaigns" target="_blank">twitch.tv/drops/campaigns</a>. Drops only count for games whose account is linked.</li>
+              </ol></details>
+          </div></details>
 
-      <div class="card pc-only" id="st-steam">
-        <h3><span class="n">2</span>Steam<span class="tag opt">Optional</span></h3>
-        <div class="faint">Loads your Steam games so Loot Radar can pick out drops for games you own. Without it, add games from <a href="#/drops/browse">Browse drops</a>.</div>
-        <details id="help-steam"><summary>How to get these</summary>
-          <ol style="margin-top:8px">
-            <li>Open <a href="https://steamcommunity.com/dev/apikey" target="_blank">steamcommunity.com/dev/apikey</a> and sign in.</li>
-            <li>Domain name: type <b>localhost</b>, tick the box, click <b>Register</b> <u>once</u>.</li>
-            <li class="callout"><b>📱 Now approve it in the Steam app on your phone.</b> Steam doesn't make the key until you do. Open the Steam app, tap the <b>🔔 notifications</b> bell and approve the <b>API key</b> request. Don't click Register again while you wait: every click sends another request. If you see more than one, approve the newest.</li>
-            <li>Back on the Steam page, copy the key into the box below.</li>
-            <li>Your Steam profile's <b>Game details</b> privacy must be <b>Public</b>.</li>
-          </ol></details>
-        <div class="field"><label>Steam API key</label><input id="f-key" placeholder="32-character key" autocomplete="off"></div>
-        <div class="field"><label>Your Steam profile link</label><input id="f-profile" placeholder="https://steamcommunity.com/id/yourname"></div>
-        <div class="row"><button class="lime" id="btn-save-steam">Connect &amp; load games</button></div>
-        <label class="check-line skip"><input type="checkbox" id="s-skip-steam"> Skip Steam for now (no reminders; untick any time)</label>
-      </div>
+        <details class="subs pc-only" id="st-steam"><summary><span><b>Steam</b><small id="sum-steam"></small></span></summary>
+          <div class="subb">
+            <p>Loads your Steam games and wishlist, so Loot Radar can pick out drops for games you own and watch your prices. Without it, add games from <a href="#/drops/browse">Browse drops</a>.</p>
+            <details class="help" id="help-steam"><summary>How to get these</summary>
+              <ol>
+                <li>Open <a href="https://steamcommunity.com/dev/apikey" target="_blank">steamcommunity.com/dev/apikey</a> and sign in.</li>
+                <li>Domain name: type <b>localhost</b>, tick the box, click <b>Register</b> <u>once</u>.</li>
+                <li class="callout"><b>Now approve it in the Steam app on your phone.</b> Steam doesn't make the key until you do. Open the Steam app, tap the <b>notifications</b> bell and approve the <b>API key</b> request. Don't click Register again while you wait: every click sends another request. If you see more than one, approve the newest.</li>
+                <li>Back on the Steam page, copy the key into the box below.</li>
+                <li>Your Steam profile's <b>Game details</b> privacy must be <b>Public</b>.</li>
+              </ol></details>
+            <div class="pair">
+              <div class="field"><label for="f-key">Steam API key</label><input id="f-key" placeholder="32-character key" autocomplete="off"></div>
+              <div class="field"><label for="f-profile">Your Steam profile link</label><input id="f-profile" placeholder="https://steamcommunity.com/id/yourname"></div>
+            </div>
+            <div class="row"><button class="lime" id="btn-save-steam">Connect &amp; load games</button></div>
+            <label class="check-line"><input type="checkbox" id="s-skip-steam"> Skip Steam for now (no reminders; untick any time)</label>
+          </div></details>
 
-      <div class="card pc-only" id="st-discord">
-        <h3><span class="n">3</span>Discord<span class="tag opt">Optional</span></h3>
-        <div class="faint">Sends your alerts to a Discord channel too. Pick which ones under Alerts below. Everything is in Loot Radar anyway, so you can leave this out.</div>
-        <details id="help-discord"><summary>How to get this</summary>
-          <ol style="margin-top:8px">
-            <li>Hover the channel you want alerts in and click ⚙️ (Edit Channel).</li>
-            <li><b>Integrations → Webhooks → New Webhook</b>.</li>
-            <li>Name it "Loot Radar", then <b>Copy Webhook URL</b>.</li>
-          </ol></details>
-        <div class="field"><label>Discord webhook link</label><input id="f-hook" placeholder="https://discord.com/api/webhooks/…" autocomplete="off"></div>
-        <div class="row"><button class="lime" id="btn-save-discord">Save</button><button id="btn-test-discord">Send test</button></div>
-        <label class="check-line"><input type="checkbox" id="s-sync-hook"> Let the miner post "drop claimed" messages here too</label>
-      </div>
-    </div>
-    <div class="row pc-only" style="margin-top:12px"><button class="sm" data-wiz="open">Run the setup guide again</button><span class="faint">A step-by-step walk through all of this.</span></div>
+        <details class="subs pc-only" id="st-discord"><summary><span><b>Discord</b><small id="sum-discord"></small></span></summary>
+          <div class="subb">
+            <p>Sends your alerts to a Discord channel too. Pick which ones under Alerts below. Everything is in Loot Radar anyway, so you can leave this out.</p>
+            <details class="help" id="help-discord"><summary>How to get this</summary>
+              <ol>
+                <li>Hover the channel you want alerts in and click the cog (Edit Channel).</li>
+                <li><b>Integrations → Webhooks → New Webhook</b>.</li>
+                <li>Name it "Loot Radar", then <b>Copy Webhook URL</b>.</li>
+              </ol></details>
+            <div class="field"><label for="f-hook">Discord webhook link</label><input id="f-hook" placeholder="https://discord.com/api/webhooks/…" autocomplete="off"></div>
+            <label class="check-line"><input type="checkbox" id="s-sync-hook"> Let the miner post "drop claimed" messages here too</label>
+            <div class="row"><button class="lime" id="btn-save-discord">Save</button><button id="btn-test-discord">Send test</button></div>
+          </div></details>
       </div>
     </details>
 
-    <details class="sect" id="sec-alerts">
-      <summary><span class="stitle">Alerts</span><span class="muted ssub">what you're told about, and where</span><span class="sst" id="sst-alerts"></span><span class="chev" aria-hidden="true"></span></summary>
+    <details class="sect cut" id="sec-alerts">
+      <summary><span class="stitle">Alerts</span><span class="ssub">what you're told about, and where</span><span class="sst" id="sst-alerts"></span></summary>
       <div class="sbody">
-        <div style="padding:2px 18px 8px" class="muted">You can always see everything in Loot Radar. Windows pop-ups and Discord are extras. Changes are saved as you tick them.</div>
+        <p class="snote">You can always see everything in Loot Radar. Windows pop-ups and Discord are extras. Changes are saved as you tick them.</p>
         <table class="al-table" id="al-table"></table>
-        <div class="faint" id="al-nohook" style="padding:8px 18px 0; display:none">The Discord boxes start working once Discord is connected under Setup. It's optional.</div>
-        <div class="grid2">
-          <div class="field"><label for="s-free-notify">Tell me about new free games</label>
-            <select id="s-free-notify"><option value="good">Only well-rated ones</option><option value="all">All of them</option></select>
-            <div class="hint">For pop-ups and Discord. Loot always lists every free game.</div></div>
-          <div class="field pc-only"><label for="s-open-in">Open Steam and Epic pages in</label>
-            <select id="s-open-in"><option value="app">Their app, if it's installed</option><option value="browser">My browser</option></select>
-            <div class="hint">Also for claiming free games. On this PC only: your phone and Discord keep normal web links.</div></div>
-          <div class="field"><label for="s-news">Steam news for my games</label>
-            <select id="s-news">
-              <option value="announcements">All official announcements (patch notes, events, leagues)</option>
-              <option value="important">Only ones mentioning drops, events, free stuff, leagues, seasons</option>
-              <option value="off">Off</option>
-            </select></div>
-          <div class="field"><label for="s-news-hours">Check Steam news every (hours)</label><input id="s-news-hours" type="number" min="1"></div>
-          <div class="field"><label for="s-trailers-in">Play trailers</label>
-            <select id="s-trailers-in"><option value="app">In Loot Radar</option><option value="youtube">On YouTube, in my browser</option></select>
-            <div class="hint">On YouTube you use your own account: Premium, and trailers with an age limit.</div></div>
-          <div style="grid-column:1/-1; display:grid; gap:10px">
-            <label class="check-line"><input type="checkbox" id="s-lib-alerts"> Include drops for games I have but haven't set up (installed from any launcher, or 1h+ on Steam)</label>
-            <div class="row"><label class="check-line"><input type="checkbox" id="s-quiet"> Quiet hours: no pop-ups from</label>
-              <input type="time" id="s-quiet-from" aria-label="Quiet hours start"><span class="muted">to</span><input type="time" id="s-quiet-to" aria-label="Quiet hours end"></div>
-            <div class="row pc-only"><button class="sm" id="btn-test-popup">Show a test pop-up</button><span class="faint">Nothing appears? Check that Windows' "Do not disturb" is off.</span></div>
-          </div>
-        </div>
+        <p class="snote" id="al-nohook" style="display:none">The Discord boxes start working once Discord is connected under Setup. It's optional.</p>
+        <div class="setr pick"><div><label for="s-free-notify"><b>Tell me about new free games</b></label><small>For pop-ups and Discord. Loot always lists every free game.</small></div>
+          <select id="s-free-notify"><option value="good">Only well-rated ones</option><option value="all">All of them</option></select></div>
+        <div class="setr pick"><div><label for="s-news"><b>Steam news for my games</b></label><small>Everything official (patch notes, events, leagues), or only what mentions drops, events, free stuff, leagues or seasons.</small></div>
+          <select id="s-news"><option value="announcements">All official announcements</option><option value="important">Only drops, events and free stuff</option><option value="off">Off</option></select></div>
+        <div class="setr pick"><div><label for="s-news-hours"><b>Check Steam news every … hours</b></label></div><input id="s-news-hours" type="number" min="1"></div>
+        <label class="setr"><div><b>Include drops for games I haven't set up</b><small>Games I have: installed from any launcher, or played for an hour or more on Steam.</small></div><input type="checkbox" id="s-lib-alerts"></label>
+        <div class="setr pick"><label for="s-quiet"><b>Quiet hours</b><small>No pop-ups between these times.</small></label>
+          <div class="row"><input type="time" id="s-quiet-from" aria-label="Quiet hours start"><span class="muted">to</span><input type="time" id="s-quiet-to" aria-label="Quiet hours end"><input type="checkbox" id="s-quiet"></div></div>
+        <div class="setr pc-only"><div><b>Try a pop-up</b><small>Nothing appears? Check that Windows' "Do not disturb" is off.</small></div><button id="btn-test-popup">Show a test pop-up</button></div>
       </div>
     </details>
 
-    <details class="sect pc-only" id="sec-deals">
-      <summary><span class="stitle">Game deals</span><span class="muted ssub">wishlist discounts on Steam and key sites</span><span class="sst" id="sst-deals"></span><span class="chev" aria-hidden="true"></span></summary>
+    <details class="sect cut pc-only" id="sec-deals">
+      <summary><span class="stitle">Game deals</span><span class="ssub">your wishlist's prices, on Steam and key sites</span><span class="sst" id="sst-deals"></span></summary>
       <div class="sbody">
-      <div style="padding:2px 18px 4px"><label class="check-line"><input type="checkbox" id="s-deals"> <b>Watch my wishlist for deals</b></label></div>
-      <div class="grid2">
-        <div class="field"><label>GG.deals API key (free)</label><input id="f-gg" autocomplete="off" placeholder="Paste your GG.deals key">
-          <div class="hint">Adds the cheapest key-shop price across dozens of key shops, and its lowest ever. To get one: sign in on <a href="https://gg.deals/" target="_blank">gg.deals</a>, then follow "get your API key" on <a href="https://gg.deals/api/" target="_blank">gg.deals/api</a>. Without it, only Steam prices are checked.</div></div>
-        <div class="field"><label>Deals Discord channel (webhook link)</label><input id="f-deals-hook" autocomplete="off" placeholder="https://discord.com/api/webhooks/…">
-          <div class="hint">Make a channel for deals, then: ⚙️ Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL. Leave empty to use your main Loot Radar channel.</div></div>
-        <div class="field" id="f-deals-old" style="display:none"><label>Alert me when Steam has it at least … % off</label><input id="f-deals-min" type="number" min="5" max="95" step="5">
-          <div class="hint">Also when a key-shop price drops to its lowest ever. Only for games you marked before you could set your own price: one alert per sale, and again only if it gets at least 10% cheaper.</div></div>
-        <div class="field"><label>GG.deals price region</label>
+        <label class="setr"><div><b>Watch my wishlist for deals</b></div><input type="checkbox" id="s-deals"></label>
+        <label class="setr"><div><b>Show key-shop prices too</b><small>Resellers like G2A, Kinguin and Eneba. Usually cheaper, but they're not official stores, and some keys are region-locked: in South Africa, buy GLOBAL or ROW keys.</small></div><input type="checkbox" id="s-deals-keyshops"></label>
+        <div class="setr pick"><div><label for="f-gg"><b>GG.deals API key</b> (free)</label><small>Adds the cheapest price across dozens of key shops, and its lowest ever. Sign in on <a href="https://gg.deals/" target="_blank">gg.deals</a>, then follow "get your API key" on <a href="https://gg.deals/api/" target="_blank">gg.deals/api</a>. Without it, only Steam prices are checked.</small></div>
+          <input id="f-gg" autocomplete="off" placeholder="Paste your GG.deals key"></div>
+        <div class="setr pick"><div><label for="f-deals-region"><b>GG.deals price region</b></label><small>Which country's prices GG.deals compares. It has no South Africa option, so its prices show in that region's currency. Steam prices always show in your Steam currency.</small></div>
           <select id="f-deals-region">
             <option value="">GG.deals default</option><option value="us">United States (USD)</option><option value="eu">Europe (EUR)</option>
             <option value="gb">United Kingdom (GBP)</option><option value="au">Australia (AUD)</option><option value="ca">Canada (CAD)</option>
             <option value="br">Brazil (BRL)</option><option value="pl">Poland (PLN)</option><option value="de">Germany</option><option value="fr">France</option>
             <option value="nl">Netherlands</option><option value="se">Sweden</option><option value="dk">Denmark</option><option value="no">Norway</option><option value="ch">Switzerland</option>
-          </select>
-          <div class="hint">Which country's prices GG.deals compares (it has no South Africa option, so its prices show in that region's currency). Steam prices always show in your Steam currency.</div></div>
-        <div class="field"><label>Show GG.deals prices in my currency too</label>
+          </select></div>
+        <div class="setr pick"><div><label for="f-deals-cur"><b>Show GG.deals prices in my currency too</b></label><small>Adds an estimate (like "≈ R 165") with the latest exchange rate, updated every 6 hours. It's a guide: the shop's own price and your bank's fees decide what you really pay.</small></div>
           <select id="f-deals-cur">
             <option value="">Automatic (my Steam currency)</option><option value="NONE">Don't convert</option>
             <option value="ZAR">South African rand (ZAR)</option><option value="USD">US dollar (USD)</option><option value="EUR">Euro (EUR)</option>
@@ -642,53 +613,61 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
             <option value="NOK">Norwegian krone (NOK)</option><option value="DKK">Danish krone (DKK)</option><option value="JPY">Japanese yen (JPY)</option>
             <option value="MXN">Mexican peso (MXN)</option><option value="TRY">Turkish lira (TRY)</option><option value="NGN">Nigerian naira (NGN)</option>
             <option value="KES">Kenyan shilling (KES)</option><option value="BWP">Botswana pula (BWP)</option><option value="NAD">Namibian dollar (NAD)</option>
-          </select>
-          <div class="hint">Adds an estimate under each GG.deals price (like "≈ R 165"), using the latest exchange rate, updated every 6 hours. It's a guide: the shop's own price and your bank's fees decide what you really pay.</div></div>
-      </div>
-      <div style="padding:0 18px 16px; display:grid; gap:10px">
-        <label class="check-line"><input type="checkbox" id="s-deals-keyshops"> Show key-shop prices too: resellers like G2A, Kinguin and Eneba. Usually cheaper, but they're not official stores, and some keys are region-locked: in South Africa, buy GLOBAL or ROW keys.</label>
-        <div class="row"><button class="lime" id="btn-deals-save">Save</button><button id="btn-deals-test">Send test ping</button></div>
-      </div>
-      </div>
-    </details>
-
-    <details class="sect pc-only" id="sec-phone">
-      <summary><span class="stitle">Phone access</span><span class="muted ssub">check your drops from your phone</span><span class="sst" id="sst-phone"></span><span class="chev" aria-hidden="true"></span></summary>
-      <div class="sbody">
-        <div style="padding:2px 18px 4px"><label class="check-line"><input type="checkbox" id="s-phone"> <b>Let my phone connect</b></label></div>
-        <div id="phone-body" style="padding:6px 18px 18px"></div>
+          </select></div>
+        <div class="setr pick" id="f-deals-old" style="display:none"><div><label for="f-deals-min"><b>Alert me when Steam has it at least … % off</b></label><small>Also when a key-shop price drops to its lowest ever. Only for games you marked before you could set your own price: one alert per sale, and again only if it gets at least 10% cheaper.</small></div>
+          <input id="f-deals-min" type="number" min="5" max="95" step="5"></div>
+        <div class="setr pick"><div><label for="f-deals-hook"><b>Deals Discord channel</b> (webhook link)</label><small>Make a channel for deals, then: Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL. Leave empty to use your main Loot Radar channel.</small></div>
+          <input id="f-deals-hook" autocomplete="off" placeholder="https://discord.com/api/webhooks/…"></div>
+        <div class="setr end"><button id="btn-deals-test">Send test ping</button><button class="lime" id="btn-deals-save">Save</button></div>
       </div>
     </details>
 
-    <details class="sect" id="sec-prefs">
-      <summary><span class="stitle">Preferences</span><span class="muted ssub">start-up, miner, look</span><span class="chev push" aria-hidden="true"></span></summary>
+    <details class="sect cut pc-only" id="sec-phone">
+      <summary><span class="stitle">Phone access</span><span class="ssub">Loot Radar on your phone</span><span class="sst" id="sst-phone"></span></summary>
       <div class="sbody">
-      <div class="grid2">
-        <div style="grid-column:1/-1; display:grid; gap:8px">
-          <label class="check-line pc-only"><input type="checkbox" id="s-win-start"> Start Loot Radar when I sign in to Windows <span class="faint" style="font-size:12px">(quietly in the tray, saved as soon as you tick it)</span></label>
-          <label class="check-line pc-only" id="use-browser-line" style="display:none"><input type="checkbox" id="s-use-browser"> Open the dashboard in my browser instead of Loot Radar's own window <span class="faint" style="font-size:12px">(after a restart: tray icon → Restart)</span></label>
-          <label class="check-line"><input type="checkbox" id="s-auto-start"> Start the built-in miner when Loot Radar starts</label>
-          <label class="check-line"><input type="checkbox" id="s-watchdog"> If the miner crashes, repair and restart it; if it keeps crashing, let muted mode stand in <span class="faint" style="font-size:12px">(a miner you stop yourself stays stopped)</span></label>
-          </div>
-        <div class="field"><label>Restart the miner if it uses more than (MB)</label><input id="s-memlimit" type="number" min="0" step="256"><div class="hint">Protects your PC if the miner leaks memory. It keeps its Twitch login across restarts. 0 = off.</div></div>
-        <div class="field"><label>Miner address</label><input id="s-miner"><div class="hint">Leave as http://127.0.0.1:8080 unless you changed it.</div></div>
-        <div class="field"><label>Miner dashboard password (only if you set one)</label><input id="s-miner-pw" type="password" autocomplete="off"></div>
-        <div class="field"><label>Drop progress</label><div class="muted" style="padding-top:8px">Refreshed every 2 minutes automatically.</div></div>
-        <div class="field"><label for="s-season">Seasonal look</label><select id="s-season"></select>
-          <div class="hint" id="season-hint"></div></div>
-      </div>
-      <div class="row" style="padding:0 18px 16px"><button class="lime sm" id="btn-save-settings">Save preferences</button></div>
+        <label class="setr"><div><b>Let my phone connect</b></div><input type="checkbox" id="s-phone"></label>
+        <div id="phone-body"></div>
       </div>
     </details>
 
-    <details class="sect" id="sec-logs">
-      <summary><span class="stitle">System logs</span><span class="muted ssub">what Loot Radar and the miner have been doing</span><span class="sst" id="sst-logs"></span><span class="chev" aria-hidden="true"></span></summary>
+    <details class="sect cut" id="sec-prefs">
+      <summary><span class="stitle">Preferences</span><span class="ssub">start-up, miner, look</span></summary>
       <div class="sbody">
-        <div class="row" style="padding:2px 18px 12px"><b>Muted-stream mode</b><span class="row" id="muted-box"></span></div>
-        <div class="row" style="padding:0 18px 12px">
-          <button class="pill sm on" data-logf="all">Everything</button><button class="pill sm" data-logf="bad">Problems only</button>
-          <span class="muted" id="last-check" style="margin-left:auto"></span></div>
+        <label class="setr pc-only"><div><b>Start Loot Radar when I sign in to Windows</b><small>Quietly in the tray.</small></div><input type="checkbox" id="s-win-start"></label>
+        <label class="setr pc-only" id="use-browser-line" style="display:none"><div><b>Open Loot Radar in my browser</b><small>Instead of its own window. After a restart: tray icon → Restart.</small></div><input type="checkbox" id="s-use-browser"></label>
+        <div class="setr pick pc-only"><div><label for="s-open-in"><b>Open Steam and Epic pages in</b></label><small>Also for claiming free games. On this PC only: your phone and Discord keep normal web links.</small></div>
+          <select id="s-open-in"><option value="app">Their app, if it's installed</option><option value="browser">My browser</option></select></div>
+        <div class="setr pick"><div><label for="s-trailers-in"><b>Play trailers</b></label><small>On YouTube you use your own account: Premium, and trailers with an age limit.</small></div>
+          <select id="s-trailers-in"><option value="app">In Loot Radar</option><option value="youtube">On YouTube, in my browser</option></select></div>
+        <div class="setr pick"><div><label for="s-season"><b>Seasonal look</b></label><small id="season-hint"></small></div><select id="s-season"></select></div>
+        <label class="setr"><div><b>Start the drop miner with Loot Radar</b></div><input type="checkbox" id="s-auto-start"></label>
+        <label class="setr"><div><b>Repair the miner when it crashes</b><small>It's repaired and restarted; if it keeps crashing, muted mode stands in. A miner you stop yourself stays stopped.</small></div><input type="checkbox" id="s-watchdog"></label>
+        <details class="subs" id="miner-more"><summary><span><b>Miner memory, address and password</b><small>Fine as they are. Drop progress refreshes every 2 minutes by itself.</small></span></summary>
+          <div class="subb">
+            <div class="field"><label for="s-memlimit">Restart the miner if it uses more than (MB)</label><input id="s-memlimit" type="number" min="0" step="256"><div class="hint">Protects your PC if the miner leaks memory. It keeps its Twitch login across restarts. 0 = off.</div></div>
+            <div class="pair">
+              <div class="field"><label for="s-miner">Miner address</label><input id="s-miner"><div class="hint">Leave as http://127.0.0.1:8080 unless you changed it.</div></div>
+              <div class="field"><label for="s-miner-pw">Miner dashboard password</label><input id="s-miner-pw" type="password" autocomplete="off"><div class="hint">Only if you set one.</div></div>
+            </div>
+            <div class="row"><button class="lime" id="btn-save-settings">Save</button></div>
+          </div></details>
+      </div>
+    </details>
+
+    <details class="sect cut" id="sec-logs">
+      <summary><span class="stitle">System logs</span><span class="ssub">what Loot Radar and the miner have been doing</span><span class="sst" id="sst-logs"></span></summary>
+      <div class="sbody">
+        <div class="setr"><div><b>Muted mode</b><small id="muted-box"></small></div></div>
+        <div class="setr"><div class="row"><button class="pill sm on" data-logf="all">Everything</button><button class="pill sm" data-logf="bad">Problems only</button></div><span class="muted" id="last-check"></span></div>
         <div class="log" id="log" tabindex="0" aria-label="System logs"></div>
+      </div>
+    </details>
+
+    <details class="sect cut" id="sec-about">
+      <summary><span class="stitle">About</span><span class="ssub">who made this</span></summary>
+      <div class="sbody">
+        <div class="setr about"><img src="/brand/wolf-mask.png" alt="solitary_samurai's wolf mask" loading="lazy"><div><b id="about-v">Loot Radar</b><small>by <b class="maker">solitary_samurai</b></small></div><button data-fb="open">Send feedback</button></div>
+        <p class="snote">© 2026 solitary_samurai. All rights reserved. Free for personal use (<a href="https://github.com/Winyshadow/loot-radar/blob/main/LICENSE" target="_blank" rel="noopener">licence</a>). The drop miner is <a href="https://github.com/SimpliAj/twitchdropsminer" target="_blank" rel="noopener">Twitch Drops Miner</a> by SimpliAj (MIT).</p>
       </div>
     </details>
     </div>
@@ -696,8 +675,8 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
 </main>
 
 <div class="tv v3" id="tv" role="dialog" aria-modal="true" aria-labelledby="tv-name"></div>
-<div class="wiz" id="wiz" role="dialog" aria-modal="true" aria-labelledby="wiz-title"><div class="wbox" id="wiz-box"></div></div>
-<div class="wiz" id="fb" role="dialog" aria-modal="true" aria-labelledby="fb-title"></div>
+<div class="wiz v3" id="wiz" role="dialog" aria-modal="true" aria-labelledby="wiz-title"><div class="wbox" id="wiz-box"></div></div>
+<div class="wiz v3" id="fb" role="dialog" aria-modal="true" aria-labelledby="fb-title"></div>
 <div class="al-pop" id="al-pop" role="tooltip"></div>
 <button class="totop" id="to-top" type="button" aria-label="Back to the top of the page" hidden><span aria-hidden="true">↑</span> Top</button>
 <dialog class="dlg v3 cut" id="price-dlg" aria-labelledby="price-h"></dialog>

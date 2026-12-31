@@ -89,9 +89,8 @@ html[data-season="christmas"] .chan::before { content: ""; position: absolute; l
   --h-web: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Cg fill=%22none%22 stroke=%22%23d8c8f0%22 stroke-opacity=%22.45%22 stroke-width=%22.8%22%3E%3Cpath d=%22M100 0 L0 0%22/%3E%3Cpath d=%22M100 0 L4.9 30.9%22/%3E%3Cpath d=%22M100 0 L19.1 58.8%22/%3E%3Cpath d=%22M100 0 L41.2 80.9%22/%3E%3Cpath d=%22M100 0 L69.1 95.1%22/%3E%3Cpath d=%22M100 0 L100 100%22/%3E%3Cpath d=%22M82 0Q83.6 2.6 82.9 5.6Q85.2 7.5 85.4 10.6Q88.3 11.7 89.4 14.6Q92.5 14.8 94.4 17.1Q97.4 16.4 100 18%22/%3E%3Cpath d=%22M66 0Q69.1 4.9 67.7 10.5Q72.1 14.2 72.5 20Q77.9 22.1 80 27.5Q85.8 27.9 89.5 32.3Q95.1 30.9 100 34%22/%3E%3Cpath d=%22M48 0Q52.7 7.5 50.5 16.1Q57.4 21.7 57.9 30.6Q66.2 33.8 69.4 42.1Q78.3 42.6 83.9 49.5Q92.5 47.3 100 52%22/%3E%3Cpath d=%22M28 0Q34.6 10.4 31.5 22.2Q41 30.1 41.8 42.3Q53.2 46.8 57.7 58.2Q69.9 59 77.8 68.5Q89.6 65.4 100 72%22/%3E%3C/g%3E%3Ccircle cx=%2280%22 cy=%2230%22 r=%222.4%22 fill=%22%232a1a3a%22/%3E%3Cpath d=%22M80 30 V0%22 stroke=%22%23d8c8f0%22 stroke-opacity=%22.4%22 stroke-width=%22.5%22/%3E%3C/svg%3E");
 }
 /* shared by the seasons with a scene across the top (Easter, Halloween) and their small movements */
-.x-scene { position: absolute; left: 0; right: 0; top: 0; height: 190px; z-index: 0; pointer-events: none; overflow: hidden; border-radius: var(--r-xl) var(--r-xl) 0 0;
+.x-scene { position: absolute; left: 0; right: 0; top: 0; height: 190px; z-index: 0; pointer-events: none; overflow: hidden;
   -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent); mask-image: linear-gradient(180deg, #000 62%, transparent); }
-html.in-app .x-scene { border-radius: 0; }
 .x-scene svg { display: block; width: 130%; }  /* the moon and the hill stand beside the page's name, not behind it */
 html[data-season] .shell > :not(.x-scene) { position: relative; z-index: 1; }
 .pulse { animation: pulse-glow 3.2s ease-in-out infinite; }
@@ -126,7 +125,6 @@ html[data-season="easter"] :is(.stat, .ncard) { background-image: linear-gradien
 html[data-season="easter"] button.lime { background: linear-gradient(180deg, #ffd96b, #f0a526); border-color: #ffd36a; color: #2a1600; box-shadow: 0 0 24px rgba(255, 190, 60, .3); }
 html[data-season="easter"] button.lime:hover { background: linear-gradient(180deg, #ffe48f, #f6b33a); }
 html[data-season="easter"] button:not(.lime):hover { border-color: rgba(242, 193, 78, .6); }
-html[data-season="easter"] .head .pillbox { background: rgba(22, 16, 28, .92); }
 html[data-season="easter"] .pill.on { background: rgba(242, 193, 78, .14); border-color: rgba(242, 193, 78, .7); color: var(--gold); }
 html[data-season="easter"] .bar b { background: linear-gradient(90deg, #7b3fe0, #b26cff 60%, #ffc94d); box-shadow: 0 0 12px rgba(178, 108, 255, .35); }
 html[data-season="easter"] .bigbar b { background: linear-gradient(90deg, #6a2fd0, #a65cff 70%, #ffc94d); box-shadow: 0 0 18px rgba(178, 108, 255, .45); }
@@ -155,7 +153,6 @@ html[data-season="halloween"] :is(.stat:nth-child(4), #now-points) { background-
 html[data-season="halloween"] button.lime { background: linear-gradient(180deg, #ffbe5c, #ff7a1a); border-color: #ffb050; color: #2a0e00; box-shadow: 0 0 24px rgba(255, 120, 30, .35); }
 html[data-season="halloween"] button.lime:hover { background: linear-gradient(180deg, #ffcc7a, #ff8c30); }
 html[data-season="halloween"] button:not(.lime):hover { border-color: rgba(255, 154, 46, .6); }
-html[data-season="halloween"] .head .pillbox { background: rgba(22, 10, 32, .92); }
 html[data-season="halloween"] .pill.on { background: rgba(255, 140, 40, .14); border-color: rgba(255, 154, 46, .7); color: var(--gold); }
 html[data-season="halloween"] .bar b { background: linear-gradient(90deg, #ff5e1a, #ff9a2e 70%, #ffd25a); box-shadow: 0 0 12px rgba(255, 120, 30, .35); }
 html[data-season="halloween"] .bigbar b { background: linear-gradient(90deg, #e8480e, #ff8a1f 70%, #ffc94d); box-shadow: 0 0 18px rgba(255, 120, 30, .5); }
@@ -168,7 +165,7 @@ html:not([data-season="newyear"]) [data-only~="newyear"] { display: none !import
 html[data-season="newyear"] [data-hide~="newyear"] { display: none !important; }
 html[data-season="newyear"] { --gold: #f2c14e; }
 .ny-banner { position: relative; overflow: hidden; margin: 18px 6px 0; min-height: clamp(244px, 19vw, 320px); display: flex; background: #00040c;
-  border-radius: var(--r-xl); box-shadow: 0 0 34px rgba(0, 229, 255, .1), 0 0 60px rgba(255, 45, 200, .07), 0 18px 40px rgba(0, 0, 0, .35); }
+  border-radius: 28px; box-shadow: 0 0 34px rgba(0, 229, 255, .1), 0 0 60px rgba(255, 45, 200, .07), 0 18px 40px rgba(0, 0, 0, .35); }
 .ny-banner::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
   background: linear-gradient(110deg, rgba(0, 229, 255, .45), rgba(255, 45, 200, .45) 30%, #ffe9a6 45%, rgba(0, 229, 255, .45) 60%, rgba(255, 45, 200, .45) 80%, rgba(0, 229, 255, .45)) 0 0 / 300% 100%;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: ny-edge 9s linear infinite; }
@@ -196,7 +193,6 @@ html.asleep .ny-banner :is(img, i, b), html.asleep .ny-banner::after { animation
 @media (max-width: 1020px) { .ny-fw.wide { display: none; } }
 @media (max-width: 760px) { .ny-text { padding: 20px 16px 14px; } .ny-kicker { font-size: 15px; letter-spacing: .22em; margin-right: -.22em; } .ny-year { margin-top: 8px; } .ny-year img { height: 66px; } .ny-text p { font-size: 12px; letter-spacing: .03em; }
   .ny-fw { --s: calc(var(--big) * .52); } }
-html[data-season="newyear"] .head .pillbox { background: rgba(17, 16, 20, .92); }
 html[data-season="newyear"] button.lime { background: linear-gradient(180deg, #ffe08a, #f2b33a); border-color: #ffd36a; color: #2a1600; box-shadow: 0 0 22px rgba(255, 190, 60, .28); }
 html[data-season="newyear"] button.lime:hover { background: linear-gradient(180deg, #ffe9a6, #f6c050); }
 html[data-season="newyear"] .pill.on { background: rgba(242, 193, 78, .14); border-color: rgba(242, 193, 78, .7); color: var(--gold); }

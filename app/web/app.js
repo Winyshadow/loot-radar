@@ -1044,7 +1044,7 @@ function fbShow() {
     <div class="row" role="group" aria-label="What is it about?">${FB_KINDS.map(k => `<button type="button" class="pill sm${k === fbDraft.kind ? " on" : ""}" aria-pressed="${k === fbDraft.kind}" data-fb-kind="${k}">${k}</button>`).join("")}</div>
     <label><b>Your message</b><textarea id="fb-text" maxlength="${FB_MAX}" placeholder="What happened, or what would you like to see?">${esc(fbDraft.text)}</textarea></label>
     <label><span><b>Your email address</b> (only to answer you and to keep spam out)</span><input type="email" id="fb-email" maxlength="200" autocomplete="email" required value="${esc(fbDraft.email)}"></label>
-    <p class="faint" style="font-size:12px">Sent: what you fill in here, your Loot Radar version and a random number for this copy, so spam can be stopped. Nothing about your games or accounts. Please don't write passwords here. It goes through <a href="https://web3forms.com/privacy" target="_blank" rel="noopener">Web3Forms</a>, which also sees your internet address, like any website you visit.</p>
+    <p class="faint fbnote">Sent: what you fill in here, your Loot Radar version and a random number for this copy, so spam can be stopped. Nothing about your games or accounts. Please don't write passwords here. It goes through <a href="https://web3forms.com/privacy" target="_blank" rel="noopener">Web3Forms</a>, which also sees your internet address, like any website you visit.</p>
     <div class="wmsg" id="fb-msg" role="alert"></div>
     <div class="wfoot"><span class="faint" id="fb-count"></span><button class="lime" id="fb-send">Send</button></div></form>`;
   fbCount();
@@ -1103,25 +1103,25 @@ async function loadPhone() {
 }
 function renderPhone() {
   const p = PHONE, body = $("#phone-body");
-  if (!p) { body.innerHTML = `<div class="faint">Loading…</div>`; return; }
-  if (p.error) { body.innerHTML = `<div class="faint">${esc(p.error)}</div>`; return; }
+  if (!p) { body.innerHTML = `<p class="snote">Loading…</p>`; return; }
+  if (p.error) { body.innerHTML = `<p class="snote">${esc(p.error)}</p>`; return; }
   $("#s-phone").checked = !!p.enabled;
   const tsHelp = `<b>Away from home:</b> install <a href="https://tailscale.com/download" target="_blank">Tailscale</a> (free) on this PC and on your phone, and sign in with the same account on both. This card then shows a Tailscale address that works from anywhere, privately (nothing is opened to the internet).`;
   if (!p.enabled) {
-    body.innerHTML = `<div class="faint" style="display:grid;gap:8px;max-width:760px">
-      <div>See your drops, mining progress and claimed rewards on your phone, and change the mining order or pause muted mode from there.</div>
+    body.innerHTML = `<div class="snote ptext">
+      <div>Everything on your phone: free games, deals, trailers and your drops. You can change the mining order or pause muted mode from there.</div>
       <div>Tick <b>Let my phone connect</b> to get a QR code. Your phone then needs a 6-digit PIN, and it never gets to see your Steam key, Discord link or passwords.</div>
       <div>${tsHelp}</div></div>`;
     return;
   }
   const opts = [...p.wifi.map(a => ({ a, kind: "Home Wi-Fi" })), ...p.tailscale.map(a => ({ a, kind: "Tailscale (anywhere)" }))];
-  if (!opts.length) { body.innerHTML = `<div class="faint">This PC doesn't seem to be on a network right now.</div>`; return; }
+  if (!opts.length) { body.innerHTML = `<p class="snote">This PC doesn't seem to be on a network right now.</p>`; return; }
   if (!opts.some(o => o.a === PHONE_ADDR)) PHONE_ADDR = opts[0].a;
   const cur = opts.find(o => o.a === PHONE_ADDR), url = `http://${cur.a}:${p.port}`;
-  body.innerHTML = `<div class="addr-pills">${opts.map(o => `<button class="pill sm ${o.a === PHONE_ADDR ? "on" : ""}" data-phone-addr="${esc(o.a)}">${esc(o.kind)} · ${esc(o.a)}</button>`).join("")}</div>
+  body.innerHTML = `<div class="ptext"><div class="addr-pills">${opts.map(o => `<button class="pill sm ${o.a === PHONE_ADDR ? "on" : ""}" data-phone-addr="${esc(o.a)}">${esc(o.kind)} · ${esc(o.a)}</button>`).join("")}</div>
     <div class="phone-grid">
       <img class="qr" alt="QR code for ${esc(url)}" src="/api/phone/qr.png?addr=${encodeURIComponent(cur.a)}&v=${PHONE_V}">
-      <div style="display:grid;gap:14px">
+      <div class="psteps">
         <ol class="phone-steps">
           <li>${cur.kind === "Home Wi-Fi" ? "Put your phone on the <b>same Wi-Fi</b> as this PC." : "Make sure <b>Tailscale is on</b> on your phone."}</li>
           <li><b>Scan the QR code</b> with your phone's camera. It fills in the PIN for you.<br>Or open <code>${esc(url)}</code> in the phone's browser and type the PIN:</li>
@@ -1135,10 +1135,10 @@ function renderPhone() {
       </div>
     </div>
     <div class="ts-box">
-      <div class="row" style="justify-content:space-between"><b>Away from home (Tailscale)</b><button class="sm ghost" data-act="ts-recheck">Check again</button></div>
-      <div class="faint" style="margin:4px 0 10px">Tailscale links your own devices into a private network over the internet, so your phone can reach this PC from anywhere (mobile data, a friend's Wi-Fi). Only devices signed in to your Tailscale account can see each other, and nothing is opened to the internet.</div>
+      <div class="row far"><b>Away from home (Tailscale)</b><button class="sm ghost" data-act="ts-recheck">Check again</button></div>
+      <div class="faint">Tailscale links your own devices into a private network over the internet, so your phone can reach this PC from anywhere (mobile data, a friend's Wi-Fi). Only devices signed in to your Tailscale account can see each other, and nothing is opened to the internet.</div>
       <div id="ts-check"></div>
-    </div>`;
+    </div></div>`;
   renderTailscale();
   if (!TS) loadTailscale();
 }
@@ -1214,13 +1214,11 @@ function renderSections() {
   const st = S.settings, u = S.updates || {}, lr = u.loot_radar || {}, mn = u.miner || {};
   const upd = lr.available || (mn.available && S.miner_builtin);
   setSect("sec-updates", upd ? "new" : u.checked ? "ok" : "", upd ? "Update available" : u.checked ? "Up to date" : "Not checked yet", upd ? "new" : "");
-  const steamOk = !!(st.steam_api_key && st.steam_id), hookOk = !!st.discord_webhook, mOk = S.miner_status === "ok";
-  const part = (ok, skipped, name) => ok ? `${name} ✓` : skipped ? `${name} skipped` : `${name} –`;
-  const parts = [mOk ? "Miner ✓" : "Miner not set up", part(steamOk, st.steam_skipped, "Steam"), hookOk ? "Discord ✓" : "Discord off"];
+  const steamOk = !!(st.steam_api_key && st.steam_id), mOk = S.miner_status === "ok";
   const optMissing = !steamOk && !st.steam_skipped;
-  setSect("sec-setup", !mOk ? "bad" : optMissing ? "warn" : "ok", parts.join(" · "), !mOk ? "warn" : "");
+  setSect("sec-setup", !mOk ? "bad" : optMissing ? "warn" : "ok", !mOk ? S.miner_builtin || S.miner_running ? "The miner isn't running" : "Miner not set up" : optMissing ? "Steam not connected" : "All set", !mOk ? "warn" : "");
   const rows = (DEALS && DEALS.rows) || [];
-  setSect("sec-deals", st.deals_enabled ? "ok" : "", !st.deals_enabled ? "Off" : !st.ggdeals_key ? "On · Steam prices only" : DEALS && DEALS.updated ? `On · ${rows.filter(r => r.on_sale).length} on sale` : "On", "");
+  setSect("sec-deals", st.deals_enabled ? "ok" : "", !st.deals_enabled ? "Off" : !st.ggdeals_key ? "On, Steam prices only" : DEALS && DEALS.updated ? `On, ${rows.filter(r => r.on_sale).length} on sale` : "On", "");
   setSect("sec-phone", st.phone_access ? "ok" : "", st.phone_access ? "On" : "Off", "");
   const bad = S.log.filter(l => l.level === "error" && nowS() - l.ts < 86400).length, ch = st.alert_channels || {};
   setSect("sec-alerts", "", `Pop-ups ${Object.values(ch).some(c => c.windows) ? "on" : "off"}`, "");
@@ -1253,15 +1251,17 @@ function render() {
   $("#setup-missing").textContent = !mOk
     ? "Start with the drop miner (step 1): install it and log it in to Twitch." + (optional.length ? " Steam is optional." : "")
     : `You can connect Steam, or tick "Skip for now" in Settings to hide this.`;
-  ["st-steam", "st-discord", "st-miner"].forEach((id, i) => $("#" + id).classList.toggle("done", [steamOk, hookOk, mOk][i]));
-  $("#st-steam").classList.toggle("skipped", steamSkip);
+  ["st-steam", "st-discord", "st-miner"].forEach((id, i) => $("#" + id).classList.toggle("isset", [steamOk, hookOk, mOk][i]));
+  $("#sum-steam").textContent = steamOk ? "Connected" : steamSkip ? "Skipped" : "Optional. Your wishlist's prices, and drops for games you own";
+  $("#sum-discord").textContent = hookOk ? "Connected" : "Optional. Sends your alerts to your own server";
+  $("#about-v").textContent = `Loot Radar ${S.version}`;
   $("#s-skip-steam").checked = !!st.steam_skipped;
   $("#s-skip-steam").closest("label").style.display = steamOk ? "none" : "";
   renderMinerCard(mOk, mem, memTxt);
   renderUpdates();
   const ml = S.miner_login || {};
   if (ml.state && ml.state !== "idle") {
-    const txt = { waiting: "⏳ Sign in to Twitch in the window that opened.", working: "⏳ Passing the login to the miner…", done: "✅ " + ml.note, error: "⚠️ " + ml.note }[ml.state];
+    const txt = { waiting: "Sign in to Twitch in the window that opened.", working: "Passing the login to the miner…", done: ml.note, error: ml.note }[ml.state];
     $("#miner-login-note").innerHTML = esc(txt) + ' <a href="http://127.0.0.1:8080" target="_blank">Open miner dashboard</a>';
   }
 
@@ -1790,6 +1790,7 @@ function renderMinerCard(mOk, mem, memTxt) {
     : acc.state === "out"
       ? `<span class="tag warn">Not signed in</span> <span class="faint">Press <b>Log the miner in to Twitch</b> below.${loginDead() ? " Twitch signed it out." : acc.status ? " (Miner says: " + esc(acc.status) + ")" : ""}</span>`
       : `<span class="tag soon">Twitch login unknown</span> <span class="faint">${esc(acc.status || "Checking…")}</span>`;
+  $("#sum-miner").textContent = mOk ? `Running${signedIn ? `, signed in as ${acc.user}` : acc.state === "out" ? ", not signed in to Twitch" : ""}` : bi ? (S.miner_running ? "Starting…" : "Stopped") : S.miner_running ? "Your own copy is running" : "Not installed. Collects Twitch drops for you";
   loginBtn.textContent = signedIn ? "Switch Twitch account" : "Log the miner in to Twitch";
   loginBtn.classList.toggle("lime", !signedIn);
   const md = $("#c-miner"); md.title = (md.title ? md.title + "\n" : "") + (signedIn ? "Twitch: " + acc.user : "Twitch: not signed in");
@@ -1804,7 +1805,7 @@ function renderMinerCard(mOk, mem, memTxt) {
   const jb = $("#miner-job");
   if (job.state && job.state !== "idle") {
     jb.style.display = "";
-    jb.innerHTML = busy ? `<div class="bar" style="margin-bottom:6px"><b style="width:${job.pct || 3}%"></b></div>${esc(job.note)}` : (job.state === "error" ? "⚠️ " : "✅ ") + esc(job.note);
+    jb.innerHTML = busy ? `<div class="bar"><b style="width:${job.pct || 3}%"></b></div>${esc(job.note)}` : (job.state === "error" ? `<span class="bad">${esc(job.note)}</span>` : esc(job.note));
   } else jb.style.display = "none";
 }
 
@@ -1821,18 +1822,17 @@ async function copyText(text) {
 function renderUpdates() {
   const u = S.updates || {}, lr = u.loot_radar || {}, mn = u.miner || {};
   const uj = S.update_job || {}, mj = S.miner_job || {}, mBusy = ["downloading", "installing"].includes(mj.state);
-  $("#upd-checked").textContent = u.checked ? "checked " + ago(u.checked) : "not checked yet";
-  const row = (name, link, cur, latest, avail, err, btn) => `<tr><td><b>${name}</b> <a class="faint" href="${esc(link)}" target="_blank">GitHub</a></td>
-    <td>${esc(cur || "—")}</td><td>${err ? `<span class="faint">${esc(err)}</span>` : esc(latest || "—")} ${avail ? '<span class="tag good">New</span>' : latest ? '<span class="tag ok">Up to date</span>' : ""}</td><td style="text-align:right">${btn}</td></tr>`;
+  $("#upd-checked").textContent = u.checked ? "last " + ago(u.checked) : "not checked yet";
+  const row = (name, link, cur, latest, avail, err, btn) => `<div class="setr"><div><b>${name}${cur ? ` ${esc(cur)}` : ""}</b> <small>${err ? `<span class="bad">${esc(err)}</span>` : avail ? `<span class="gold">${esc(latest)} is out</span>` : latest ? "Up to date" : cur ? "Not checked yet" : "Not installed"}. <a href="${esc(link)}" target="_blank">See it on GitHub</a></small></div>${btn}</div>`;
   const lrBtn = !lr.configured ? '<span class="faint">Update source not set</span>'
     : uj.state === "working" ? `<span class="faint">${esc(uj.note)}</span>`
     : uj.state === "done" ? `<span class="tag good">${esc(uj.note)}</span>`
-    : lr.available ? '<button class="lime sm" data-act="lr-update">Update Loot Radar</button>' : "";
+    : lr.available ? '<button class="lime" data-act="lr-update">Update Loot Radar</button>' : "";
   const mnBtn = mBusy ? `<span class="faint">${esc(mj.note)}</span>`
-    : !S.miner_builtin ? '<button class="sm" data-act="miner-install">Install built-in miner</button>'
-    : mn.available ? `<button class="lime sm" data-act="miner-install">Update miner</button>` : "";
-  $("#upd-rows").innerHTML = row("Loot Radar", lr.page || "#", S.version, lr.latest, lr.available, lr.error, lrBtn)
-    + row("Drop miner", mn.page || "https://github.com/SimpliAj/twitchdropsminer/releases", mn.current, mn.latest, mn.available, mn.error, mnBtn);
+    : !S.miner_builtin ? '<button data-act="miner-install">Install built-in miner</button>'
+    : mn.available ? `<button class="lime" data-act="miner-install">Update miner</button>` : "";
+  discPut("upd-rows", row("Loot Radar", lr.page || "#", S.version, lr.latest, lr.available, lr.error, lrBtn)
+    + row("Drop miner", mn.page || "https://github.com/SimpliAj/twitchdropsminer/releases", mn.current || (S.miner_builtin || {}).version, mn.latest, mn.available, mn.error, mnBtn));
   // Zip copy: offer the installed app once a release has its setup file.
   const inst = u.installer || {}, sw = $("#upd-switch"), canSwitch = S.app_mode === "zip" && !!inst.url && !S.remote;
   sw.style.display = canSwitch ? "" : "none";
@@ -1873,8 +1873,8 @@ function fillForms() {
   $("#s-win-start").checked = !!st.start_with_windows;
   $("#s-deals").checked = !!st.deals_enabled; $("#f-gg").value = st.ggdeals_key || ""; $("#f-deals-hook").value = st.deals_webhook || "";
   $("#f-deals-min").value = st.deals_min_discount || 50; $("#f-deals-old").style.display = st.deals_old_alerts ? "" : "none"; $("#f-deals-region").value = st.deals_region || ""; $("#f-deals-cur").value = st.deals_currency || ""; $("#s-deals-keyshops").checked = st.deals_keyshops !== false;
-  if (!(st.steam_api_key && st.steam_id) && !st.steam_skipped) $("#help-steam").open = true;
-  if (S.miner_status !== "ok") $("#help-miner").open = true;
+  if (!(st.steam_api_key && st.steam_id) && !st.steam_skipped) $("#st-steam").open = $("#help-steam").open = true;
+  if (S.miner_status !== "ok") $("#st-miner").open = $("#help-miner").open = true;
 }
 
 /* ---------------- now mining */
@@ -1989,7 +1989,7 @@ async function refresh() {
 // Opens by itself the first time (brand-new install only), one step at a time, and remembers the
 // step in this browser so it carries on after a reload. Closing it ("Finish later" or Finish) marks
 // setup as done; Settings → Setup has "Run the setup guide again".
-const WIZ_STEPS = ["welcome", "miner", "steam", "link", "extras", "games"];
+const WIZ_STEPS = ["welcome", "steam", "extras", "miner", "link", "games"];
 let WIZ = null, wizSig = "";
 
 function wizCheck() {
@@ -2023,8 +2023,8 @@ function wizSkippable(step, w) {
 }
 function wizLiveHtml(step, w) {
   if (step === "miner") {
-    const inst = w.busy ? `<div style="flex:1;min-width:180px"><div class="bar" style="margin-bottom:6px"><b style="width:${w.job.pct || 3}%"></b></div><span class="faint">${esc(w.job.note)}</span></div>`
-      : w.bi ? (w.mOk ? `<span class="tag good">Installed</span><span class="faint">Running · v${esc(w.bi.version || "?")}</span>`
+    const inst = w.busy ? `<div style="flex:1;min-width:180px"><div class="bar"><b style="width:${w.job.pct || 3}%"></b></div><span class="faint">${esc(w.job.note)}</span></div>`
+      : w.bi ? (w.mOk ? `<span class="tag good">Installed</span><span class="faint">Running, version ${esc(w.bi.version || "?")}</span>`
                       : `<span class="tag soon">Installed</span><span class="faint">${S.miner_running ? "Starting…" : "Not running"}</span>${S.miner_running ? "" : '<button class="sm" data-act="miner-start">Start</button>'}`)
       : w.mOk ? `<span class="tag good">Found</span><span class="faint">Your own copy of the miner is running.</span>`
       : `<span class="tag warn">Not installed</span><button class="lime sm" data-act="miner-install">Install miner</button>`;
@@ -2032,7 +2032,7 @@ function wizLiveHtml(step, w) {
     const login = w.signed ? `<span class="tag good">Signed in</span><span class="faint">as</span> <b>${esc(w.acc.user)}</b>`
       : ["waiting", "working"].includes(ml.state) ? `<span class="tag soon">Signing in</span><span class="faint">${ml.state === "waiting" ? "Sign in to Twitch in the window that opened." : "Passing the login to the miner…"}</span>`
       : `<span class="tag warn">Not signed in</span>${w.mOk ? '<button class="lime sm" data-wiz="login">Log in to Twitch</button>' : '<span class="faint">Install the miner first.</span>'}`
-        + (ml.state === "error" ? `<span class="faint">⚠️ ${esc(ml.note)}</span>` : "");
+        + (ml.state === "error" ? `<span class="bad">${esc(ml.note)}</span>` : "");
     return `<div class="wstat"><b>Install</b>${inst}</div><div class="wstat"><b>Twitch</b>${login}</div>`;
   }
   if (step === "steam" && w.steamOk) return `<div class="wstat"><span class="tag good">Connected</span><span class="faint">${(S.games || []).length} games found.</span></div>`;
@@ -2048,52 +2048,53 @@ function wizLive() {
   next.className = skip ? "" : "lime"; next.dataset.wiz = skip ? "skip" : "next";
 }
 function renderWiz() {
-  const st = S.settings, step = WIZ_STEPS[WIZ], LIVE = '<div id="wiz-live" style="display:grid;gap:8px"></div>', MSG = '<div class="wmsg" id="wiz-msg"></div>';
+  const st = S.settings, step = WIZ_STEPS[WIZ], LIVE = '<div id="wiz-live"></div>', MSG = '<div class="wmsg" id="wiz-msg"></div>';
   const body = {
-    welcome: `<h2 id="wiz-title">👋 Welcome to Loot Radar</h2>
-      <p>A few quick steps and Loot Radar collects Twitch drops for your games by itself. Optional steps have a <b>Skip</b> button, and you can change everything later in Settings.</p>
-      <ul><li><b>Finds drop campaigns</b> for the games you play: Steam, Epic, EA, Battle.net and more</li>
-        <li><b>Collects drops</b> in the background with the built-in drop miner</li>
-        <li><b>Tells you about free games</b>, deals on games you pick and Steam news, in Loot and with Windows pop-ups</li></ul>
-      <div class="wwarn"><b>Good to know:</b> auto-mine earns watch time without playing the video. That goes against Twitch's rules, so there's some risk to the Twitch account you use with it. Muted mode really watches the stream.</div>`,
-    miner: `<h2 id="wiz-title">⛏️ Drop miner <span class="tag req">Needed for auto-mine</span></h2>
-      <p>The miner does the watching for you. Loot Radar downloads it from its official GitHub (<a href="https://github.com/SimpliAj/twitchdropsminer" target="_blank" rel="noopener">Twitch Drops Miner</a> by SimpliAj), then you sign it in to Twitch once.</p>
-      ${LIVE}${MSG}
-      <p class="faint">Only want alerts, or muted mode? You can skip this and install it later in Settings.</p>`,
-    steam: `<h2 id="wiz-title">🎮 Steam <span class="tag opt">Optional</span></h2>
-      <p>Loads your Steam games and hours played, so Loot Radar can spot drops for games you own. Games from other launchers are found without any login.</p>
-      <details${st.steam_api_key ? "" : " open"}><summary>How to get these</summary><ol>
+    welcome: `<h2 id="wiz-title">Welcome to Loot Radar</h2>
+      <p>Free games, better prices and loot, in one place. These are its pages:</p>
+      <div class="wpages">${[["overview", "Home", "A bit of everything, every day. Search any game here."], ["discover", "Discover", "Trailers from the big shows, and a countdown to the games you're waiting for."],
+        ["deals", "Loot", "Free games to keep, and the best prices for your wishlist."], ["browse-drops", "Drops", "In-game rewards from Twitch, collected for you in the background."]]
+        .map(([i, n, t]) => `<div><img src="/brand/nav/${i}.png" alt=""><span><b>${n}</b><small>${t}</small></span></div>`).join("")}</div>
+      <p>A few quick steps now. You can skip any of them and change everything later in Settings.</p>`,
+    steam: `<h2 id="wiz-title">Steam <span class="tag">Optional</span></h2>
+      <p>Loads your wishlist and your games, so Loot Radar can watch your prices and spot drops for games you own. Games from other launchers are found without signing in.</p>
+      <details class="help"${st.steam_api_key ? "" : " open"}><summary>How to get these</summary><ol>
         <li>Open <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener">steamcommunity.com/dev/apikey</a> and sign in.</li>
         <li>Domain name: type <b>localhost</b>, tick the box, click <b>Register</b> once.</li>
-        <li><b>📱 Approve it in the Steam app on your phone</b> (🔔 notifications). Steam only makes the key after that.</li>
+        <li class="callout"><b>Approve it in the Steam app on your phone</b> (under notifications). Steam only makes the key after that.</li>
         <li>Copy the key below, with your profile link. Your profile's <b>Game details</b> must be <b>Public</b>.</li></ol></details>
-      <div class="field"><label>Steam API key</label><input id="w-key" placeholder="32-character key" autocomplete="off" value="${esc(st.steam_api_key || "")}"></div>
-      <div class="field"><label>Your Steam profile link</label><input id="w-profile" placeholder="https://steamcommunity.com/id/yourname" value="${esc(st.steam_profile_input || "")}"></div>
+      <div class="field"><label for="w-key">Steam API key</label><input id="w-key" placeholder="32-character key" autocomplete="off" value="${esc(st.steam_api_key || "")}"></div>
+      <div class="field"><label for="w-profile">Your Steam profile link</label><input id="w-profile" placeholder="https://steamcommunity.com/id/yourname" value="${esc(st.steam_profile_input || "")}"></div>
       <div class="row"><button class="lime" data-wiz="steam">Connect &amp; load games</button></div>${LIVE}${MSG}`,
-    link: `<h2 id="wiz-title">🔗 Link your game accounts</h2>
+    extras: `<h2 id="wiz-title">What Loot Radar may do <span class="tag">Optional</span></h2>
+      <p>Tick what you'd like. Each one has more options in Settings.</p>
+      <div class="wx">
+        <label><input type="checkbox" id="w-x-deals"${st.deals_enabled || (!st.setup_done && st.steam_api_key && st.steam_id) ? " checked" : ""}><span><b>Watch prices</b><small>Shows what everything on your Steam wishlist costs, and tells you when a game is at the price you set. Add a free GG.deals key later for key-shop prices.</small></span></label>
+        <label><input type="checkbox" id="w-x-win"${st.start_with_windows || !st.setup_done ? " checked" : ""}><span><b>Start with Windows</b><small>Quietly in the tray when you sign in, so you don't miss a free game or a drop.</small></span></label>
+        <label><input type="checkbox" id="w-x-phone"${st.phone_access ? " checked" : ""}><span><b>Phone access</b><small>Loot Radar on your phone, with a PIN. Scan the QR code in Settings → Phone access. Windows may ask to allow Loot Radar on your network.</small></span></label>
+      </div>
+      <p>Want alerts in a Discord channel too? You can connect one any time in Settings → Setup.</p>${MSG}`,
+    miner: `<h2 id="wiz-title">Twitch drops <span class="tag">Needed for Auto-mine</span></h2>
+      <p>The drop miner does the watching for you. Loot Radar downloads it from its official GitHub (<a href="https://github.com/SimpliAj/twitchdropsminer" target="_blank" rel="noopener">Twitch Drops Miner</a> by SimpliAj), then you sign it in to Twitch once.</p>
+      ${LIVE}${MSG}
+      <div class="wwarn"><b>Good to know:</b> Auto-mine earns watch time without playing the video. That goes against Twitch's rules, so there's some risk to the Twitch account you use with it. Muted mode really watches the stream.</div>
+      <p>Only want alerts, or muted mode? Skip this and install it later in Settings.</p>`,
+    link: `<h2 id="wiz-title">Link your game accounts</h2>
       <p>Twitch only hands out drops for games whose account is linked to your Twitch account. You do this once per game, on Twitch's site.</p>
       <ol><li>Open the drops page below (signed in with the same Twitch account as the miner).</li>
         <li>Open a game's campaign and press <b>Connect</b> next to it.</li>
         <li>Loot Radar warns you when a running drop's game isn't linked yet.</li></ol>
-      <div class="row"><a href="https://www.twitch.tv/drops/campaigns" target="_blank" rel="noopener"><button class="lime">Open twitch.tv/drops/campaigns ↗</button></a></div>`,
-    extras: `<h2 id="wiz-title">✨ Extras <span class="tag opt">Optional</span></h2>
-      <p>Tick what you'd like. Each one has more options in Settings.</p>
-      <div class="wx">
-        <label class="check-line"><input type="checkbox" id="w-x-win"${st.start_with_windows || !st.setup_done ? " checked" : ""}><span><b>Start with Windows</b><span class="faint">Loot Radar starts quietly in the tray when you sign in, so no drop is missed.</span></span></label>
-        <label class="check-line"><input type="checkbox" id="w-x-deals"${st.deals_enabled ? " checked" : ""}><span><b>Game deals</b><span class="faint">Shows the prices of everything on your Steam wishlist, and alerts you about the games you mark. Needs Steam; add a free GG.deals key later for key-shop prices.</span></span></label>
-        <label class="check-line"><input type="checkbox" id="w-x-phone"${st.phone_access ? " checked" : ""}><span><b>Phone access</b><span class="faint">Check your drops from your phone (PIN-protected). Scan the QR code in Settings → Phone access. Windows may ask to allow Loot Radar on your network.</span></span></label>
-      </div>
-      <p class="faint">Want alerts in a Discord channel too? You can connect one any time in Settings → Setup.</p>${MSG}`,
-    games: `<h2 id="wiz-title">🎯 Last step: pick your games</h2>
-      <p>Tell Loot Radar which games to watch. For each game pick <b>Off</b>, <b>Alerts</b>, <b>Auto-mine</b> or <b>Muted</b>.</p>
+      <div class="row"><a class="btn lime" href="https://www.twitch.tv/drops/campaigns" target="_blank" rel="noopener">Open twitch.tv/drops/campaigns</a></div>`,
+    games: `<h2 id="wiz-title">Pick your drop games</h2>
+      <p>For each game pick <b>Off</b>, <b>Alerts</b>, <b>Auto-mine</b> or <b>Muted</b>. Not after drops? Press Finish.</p>
       <div class="wpick">
-        <button data-wiz="goto" data-to="#/drops/games"><b>My games</b><span>Your Steam games and the ones installed from other launchers</span></button>
-        <button data-wiz="goto" data-to="#/drops/browse"><b>Browse drops</b><span>Every drop campaign on Twitch right now, Steam or not</span></button>
+        <button data-wiz="goto" data-page="#/drops/games"><b>My games</b><small>Your Steam games and the ones installed from other launchers</small></button>
+        <button data-wiz="goto" data-page="#/drops/browse"><b>Browse drops</b><small>Every drop campaign on Twitch right now, Steam or not</small></button>
       </div>
-      <p class="faint">Until you pick games, the miner mines any drop your linked accounts can get.</p>`,
+      <p>Until you pick games, the miner mines any drop your linked accounts can get.</p>`,
   }[step];
   const dots = WIZ_STEPS.map((_, i) => `<i class="${i === WIZ ? "on" : i < WIZ ? "past" : ""}"></i>`).join("");
-  $("#wiz-box").innerHTML = `<div class="whead"><span class="wstep">Setup · step ${WIZ + 1} of ${WIZ_STEPS.length}</span><button class="sm ghost" data-wiz="later">${WIZ === WIZ_STEPS.length - 1 ? "Close" : "Finish later"}</button></div>
+  $("#wiz-box").innerHTML = `<div class="whead"><span class="wstep">Step ${WIZ + 1} of ${WIZ_STEPS.length}</span><button class="sm ghost" data-wiz="later">${WIZ === WIZ_STEPS.length - 1 ? "Close" : "Finish later"}</button></div>
     ${body}
     <div class="wfoot"><div class="wdots" aria-hidden="true">${dots}</div>${WIZ ? '<button data-wiz="back">Back</button>' : ""}<button id="wiz-next"></button></div>`;
   wizLive();
@@ -2113,7 +2114,7 @@ document.addEventListener("click", async e => {
     if (a === "open") return openWiz(0);
     if (a === "later") return closeWiz();
     if (a === "back") return wizGo(WIZ - 1);
-    if (a === "goto") { await closeWiz(); location.hash = b.dataset.to; return; }
+    if (a === "goto") { await closeWiz(); location.hash = b.dataset.page; return; }
     if (a === "login") { await api("/api/miner/login", {}); toast("A Twitch sign-in window is opening. Sign in there.", "ok"); refresh(); return; }
     if (a === "steam") {
       b.disabled = true; b.textContent = "Loading your games…";
@@ -2129,10 +2130,10 @@ document.addEventListener("click", async e => {
       if (WIZ === WIZ_STEPS.length - 1) return closeWiz();
       wizGo(WIZ + 1); refresh();
     }
-  } catch (err) { toast(err.message, "bad"); if (msg()) msg().textContent = "⚠️ " + err.message; }
+  } catch (err) { toast(err.message, "bad"); if (msg()) msg().textContent = err.message; }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && WIZ !== null) closeWiz(); });
-setInterval(() => { if (WIZ === 1) refresh(); }, 3000);  // miner step: follow the install and Twitch sign-in closely
+setInterval(() => { if (WIZ_STEPS[WIZ] === "miner") refresh(); }, 3000);  // miner step: follow the install and Twitch sign-in closely
 
 /* ---------------- events */
 document.addEventListener("click", async e => {
