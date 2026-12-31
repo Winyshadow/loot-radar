@@ -73,6 +73,7 @@ function route() {
   if (AT === "drops/browse" && !ALL) loadAllDrops();
   if (p === "settings") { loadPhone(); loadDeals(); }
   if (AT === "loot/deals") loadDeals();
+  if (homeOn()) loadHome();
   if (AT !== was) AL_NEW.clear();
   if (feedOn() || discOn()) { if (ALERTS && S) renderAlerts(); loadAlerts(); }
   if (!stay) scroller().scrollTo({ top: 0 });
@@ -82,9 +83,10 @@ function route() {
 // Free games, your deal alerts and Discover all come from the same answer (/api/alerts)
 const feedOn = () => AT.startsWith("loot");
 const discOn = () => AT.startsWith("discover");
+const homeOn = () => AT === "home";
 function showPanes() {
   $$(".pane").forEach(el => el.classList.toggle("on", el.id === PANE[AT]));
-  if (AT === "home") $("#p-home .hero").after($("#notices")); else if (AT === "drops/overview") $("#p-overview").prepend($("#notices"));  // what needs you: on Home and on Drops
+  if (AT === "home") $("#p-home .hero").before($("#notices")); else if (AT === "drops/overview") $("#p-overview").prepend($("#notices"));  // what needs you: on Home and on Drops
 }
 document.addEventListener("click", e => {
   const a = e.target.closest(".menu a, .brand a[data-p], .tabs a"); if (!a || e.ctrlKey || e.shiftKey || e.metaKey) return;
@@ -138,7 +140,7 @@ async function loadDeals() {
   if ((DEALS.errors || []).length && !DEALS.checking && S.settings.deals_enabled && nowS() - (DEALS.updated || 0) > 60) {
     try { await api("/api/deals/check", {}); DEALS.checking = true; } catch {}
   }
-  renderDeals(); renderSections();
+  renderDeals(); renderSections(); if (homeOn()) renderHome();
   clearTimeout(dealsPoll);
   if (DEALS.checking) dealsPoll = setTimeout(loadDeals, 3000);  // a check is running: refresh when it's done
 }
@@ -324,7 +326,7 @@ async function loadAlerts() {
   try { ALERTS = await api("/api/alerts"); } catch (e) { ALERTS = { ...(ALERTS || { items: [] }), error: e.message }; }
   ALERTS.items.forEach(i => { if (!i.seen && !alMine(i) && !alKey(i)) AL_NEW.add(i.id); });
   renderAlerts();
-  if (ALERTS.checking) setTimeout(() => { if (feedOn() || discOn()) loadAlerts(); }, 3000);
+  if (ALERTS.checking) setTimeout(() => { if (feedOn() || discOn() || homeOn()) loadAlerts(); }, 3000);
 }
 function renderAlertBadge() {  // how many you haven't seen: on Discover and Loot in the menu, and on their headings
   const k = (S.alerts || {}).kinds || {}, out = rrToday().length, n = { "loot/free": k.free || 0, "loot/deals": k.deal || 0, "discover/games": k.news || 0, "discover/radar": out };
@@ -334,7 +336,7 @@ function renderAlertBadge() {  // how many you haven't seen: on Discover and Loo
     b.textContent = !c ? "" : menu ? (c > 99 ? "99+" : c) : b.dataset.new === "discover/radar" ? `${c} out` : `${c} new`;
     if (menu) { b.style.display = c ? "" : "none"; b.title = `${c} not seen yet`; }
   });
-  if ((feedOn() || discOn()) && (!ALERTS || (S.alerts || {}).rev !== ALERTS.rev)) loadAlerts();
+  if ((feedOn() || discOn() || homeOn()) && (!ALERTS || (S.alerts || {}).rev !== ALERTS.rev)) loadAlerts();
 }
 const alMine = i => i.kind === "free" && !!(i.got || i.owned);  // yours already: goes to the bottom
 const alKey = i => i.kind === "free" && !!i.via && !alMine(i);  // a key from another site: its own part, never "new"
@@ -472,6 +474,7 @@ const alBest = i => { const a = alGroups(i).map(g => g.avg).filter(n => n !== nu
 const alSelect = (id, label, key, all, list) => `<select id="${id}" aria-label="${label}"><option value="">${all}</option>${list.map(([n, c]) => `<option value="${esc(n)}"${AL[key] === n ? " selected" : ""}>${esc(n)} (${c})</option>`).join("")}</select>`;
 function renderAlerts() {  // a new answer from /api/alerts, or a filter you pressed: the page you're on
   if (!S) return;
+  if (homeOn()) return renderHome();
   if (AL.kind === "news") { loadTrailers(); loadRadar(); return renderDiscover(); }
   if (AL.kind === "free") return renderFree();
   loadTrailers(); renderDeals();  // the trailers' answer has the sales in it
@@ -625,8 +628,8 @@ async function loadTrailers() {
   if (Date.now() - trAt < (TR && TR.shows.length ? 6e5 : 2e4)) return;
   trAt = Date.now();
   try { TR = await api("/api/trailers"); } catch (e) { TR = { events: [], undated: [], shows: [], ...(TR || {}), error: e.message }; }
-  if (discOn()) renderAlerts(); else if (AT === "loot/deals") renderDeals();
-  if (!TR.shows.length) setTimeout(() => { if (AT.startsWith("discover")) loadTrailers(); }, 21e3);  // just started: they arrive in a moment
+  if (discOn() || homeOn()) renderAlerts(); else if (AT === "loot/deals") renderDeals();
+  if (!TR.shows.length) setTimeout(() => { if (discOn() || homeOn()) loadTrailers(); }, 21e3);  // just started: they arrive in a moment
 }
 /* The store buttons (shops.py), the same on both pages: one main button for the platform you play on, and every platform's name is a link. */
 function shopMain(g) {  // a game's own page before a search in the store
@@ -781,7 +784,7 @@ async function loadRadar(now) {
   if (!now && Date.now() - rrAt < 6e4) return;
   rrAt = Date.now();
   try { RR = await api("/api/releases"); } catch (e) { RR = { games: [], known: 0, ...(RR || {}), error: e.message }; }
-  if (discOn()) renderAlerts();
+  if (discOn() || homeOn()) renderAlerts();
 }
 const rrToday = () => ((RR || {}).games || []).filter(g => g.left === 0 && !g.off).length;
 const rrHas = id => ((RR || {}).games || []).some(g => g.id === id);
@@ -874,6 +877,155 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") trClose(); });
 window.addEventListener("hashchange", trClose);
+
+/* ---------------- Home: a bit of everything. Each part comes from the page it belongs to */
+let KURA = null, kuraBusy = 0;  // kuraBusy: until when the button says "Starting…"
+function loadHome() {
+  loadAlerts(); loadTrailers(); loadRadar(); loadDeals(); loadNow(); loadKura();
+  if (S) renderHome();
+}
+setInterval(() => { if (homeOn() && !pageHidden()) { loadDeals(); loadRadar(); loadTrailers(); } }, 6e4);
+const hMany = n => ["Nothing new", "One thing", "Two things", "Three things", "Four things"][n];
+const hDay = iso => trDay(iso).toLocaleDateString(undefined, { day: "numeric", month: "long" });
+function hPrice(r) {  // the price to show: the game itself when it's on sale, else its cheapest edition that is
+  const s = r.steam || {}, ed = s.discount ? null : (r.editions || []).filter(e => e.discount).sort((a, b) => a.price - b.price)[0], x = ed || s;
+  if (x.price == null) return null;
+  return { now: x.text || money(x.price, x.currency), v: x.price, cur: x.currency, was: x.discount ? x.initial_text || "" : "", off: x.discount || 0, ed: ed ? ed.name : "" };
+}
+function hKey(r, p) {  // a key shop that's cheaper than that, in your own currency
+  const g = r.gg || {}, fx = (DEALS || {}).fx; if (S.settings.deals_keyshops === false || g.keyshop == null || (p && p.ed)) return "";
+  const same = p && g.currency === p.cur, v = same ? g.keyshop : fx && (!p || fx.to === p.cur) ? g.keyshop * fx.rate : null;
+  return v === null || (p && v >= p.v) ? "" : same ? money(v, g.currency) : approx(g.keyshop, fx);
+}
+function homeParts() {
+  const items = (ALERTS || {}).items || [], freeOff = !((S.settings.alert_channels || {}).free || {}).app, free = freeOff ? [] : items.filter(i => i.kind === "free" && !alMine(i) && !alKey(i));
+  const mine = new Set(dealNew().filter(i => (i.why || []).includes("my_price")).map(i => i.appid)), rows = S.settings.deals_enabled ? (DEALS || {}).rows || [] : [];
+  const sale = rows.filter(r => r.on_sale), wish = [...rows.filter(r => mine.has(r.appid)), ...sale.filter(r => !mine.has(r.appid))];
+  const best = r => { const g = goodOf(r.steam || {}, r.gg || {}, S.settings.deals_keyshops !== false); return !!((g.shop && g.shop.best) || (g.key && g.key.best)); };
+  const wait = ((RR || {}).games || []).filter(g => !g.off && (g.left === null || g.left >= 0)), soon = wait.filter(g => g.left !== null);
+  const show = TR && TR.shows[0], tr = show ? [...show.games.filter(g => !trOut(g)), ...show.games.filter(trOut)] : [];
+  return { free, freeOff, mine, sale, wish, best, wait, soon, show, tr, fresh: !!show && nowS() - show.ts < 30 * 86400 };
+}
+function renderHome() {
+  if (!S || !homeOn()) return;
+  const h = homeParts(), st = S.settings, all = (at, say) => ` <a href="#/${at}">${say}</a>`, more = "Nothing right now", low = h.sale.filter(h.best).length, first = h.soon[0], d = DEALS || {};
+  // the four numbers: [number, what, the line under it]
+  const today = h.soon.filter(g => g.left === 0).length;
+  const nums = [
+    !ALERTS || h.freeOff ? ["", "Free games", h.freeOff ? "Switched off" : "Looking…"] : [h.free.length, h.free.length === 1 ? "free game" : "free games", h.free.length ? "Yours to keep" : more],
+    !RR ? ["", "Release radar", "Looking…"] : !first ? ["", "Release radar", h.wait.length ? "No exact day yet" : "No reminders yet"] : today ? [today, "out today", first.name] : [first.left, first.left === 1 ? "day to go" : "days to go", first.name],
+    !st.deals_enabled ? ["", "Deals", "Switched off"] : !d.updated ? ["", "Deals", d.checking ? "Checking your wishlist…" : "Not checked yet"] : [h.sale.length, h.sale.length === 1 ? "wishlist sale" : "wishlist sales", low ? `${low} at ${low === 1 ? "its" : "their"} lowest ever` : h.sale.length ? `Up to ${Math.max(...h.sale.map(r => (hPrice(r) || {}).off || 0))}% off` : more],
+    !h.show ? ["", "Trailers", TR ? "None yet" : "Looking…"] : [h.show.games.length, `${h.fresh ? "new " : ""}trailer${h.show.games.length === 1 ? "" : "s"}`, `From ${h.show.name}`]];
+  $$("#p-home .call").forEach((a, n) => { const html = `${nums[n][0] === "" ? "" : `<b>${nums[n][0]}</b>`}<strong>${nums[n][1]}</strong><span>${esc(nums[n][2])}</span>`; if (a._h !== html) a.innerHTML = a._h = html; $$("#p-home .blip")[n].classList.toggle("none", !nums[n][0]); });
+  const count = nums.filter((x, n) => x[0] && (n !== 3 || h.fresh)).length, ready = ALERTS && RR && TR && DEALS;
+  discPut("h-line", `${new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}${ready ? `. ${hMany(count)} worth a look.`.replace("Nothing new worth a look", "Nothing new today") : ""}`);
+  const sales = TR ? evList(TR.events.filter(e => e.kind === "sale")).sort((a, b) => /^steam\b/i.test(b.plain) - /^steam\b/i.test(a.plain)) : [], on = sales.find(e => e.on), next = sales.find(e => !e.on);
+  discPut("h-sale", on ? `${on.name} is ${esc(on.say)}.${next ? ` Next one: ${esc(next.plain)}, ${esc(next.say)}.` : ""}` : next ? `Next big sale: <b>${esc(next.plain)}</b>, ${esc(next.say)}.` : "");
+
+  discPut("h-free-top", discH(["Free to keep", `Claim them before the date and they stay yours.${all("loot/free", h.free.length > 3 ? `All ${h.free.length} free games` : "Free games")}`]));
+  discPut("h-free-list", h.free.length ? `<div class="cards three loot hfree n${Math.min(3, h.free.length)}">${h.free.slice(0, 3).map(i => `<div class="gcard cut">${alShot(i.title, i.image)}<div class="t"><h3>${esc(i.title)}${i.seen ? "" : ` <span class="tag live">New</span>`}</h3><small>${i.platform === "Other" ? "" : esc(i.platform) + ". "}${alEnds(i)}</small></div>
+    <div class="acts"><a class="btn" href="${esc(i.url)}" target="_blank" rel="noopener"${["Steam", "Epic"].includes(i.platform) ? " data-app" : ""} aria-label="Get it: ${esc(i.title)}">Get it</a></div></div>`).join("")}</div>`
+    : discBox(h.freeOff ? `Switched off in <a href="#/settings/alerts">Settings → Alerts</a>.` : !ALERTS || !ALERTS.checked ? "Looking for free games…" : items0(ALERTS) ? "You have them all. New ones show up here." : "No free games right now. Loot Radar looks again every 3 hours."));
+
+  discPut("h-wish-top", discH(["On your wishlist", (!h.wish.length ? "" : h.sale.length ? `<b>${h.sale.length}</b> ${h.sale.length === 1 ? "game is" : "games are"} cheaper today.` : "At the price you set.") + all("loot/deals", "All deals")]));
+  discPut("h-wish-list", h.wish.length ? `<div class="covers n${Math.min(5, h.wish.length)}">${h.wish.slice(0, 5).map(r => {
+    const p = hPrice(r), key = hKey(r, p), only = !p || (h.mine.has(r.appid) && !p.off && key), say = h.mine.has(r.appid) ? `<span class="gold">At your price</span>` : `${p && p.ed ? `${esc(p.ed)}, ` : ""}${p && p.off ? `${p.off}% off` : ""}${h.best(r) ? `, lowest ever` : ""}`;
+    return `<a class="gcard cut cover" href="#/loot/deals" data-deal-show="${r.appid}"><div class="shot"><em aria-hidden="true">${esc(r.name)}</em>${hCover(r)}</div>
+      <div class="t"><h3>${esc(r.name)}</h3><small>${say}</small><div class="pr"><b>${esc(only ? key || "" : p.now)}</b>${only || !p.was ? "" : `<s>${esc(p.was)}</s>`}</div>${only ? `<small>At a key shop</small>` : key ? `<small>${esc(key)} at a key shop</small>` : ""}</div></a>`; }).join("")}</div>`
+    : discBox(!st.deals_enabled ? `Deals are off. Switch them on in <a href="#/settings/deals">Settings → Game deals</a> and your wishlist's sales show up here.` : !d.updated ? "Checking your wishlist…" : !(d.rows || []).length ? "No games to watch yet. Search one above and press <b>+ Watch</b>, or connect Steam for your wishlist." : "Nothing on your wishlist is cheaper today."));
+
+  discPut("h-soon-top", discH(["Coming up", `You get one alert on the day.${all("discover/radar", "Release radar")}`]));
+  discPut("h-soon-list", h.soon.length ? `<div class="cards strip n${Math.min(4, h.soon.length)}">${h.soon.slice(0, 4).map(g => `<a class="gcard cut${g.left ? "" : " today"}" href="#/discover/radar"><div class="shot">${shot(g)}</div><div class="t">${g.left > 1 ? `<div class="n">${g.left} <i>days</i></div>` : `<div class="n say">${g.left ? "Tomorrow" : "Out today"}</div>`}<h3>${esc(g.name)}</h3><small>${esc(g.day ? hDay(g.day) : rrNice(g.said))}</small></div></a>`).join("")}</div>`
+    : discBox(!RR ? "Loading your games…" : h.wait.length ? `${h.wait.length === 1 ? "The game" : `The ${h.wait.length} games`} you're waiting for ${h.wait.length === 1 ? "has" : "have"} no exact day yet. It shows up here once it's known.` : `You're not waiting for any games yet. Press <b>Remind me</b> on a <a href="#/discover/trailers">trailer</a> and it counts down here.`));
+
+  discPut("h-watch-top", discH([h.fresh ? "New trailers" : "Trailers", `${h.show ? `The most wanted from ${esc(h.show.name)}.` : ""}${all("discover/trailers", "All trailers")}`]));
+  trShown = h.tr;
+  const card = (g, n) => { const yt = st.trailers_in === "youtube", [tag, does] = yt ? ["a", `href="https://www.youtube.com/watch?v=${encodeURIComponent(g.videos[0].id)}" target="_blank" rel="noopener"`] : ["button", `data-tr-play="${n}"`];
+    return `<${tag} class="hshow cut" ${does} aria-label="Watch the trailer of ${esc(g.name)}${yt ? " on YouTube" : ""}">${n ? shot(g) : shot(g).replace("t_screenshot_med", "t_screenshot_big")}<span class="hcap"><strong>${esc(g.name)}</strong><small>${esc(trWhen(g))}</small></span><span class="play cut">Play</span></${tag}>`; };
+  discPut("h-watch-list", h.tr.length ? `<div class="watch n${Math.min(3, h.tr.length)}">${h.tr.slice(0, 3).map(card).join("")}</div>` : discBox(!TR ? "Loading the trailers…" : TR.checked && !TR.error ? "No trailers yet. Loot Radar looks again in a few hours." : "The trailers aren't here yet. Loot Radar tries again in 30 minutes."));
+  discPut("h-drops", homeDrops()); renderKura();
+}
+const items0 = a => a.items.some(i => i.kind === "free" && alMine(i));
+/* A game's upright cover from Steam. A few games don't have one: then the wide picture, whole, in the same space. */
+const hCover = r => { const app = (/\/app\/(\d+)/.exec(r.store_url || "") || [])[1] || r.appid; return `<img loading="lazy" src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${+app}/library_600x900.jpg" alt="" data-wide="${esc(r.image || "")}" onerror="if(this.dataset.wide){this.src=this.dataset.wide;this.dataset.wide='';this.className='whole'}else this.remove()">`; };
+function homeDrops() {
+  const has = S.miner_status === "ok", n = NOW && NOW.drop, mu = S.muted || {}, open = `<a class="btn" href="#/drops">Open drops</a>`, box = (p, b = open) => `<h2>Twitch drops</h2>${p}${b}`;
+  if (!has && !S.miner_builtin) return box("<p>In-game rewards for watching streams. Loot Radar can collect them for you.</p>", S.remote ? "" : `<a class="btn" href="#/settings/setup">Set it up</a>`);
+  if (loginDead()) return box("<p>Twitch signed the drop miner out, so nothing is collected.</p>");
+  if (n && has) {
+    const total = (n.required_minutes || 0) * 60, left = Math.max(0, (n.remaining_seconds || 0) - (Date.now() - nowAt) / 1000), pct = total ? Math.max(0, Math.min(100, Math.floor((total - left) / total * 100))) : 0, min = Math.ceil(left / 60);
+    return box(`<p>${esc(n.drop_name)} for <b>${esc(n.game_name)}</b>, ${min > 90 ? hm(min) : `${min} minute${min === 1 ? "" : "s"}`} to go.</p><div class="bar" role="img" aria-label="${pct}% done"><b style="width:${pct}%"></b></div>`);
+  }
+  if (mu.state === "watching") return box(`<p>Watching <b>${esc(mu.channel)}</b> for ${esc(mu.game)}, without sound.</p>`);
+  if (!has) return box("<p>The drop miner isn't running.</p>");
+  const live = (S.campaigns || []).filter(c => c.active && c.drops.some(x => !x.claimed)).length, got = S.claimed_total ? ` <b>${(+S.claimed_total).toLocaleString()}</b> collected so far.` : "";
+  return box(`<p>${live ? `Nothing to collect this minute. ${live} campaign${live === 1 ? " is" : "s are"} running for your games.` : "No drops for your games right now."}${got}</p>`);
+}
+/* The K.U.R.A. card (sister.py): Open when it runs, Start when it's only on this PC, Get once it's out. */
+async function loadKura() {
+  if (!S) return void setTimeout(loadKura, 600);
+  if (S.remote || pageHidden() || !homeOn()) return;
+  try { KURA = await api("/api/kura"); } catch { return; }
+  if (KURA.state === "open") kuraBusy = 0;
+  renderKura();
+}
+setInterval(loadKura, 10e3); window.addEventListener("focus", () => loadKura());
+function renderKura() {
+  const s = S.remote || !KURA ? "" : KURA.state, busy = kuraBusy > Date.now();
+  $("#h-kura-card").hidden = !s;
+  discPut("h-kura", !s ? "" : `<h2>K.U.R.A.</h2><p>Every game you own, in one storehouse. It's its own app.</p>${s === "get" ? `<a class="btn" href="${esc(KURA.page)}" target="_blank" rel="noopener">Get K.U.R.A.</a>` : `<button data-kura${busy ? " disabled" : ""}>${busy ? "Starting…" : s === "open" ? "Open K.U.R.A." : "Start K.U.R.A."}</button>`}`);
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-kura]"), to = e.target.closest("[data-to]"), row = e.target.closest("[data-deal-show]"), hit = e.target.closest("[data-hit]");
+  if (e.ctrlKey || e.shiftKey || e.metaKey) return;
+  if (b) {
+    try { if ((await api("/api/kura/open", {})).did === "start") { kuraBusy = Date.now() + 25e3; renderKura(); for (const t of [2e3, 5e3, 9e3, 14e3, 26e3]) setTimeout(loadKura, t); } }
+    catch (err) { toast(err.message, "bad"); loadKura(); }
+  } else if (to) {  // a number on the radar: its part further down
+    e.preventDefault(); const el = $("#" + to.dataset.to);
+    el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (!e.detail) { const a = $(".sh a", el); if (a) a.focus({ preventScroll: true }); }  // by keyboard: carry on from there
+  } else if (row) { e.preventDefault(); dealShow(row.dataset.dealShow); }
+  else if (hit) { const f = hHits[+hit.dataset.hit]; hShut(true); if (f) f.go(); }
+  if (!e.target.closest("#h-find")) hShut();
+});
+["mouseover", "mouseout", "focusin", "focusout"].forEach(n => $("#p-home .scope").addEventListener(n, e => { const c = e.target.closest(".call"); if (c) $$("#p-home .blip")[$$("#p-home .call").indexOf(c)].classList.toggle("hot", n === "mouseover" || n === "focusin"); }));
+function dealShow(appid) {  // a game on Home: its own row on Deals
+  setDealFilter("all"); location.hash = "#/loot/deals";
+  setTimeout(() => { renderDeals(); const b = $(`[data-deal-price="${+appid}"]`); if (b) { b.closest(".dl").scrollIntoView({ block: "center" }); b.focus({ preventScroll: true }); } }, 60);
+}
+/* Search on Home: what Loot Radar knows about a game already, and always its prices (Enter). */
+let hHits = [];
+function hShut(clear) { $("#h-hits").hidden = true; if (clear) $("#h-q").value = ""; }
+function hPrices(q) { shopFrom = null; hShut(true); $("#deal-q").value = q; location.hash = "#/loot/deals"; searchDeals(q); }
+function hLook() {
+  const q = $("#h-q").value.trim(), low = q.toLowerCase(), found = new Map(); if (q.length < 2 || !S) return hShut();
+  const at = h => () => { location.hash = "#/" + h; }, add = (name, pic, say, go) => {
+    if (!name || !name.toLowerCase().includes(low)) return;
+    const k = name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim(), x = found.get(k) || { name, pic, says: [], go }; if (!x.says.includes(say)) x.says.push(say); x.pic = x.pic || pic; found.set(k, x);
+  };
+  const h = homeParts(), igdb = g => /^\w+$/.test(g.pic || "") ? `https://images.igdb.com/igdb/image/upload/t_screenshot_med/${g.pic}.jpg` : "";
+  const coming = g => () => { RQ = { q: g.name, games: null, error: "" }; location.hash = "#/discover/radar"; rrFind(); };
+  h.free.forEach(i => add(i.title, i.image, `Free to keep on ${i.platform === "Other" ? "its own site" : i.platform}`, at("loot/free")));
+  ((ALERTS || {}).weekends || []).filter(w => w.end > nowS()).forEach(w => add(w.name, w.image, "Free this weekend", at("loot/free")));
+  (((ALERTS || {}).extras || {}).items || []).filter(i => i.game && !i.got).forEach(i => add(i.game, i.image, "In-game extra", at("loot/free")));
+  (S.settings.deals_enabled ? (DEALS || {}).rows || [] : []).forEach(r => { const p = hPrice(r); add(r.name, r.image, p ? `${p.now} on Steam${p.off ? `, ${p.off}% off` : ""}` : "On your wishlist", () => dealShow(r.appid)); });
+  (S.campaigns || []).filter(c => c.active).forEach(c => add(c.game_name, "", "Twitch drops", at("drops")));
+  h.wait.forEach(g => add(g.name, igdb(g), g.left ? `${g.left} day${g.left === 1 ? "" : "s"} to go` : g.left === 0 ? "Out today" : "On your Release radar", at("discover/radar")));
+  if (TR) TR.shows.forEach(s => s.games.forEach(g => add(g.name, igdb(g), trWhen(g), trOut(g) ? () => hPrices(g.name) : coming(g))));
+  hHits = [...found.values()].sort((a, b) => b.name.toLowerCase().startsWith(low) - a.name.toLowerCase().startsWith(low)).slice(0, 6);
+  $("#h-hits").innerHTML = hHits.map((x, n) => `<button type="button" data-hit="${n}">${x.pic ? `<img src="${esc(x.pic)}" alt="" onerror="this.style.visibility='hidden'">` : "<i></i>"}<span><b>${esc(x.name)}</b><small>${esc(x.says.slice(0, 3).join(" · "))}</small></span></button>`).join("") + `<button class="go">See prices for “${esc(q)}”</button>`;
+  $("#h-hits").hidden = false;
+}
+$("#h-q").addEventListener("input", hLook); $("#h-q").addEventListener("focus", hLook);
+$("#h-find").addEventListener("submit", e => { e.preventDefault(); const q = $("#h-q").value.trim().replace(/\s+/g, " "); if (q.length < 2) return toast("Type at least 2 letters of a game's name.", "bad"); hPrices(q); });
+$("#h-find").addEventListener("keydown", e => {
+  const l = [$("#h-q"), ...$$("#h-hits button")], n = l.indexOf(document.activeElement);
+  if (e.key === "Escape" && !$("#h-hits").hidden) { e.preventDefault(); $("#h-q").focus(); hShut(); }
+  else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !$("#h-hits").hidden) { e.preventDefault(); l[(n + (e.key === "ArrowDown" ? 1 : l.length - 1)) % l.length].focus(); }
+});
+$("#h-find").addEventListener("focusout", e => { if (e.relatedTarget && !$("#h-find").contains(e.relatedTarget)) hShut(); });
+window.addEventListener("hashchange", () => hShut(true));
 
 /* ---------------- Feedback: this page sends the message to Web3Forms, which emails it on (feedback.py) */
 const FB_KINDS = ["Bug", "Idea", "Other"], FB_MAX = 2000;
@@ -1728,14 +1880,15 @@ function fillForms() {
 /* ---------------- now mining */
 let NOW = null, nowAt = 0;
 async function loadNow() {
-  if (pageHidden() || !$("#p-overview").classList.contains("on")) return;
+  if (pageHidden() || !(homeOn() || AT === "drops/overview")) return;
   try {
     const next = await api("/api/now"), a = NOW && NOW.drop, b = next.drop;
     // The miner only refreshes its remaining time about once a minute; keep our own clock
     // running in between and resync only when it reports a new value (or a new drop).
     const same = a && b && a.drop_id === b.drop_id && a.remaining_seconds === b.remaining_seconds;
     if (!same) nowAt = Date.now();
-    NOW = next; renderNow();
+    NOW = next; if (homeOn()) return renderHome();
+    renderNow();
     if (S) renderRunning();  // the reasons in Running drops come from /api/now (redraws only on change)
   } catch {}
 }

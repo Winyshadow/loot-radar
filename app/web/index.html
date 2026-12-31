@@ -143,12 +143,23 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
   <span class="ny-fw wide extra" style="--x:calc(50% + 245px); --y:20cqh; --big:70px; --c:#fff3d0; --d:-.1s"><b></b><i></i><img src="/brand/new-year/burst-star.png" alt="" loading="lazy"></span></div>
   <div class="ny-text"><div class="ny-kicker">Happy New Year</div><div class="ny-year" role="img"></div><p>Wishing you a new year filled with new games, bigger adventures and endless victories.</p></div></div>
 <!--/S:nybanner-->
-    <div class="hero"><h1>Today on the radar</h1>
+    <div class="hero"><h1>Today on the radar</h1><p class="line" id="h-line"></p>
       <div class="scope">
-        <div class="dial" aria-hidden="true"><img src="/brand/pages/radar-off.webp" alt=""><img class="lit" src="/brand/pages/radar-on.webp" alt=""><img class="beam" src="/brand/pages/radar-on.webp" alt=""></div>
-        <a class="call" href="#/loot/free"><strong>Free games</strong><span>Yours to keep</span></a><a class="call" href="#/discover/radar"><strong>Release radar</strong><span>Games you're waiting for</span></a>
-        <a class="call" href="#/loot/deals"><strong>Deals</strong><span>Your wishlist, cheaper</span></a><a class="call" href="#/discover/trailers"><strong>Trailers</strong><span>From the big game shows</span></a>
+        <div class="dial" aria-hidden="true"><img src="/brand/pages/radar-off.webp" alt=""><img class="lit" src="/brand/pages/radar-on.webp" alt=""><img class="beam" src="/brand/pages/radar-on.webp" alt="">
+          <i class="blip" style="--x:33%; --y:33%; --at:.86"></i><i class="blip" style="--x:67%; --y:29%; --at:.12"></i><i class="blip" style="--x:27%; --y:58%; --at:.71"></i><i class="blip" style="--x:72%; --y:62%; --at:.34"></i></div>
+        <a class="call" href="#/loot/free" data-to="h-free"><strong>Free games</strong><span>Yours to keep</span></a><a class="call" href="#/discover/radar" data-to="h-soon"><strong>Release radar</strong><span>Games you're waiting for</span></a>
+        <a class="call" href="#/loot/deals" data-to="h-wish"><strong>Deals</strong><span>Your wishlist, cheaper</span></a><a class="call" href="#/discover/trailers" data-to="h-watch"><strong>Trailers</strong><span>From the big game shows</span></a>
       </div>
+      <form class="hfind" id="h-find" role="search"><div class="box cut"><input id="h-q" class="cut" type="search" placeholder="Search any game" aria-label="Search any game" autocomplete="off" spellcheck="false" maxlength="100"></div><div class="hits" id="h-hits" hidden></div></form>
+      <p class="sale" id="h-sale"></p>
+    </div>
+    <div class="v3 home">
+      <section class="sec" id="h-free"><div class="sh" id="h-free-top"></div><div id="h-free-list"></div></section>
+      <section class="sec" id="h-wish"><div class="sh" id="h-wish-top"></div><div id="h-wish-list"></div></section>
+      <section class="sec" id="h-soon"><div class="sh" id="h-soon-top"></div><div id="h-soon-list"></div></section>
+      <section class="sec" id="h-watch"><div class="sh" id="h-watch-top"></div><div id="h-watch-list"></div></section>
+      <div class="sec duo"><section class="hart bonsai cut"><div class="t" id="h-drops"></div><div class="a" aria-hidden="true"><img src="/brand/pages/bonsai-off.webp" alt="" loading="lazy"><img class="glow" src="/brand/pages/bonsai-on.webp" alt="" loading="lazy"></div></section>
+        <section class="hart cut" id="h-kura-card" hidden><div class="t" id="h-kura"></div><div class="a" aria-hidden="true"><img src="/brand/pages/kura.webp" alt="" loading="lazy"></div></section></div>
     </div>
   </section>
 

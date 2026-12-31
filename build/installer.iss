@@ -68,6 +68,8 @@ Name: "{autodesktop}\Loot Radar"; Filename: "{app}\LootRadar.exe"; Tasks: deskto
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Loot Radar"; ValueData: """{app}\LootRadar.exe"" --no-browser"; Tasks: startup
+; where K.U.R.A., the sister app, finds Loot Radar (app/sister.py). A test copy never says it.
+Root: HKCU; Subkey: "Software\solitary_samurai\Loot Radar"; ValueType: string; ValueName: "Open"; ValueData: "{app}\LootRadar.exe"; Check: RealCopy
 
 [Run]
 Filename: "{app}\LootRadar.exe"; Description: "Open Loot Radar now"; Flags: nowait postinstall skipifsilent
@@ -77,6 +79,11 @@ Filename: "{app}\LootRadar.exe"; Flags: nowait; Check: LaunchAfterSilent
 const
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
   ApprovedKey = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run';
+
+function RealCopy: Boolean;
+begin
+  Result := GetEnv('LOOTRADAR_HOME') = '';
+end;
 
 function LaunchAfterSilent: Boolean;
 begin
@@ -109,6 +116,11 @@ begin
   begin
     RegDeleteValue(HKCU, RunKey, 'Loot Radar');
     RegDeleteValue(HKCU, ApprovedKey, 'Loot Radar');
+    if RealCopy then
+    begin
+      RegDeleteKeyIncludingSubkeys(HKCU, 'Software\solitary_samurai\Loot Radar');
+      RegDeleteKeyIfEmpty(HKCU, 'Software\solitary_samurai');
+    end;
     Data := ExpandConstant('{localappdata}\Loot Radar');
     if DirExists(Data) and not UninstallSilent then
       if MsgBox('Also delete your Loot Radar settings and the drop miner?' + #13#10#13#10 +

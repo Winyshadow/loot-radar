@@ -35,6 +35,7 @@ import paths
 import waits
 import phone
 import shops
+import sister
 import steam
 import store
 import releases
@@ -819,6 +820,23 @@ def api_open_app():
     return jsonify({"ok": True, "opened": ""})
 
 
+@app.get("/api/kura")
+def api_kura():
+    """The K.U.R.A. card on Home: is it running, only on this PC, or can you get it? (sister.py)"""
+    return jsonify({"ok": True, **sister.state()})
+
+
+@app.post("/api/kura/open")
+def api_kura_open():
+    """Open K.U.R.A., or start it when it's closed. Only when you press the button."""
+    try:
+        did = sister.open_kura()
+    except OSError as exc:
+        store.log(f"Couldn't start K.U.R.A.: {exc}", "warn")
+        return _err("K.U.R.A. couldn't be started. Try its own shortcut.")
+    return jsonify({"ok": True, "did": did}) if did else _err("K.U.R.A. isn't on this PC any more.", 404)
+
+
 @app.get("/api/twitch-drops")
 def api_twitch_drops():
     """Every campaign the miner can see, grouped by Twitch game, with your mode for each."""
@@ -1213,6 +1231,7 @@ def main():
               + (" (installed app)." if paths.FROZEN else "."))
     updates.after_start()  # no "update available" for the version now running; old setup files go
     autostart.refresh_path()
+    sister.say_where_we_are()
     _bg(minerctl.autostart)
     threading.Thread(target=scheduler, name="scheduler", daemon=True).start()
     if not args.no_browser and not use_window and not args.restarted:  # after a restart the tab is still open
