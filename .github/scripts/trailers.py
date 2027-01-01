@@ -35,12 +35,19 @@ SHOWS = [
 ]
 FAMILIES = [("PC", r"windows|linux|\bmac\b"), ("PlayStation", r"playstation"), ("Xbox", r"xbox"),
             ("Nintendo", r"nintendo|switch"), ("Phone", r"android|\bios\b")]
-KEEP_DAYS = 365
+FIRST_YEAR = 2026     # the first year the Trailers page had; nothing older
 MIN_GAMES = 3        # fewer trailers than this: the list isn't filled in yet
 VIDEOS_PER_GAME = 3
 OEMBED = "https://www.youtube.com/oembed"
 LOOK_BACK = 10       # how many of a game's other videos to try for a normal trailer
 EVENTS = Path(__file__).resolve().parents[1] / "events.json"
+
+
+def since(now: int) -> int:
+    """From when the shows are kept: last year's stay in the archive until 1 February a year later (app/trailers.py, main_year)."""
+    day = datetime.fromtimestamp(now, timezone.utc)
+    year = (day.year if day.month > 1 else day.year - 1) - 1
+    return int(datetime(max(year, FIRST_YEAR), 1, 1, tzinfo=timezone.utc).timestamp())
 
 
 def show_name(name: str) -> str:
@@ -195,8 +202,13 @@ def main(new_file: str) -> int:
                 for x in ask(what, f"fields {fields}; where id = ({','.join(map(str, ids[n:n + 200]))}); limit 500;")]
 
     now = int(time.time())
-    events = ask("events", "fields name,start_time,live_stream_url,games,videos; "
-                 f"where start_time > {now - KEEP_DAYS * 86400}; sort start_time desc; limit 500;")
+    events = []
+    for page in range(6):  # about 200 a year, and it can be two years
+        got = ask("events", "fields name,start_time,live_stream_url,games,videos; "
+                  f"where start_time >= {since(now)}; sort start_time desc; limit 500; offset {page * 500};")
+        events += got
+        if len(got) < 500:
+            break
     shows = []
     for e in events:
         name = show_name(e["name"])

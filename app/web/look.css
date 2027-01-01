@@ -24,7 +24,7 @@ a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 /* ---------- the plain things */
 button { font: inherit; color: var(--text); cursor: pointer; transition: background .15s, color .15s; } button:disabled { cursor: default; }
-input, select, textarea { width: 100%; font: inherit; color: var(--text); background: var(--bg1); border: 1px solid var(--line2); border-radius: 0; } :is(input, textarea)::placeholder { color: var(--dim); } select option { background: #15141a; }
+input, select, textarea { width: 100%; font: inherit; color: var(--text); background: var(--bg1); border: 1px solid var(--line2); border-radius: 0; } :is(input, textarea)::placeholder { color: var(--dim); } select :is(option, optgroup) { background: #15141a; }
 :is(input:not([type=checkbox]), select, textarea):focus { outline: none; border-color: var(--lime); } textarea { display: block; min-height: 130px; padding: 12px 16px; resize: vertical; line-height: 1.5; }
 summary { cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
 .muted, .faint { color: var(--dim); } .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .empty { color: var(--dim); text-align: center; } .scroll { max-height: 640px; overflow: auto; }  /* fitLists() stretches it (and .log) to the window's height */

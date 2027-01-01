@@ -1,4 +1,4 @@
-"""Trailers from the big game shows, and what's coming up (Alerts > News).
+"""Trailers from the big game shows, and what's coming up (Discover > Trailers).
 
 Our GitHub job collects them from IGDB.com twice a day (.github/scripts/trailers.py), because the IGDB
 key may never be in the app. Loot Radar only reads that one file; nothing about you is sent anywhere.
@@ -84,8 +84,21 @@ def last_day(event: dict) -> date | None:
         return None
 
 
-def page() -> dict:
-    saved, today = load(), date.today()
+def main_year(today: date) -> int:
+    """The list starts with this year's shows. In January last year's are still in it, because hardly anything
+    is shown that month; on 1 February they move to the archive, and what was in there is gone."""
+    return today.year if today.month > 1 else today.year - 1
+
+
+def show_year(show: dict) -> int:
+    try:
+        return datetime.fromtimestamp(show["ts"]).year
+    except (KeyError, TypeError, ValueError, OSError, OverflowError):
+        return 0
+
+
+def page(today: date | None = None) -> dict:
+    saved, today = load(), today or date.today()
     data = saved["data"] if isinstance(saved["data"], dict) else {}
     events = []
     for e in data.get("events") or []:
@@ -95,7 +108,9 @@ def page() -> dict:
     events.sort(key=lambda e: (e["first"], e["last"]))  # no first day: it's already on
     wish = shops.wished()
     shows = [{**s, "games": [{**g, "buy": shops.buttons(g, wish)} for g in s["games"]]} for s in data.get("shows") or []]
-    return {"shows": shows, "events": events, "undated": data.get("undated") or [],
+    year = main_year(today)
+    old = [s for s in shows if show_year(s) == year - 1]
+    return {"shows": [s for s in shows if show_year(s) >= year], "archive": {"year": year - 1, "last": year == today.year, "shows": old} if old else None, "events": events, "undated": data.get("undated") or [],
             "updated": data.get("updated") or 0, "checked": saved["checked"], "error": saved["error"]}
 
 
