@@ -24,7 +24,8 @@ Loot Radar finds the games you can keep for free, watches the prices of the game
 
 | Feature | Details |
 |---|---|
-| Free games | Everything you can keep from Epic, GOG, Steam, itch.io, IndieGala and more, with the end date and scores. Steam's free weekends have their own block. **In-game extras** are free skins, packs and beta keys for games you have |
+| Free games | Everything you can keep from Epic, GOG, Steam, itch.io, IndieGala and more, with the end date and scores. Steam's free weekends have their own block. |
+| In-game extras | Free skins, packs and beta keys for games you already have |
 | Prices | Your Steam wishlist, and any game you add, with Steam's price and, with a free GG.deals key, the cheapest key shop. Search any game and see every edition, with add-ons listed apart |
 | Is it a good price? | **Good price?** compares today's price with the lowest it has ever been. **Set my price** gives you one alert when a game costs that or less. You also see when the next big Steam sale starts |
 | Before you buy a key | Key shops are resellers, not official stores. Loot Radar reminds you to check DRM, region, and whether you get a key or an account, and hides prices that look fake |

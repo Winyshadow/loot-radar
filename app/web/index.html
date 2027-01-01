@@ -177,7 +177,7 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
   <header class="lead page" id="p-loot">
     <div class="obj" style="--r:1.351; --h:250px; --gx:50%; --gy:24.5%; --gw:96%; --gh:34%" aria-hidden="true"><img src="/brand/pages/chest.webp" alt=""></div>
     <h1>Loot</h1><p class="line">Free first. Then cheap.</p>
-    <nav class="tabs cut two" aria-label="Loot"><a href="#/loot/free" data-tab="loot/free"><b>Free games <i data-new="loot/free"></i></b><small>Yours to keep</small></a><a href="#/loot/deals" data-tab="loot/deals"><b>Deals <i data-new="loot/deals"></i></b><small>Your wishlist and any game you look up</small></a></nav>
+    <nav class="tabs cut" aria-label="Loot"><a href="#/loot/free" data-tab="loot/free"><b>Free games <i data-new="loot/free"></i></b><small>Yours to keep</small></a><a href="#/loot/extras" data-tab="loot/extras"><b>In-game extras <i id="x-count"></i></b><small>Skins, packs and beta keys</small></a><a href="#/loot/deals" data-tab="loot/deals"><b>Deals <i data-new="loot/deals"></i></b><small>Your wishlist and any game you look up</small></a></nav>
   </header>
   <header class="lead page" id="p-drops">
     <h1>Drops</h1><p class="line">In-game rewards for watching streams. You don't have to watch.</p>
@@ -468,6 +468,13 @@ try { const s = JSON.parse(localStorage.getItem("lr-season")); if (s) document.d
     <div class="bar2" id="f-bar"></div>
     <div id="f-list"></div>
     <p class="note" id="f-note"></p>
+  </section>
+
+  <!-- ===================== LOOT: IN-GAME EXTRAS -->
+  <section class="pane v3" id="p-extras">
+    <div class="sh" id="x-top"></div>
+    <div id="x-list"></div>
+    <p class="note" id="x-note"></p>
   </section>
 
   <!-- ===================== LOOT: DEALS -->

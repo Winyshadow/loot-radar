@@ -25,7 +25,7 @@ DEFAULT = {"items": {}, "scores": {}, "free": {}}
 NEWS_KEEP_SECONDS = 45 * 86400
 NEWS_KEEP = 200
 
-# Which alerts go where. "app" is inside Loot Radar (Loot and Discover; extras: their block under Free games); weekends, shows, releases, drops, sign-in and system messages
+# Which alerts go where. "app" is inside Loot Radar (Loot and Discover; extras: their own heading on Loot); weekends, shows, releases, drops, sign-in and system messages
 # have their own places (Free games, Discover, Drops, System logs), so they only have the other two.
 CHANNELS = {
     "free":   {"app": True, "windows": True, "discord": False},

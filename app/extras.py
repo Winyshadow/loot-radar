@@ -1,4 +1,4 @@
-"""In-game extras (Loot > Free games): free skins, packs and beta keys, for games you have.
+"""In-game extras (Loot > In-game extras): free skins, packs and beta keys, for games you have.
 
 From GamerPower, like the free games (freegames.py has its rules: a link back, their pictures aren't used).
 Its list is long and partly old: many items have no end date and a few are past theirs. Which ones are for
@@ -176,7 +176,7 @@ def announce(new: list[dict], now: float) -> None:
         return
     mine = library(cfg.get("games") or {})
     news = [{**i, "text": "Free, for a game you have."} for i in new if on_now(i, now) and not i["via"] and game_for(i["title"], mine)]
-    alerts.popup_for("extras", news, "In-game extra", "in-game extras for your games", "alerts/free", cfg)
+    alerts.popup_for("extras", news, "In-game extra", "in-game extras for your games", "alerts/extras", cfg)
     link = alerts.hook("extras", cfg)
     if link and news and not notify.send(link, [{"title": f"🎁 In-game extra: {i['title']}", "url": i["url"], "color": notify.GREEN,
                                                 "description": i["text"], "footer": {"text": "Found by GamerPower.com"}} for i in news[:10]]):

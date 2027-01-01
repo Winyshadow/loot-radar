@@ -89,7 +89,6 @@ button.dot { flex: none; font-weight: 600; cursor: pointer; } button.dot:hover {
 
 /* the headings on a page: the highlight glides to the one you open */
 .tabs { --n: 3; --at: 0; --cut: 14px; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); max-width: 900px; margin: 26px auto 0; background: var(--bg1); }
-.tabs.two { --n: 2; max-width: 680px; }
 .tabs::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(100% / var(--n)); background: linear-gradient(var(--lime), var(--lime)) bottom / 100% 4px no-repeat, var(--up); transform: translateX(calc(var(--at) * 100%)); transition: transform .38s cubic-bezier(.3, .8, .3, 1); }
 .tabs a { position: relative; padding: 15px 12px 18px; color: var(--dim); text-align: center; }
 .tabs a:hover { text-decoration: none; } .tabs a:focus-visible { outline-offset: -5px; }
@@ -329,7 +328,7 @@ html.asleep .layers img { animation-play-state: paused; }  /* the window is clos
 .v3 .found .empty { padding: 10px 22px 30px; } .fnote { margin: 0; padding: 4px 22px 10px; font-size: 14px; color: var(--dim); } .fsub { margin: 0; padding: 22px 22px 8px; font-size: 16px; border-top: 1px solid var(--line); }
 .keyhelp { margin: 0 0 22px; text-align: center; font-size: 14px; color: var(--dim); } .keyhelp summary { display: inline-block; padding: 4px 0; font-size: 14px; color: var(--amber); list-style: none; } .keyhelp summary::-webkit-details-marker { display: none; } .keyhelp summary::after { content: " ▾"; } .keyhelp[open] summary::after { content: " ▴"; } .keyhelp summary:hover { color: var(--lime); }
 .keyhelp > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 28px; margin: 14px 0 12px; text-align: left; } .keyhelp p { margin: 0; } .keyhelp p > b:first-child { display: block; font-size: 16px; } .keyhelp b { color: var(--text); }
-.note.top { margin: 0 auto 18px; } .v3 .note button { padding: 8px 18px; } .v3 .exr { grid-template-columns: minmax(0, 1fr) auto; } .exr .nm b { overflow-wrap: anywhere; }
+.note.top { margin: 0 auto 18px; } #x-top { scroll-margin-top: 110px; } .v3 .note button { padding: 8px 18px; } .v3 .exr { grid-template-columns: minmax(0, 1fr) auto; } .exr .nm b { overflow-wrap: anywhere; }
 
 /* ---------- Home: the parts under the radar */
 .home { padding-bottom: 30px; } #notices:has(+ .hero) { padding-top: 20px; } .home .rows > .empty { padding: 22px 24px; } .home .sec { scroll-margin-top: 110px; } .home > .sec:first-child { margin-top: 18px; } .home .sh a { font-weight: 700; white-space: nowrap; } .home a.gcard { color: var(--text); } .home a.gcard:hover { text-decoration: none; } .home a.gcard:hover h3 { color: var(--lime); } .home a.gcard:focus-visible { outline-offset: -3px; }

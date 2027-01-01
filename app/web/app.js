@@ -47,12 +47,12 @@ const scroller = () => IN_APP ? $(".shell") : window;
 const toTop = () => scroller().scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
 /* ---------------- routing: #/<page>/<heading>. Every page has a top (.page, "p-<page>"); what's under a heading is a .pane */
-const PAGES = { home: [], discover: ["trailers", "radar", "games"], loot: ["free", "deals"], drops: ["overview", "browse", "games"], settings: [] };
-const PANE = { "loot/free": "p-free", "loot/deals": "p-deals", "drops/overview": "p-overview", "drops/browse": "p-browse", "drops/games": "p-library",
+const PAGES = { home: [], discover: ["trailers", "radar", "games"], loot: ["free", "extras", "deals"], drops: ["overview", "browse", "games"], settings: [] };
+const PANE = { "loot/free": "p-free", "loot/extras": "p-extras", "loot/deals": "p-deals", "drops/overview": "p-overview", "drops/browse": "p-browse", "drops/games": "p-library",
   "discover/trailers": "p-disc", "discover/radar": "p-disc", "discover/games": "p-disc" };
 // Addresses from before 3.0, in pop-ups and bookmarks. The ones from an alert show their list without your filters, so nothing is hidden.
 const MOVED = { overview: "home", browse: "drops/browse", library: "drops/games", deals: "loot/deals", activity: "settings/logs", alerts: "loot/free",
-  "alerts/free": "loot/free", "alerts/deal": "loot/deals", "alerts/news": "discover/trailers", "alerts/radar": "discover/radar", "alerts/posts": "discover/games" };
+  "alerts/free": "loot/free", "alerts/extras": "loot/extras", "alerts/deal": "loot/deals", "alerts/news": "discover/trailers", "alerts/radar": "discover/radar", "alerts/posts": "discover/games" };
 let AT = "", LAST = {}, tabPress = false;  // AT: where you are, "loot/free". LAST: the heading you had open on each page
 function route() {
   let hash = location.hash.replace(/^#\/?/, ""), fromAlert = false;
@@ -67,7 +67,7 @@ function route() {
   $$(".menu a").forEach(a => { const on = a.dataset.p === p; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   $$(".tabs a").forEach(a => { const on = a.dataset.tab === AT; a.classList.toggle("on", on); if (on) { a.setAttribute("aria-current", "true"); a.parentNode.style.setProperty("--at", heads.indexOf(part)); } else a.removeAttribute("aria-current"); });
   if (p === "discover") Object.assign(AL, { kind: "news", sub: part === "games" ? "posts" : part });
-  else if (p === "loot") AL.kind = part === "deals" ? "deal" : "free";
+  else if (p === "loot") AL.kind = { extras: "extra", deals: "deal" }[part] || "free";
   if (fromAlert) Object.assign(AL, { plat: "", game: "", good: false });
   showPanes();
   if (AT === "drops/browse" && !ALL) loadAllDrops();
@@ -435,9 +435,10 @@ function alWeekEnd(end) {
 const alWeek = w => `<div class="gcard cut">${alShot(w.name, w.image)}
     <div class="t"><h3>${esc(w.name)}</h3>${w.count ? `<small>${+w.pct}% of players liked it</small>` : ""}<small>${alWeekEnd(w.end)}</small></div>
     <div class="acts"><a class="btn" href="https://store.steampowered.com/app/${+w.appid}/" target="_blank" rel="noopener">Open on Steam</a></div></div>`;
-/* In-game extras (extras.py): for your games as cards, the rest as a list behind "Show all". */
+/* In-game extras (extras.py), a heading of their own on Loot: for your games as cards, the rest as a list behind "Show all". */
 let exAll = false;
-const EX_MAX = 6;  // cards at most
+const exMine = () => (((ALERTS || {}).extras || {}).items || []).filter(i => i.game && !i.got);
+function exTab() { const n = exMine().length; $("#x-count").textContent = n ? `${n} for you` : ""; }  // on the heading: how many are for your games
 const exOld = i => !i.ends && !!i.since && nowS() - i.since > 365 * 86400;
 const exFrom = i => `${i.kind === "beta" ? "Beta key" : "In-game extra"}${i.via ? ` from ${i.via === "another site" ? "another site" : i.via}` : i.platform !== "Other" ? ` on ${i.platform}` : ""}`;
 function exWhen(i) {
@@ -452,19 +453,19 @@ function exCard(i) {
 }
 const exRow = i => `<div class="it exr" data-ex="${+i.id}"><div class="nm"><b>${esc(i.title)}</b><small>${i.game ? (i.got ? `<span class="gold">You got this one.</span> ` : `<span class="gold">For a game you have.</span> `) : ""}${esc(exFrom(i))}. ${exWhen(i)}</small></div>
     <div class="acts">${i.got ? `<button data-ex-got="0" aria-label="Undo: ${esc(i.title)}">Undo</button>` : ""}${exLink(i)}</div></div>`;
-function exPart(x) {
-  if (!x || !x.on || (!x.items.length && !x.checked)) return null;  // switched off in Settings, or the first list isn't in yet
-  const mine = x.items.filter(i => i.game && !i.got).sort((a, b) => exOld(a) - exOld(b) || !!a.via - !!b.via), n = x.items.length, over = mine.length - EX_MAX;
+function renderExtras() {
+  const x = (ALERTS || {}).extras || {}, all = x.items || [], n = all.length, mine = exMine().sort((a, b) => exOld(a) - exOld(b) || !!a.via - !!b.via);
   const more = n ? `<p class="note top exmore"><button data-ex-all aria-expanded="${exAll}">${exAll ? "Show only mine" : `Show all ${n}`}</button></p>` : "";
-  const none = !n ? "No in-game extras right now." : !x.library ? `Loot Radar doesn't know your games yet. Connect Steam in <a href="#/settings/setup">Settings</a> and the ones for your games show up here.` : x.items.some(i => i.game) ? "You have them all. New ones show up here." : "Nothing for your games right now. New ones show up here.";
-  return { id: "f-extras", head: ["In-game extras", `Skins, packs and beta keys for games you already have.${over > 0 && !exAll ? ` ${over} more of yours under Show all.` : ""}${x.error ? ` ${esc(x.error)}` : ""}`],
-    html: exAll ? more + `<div class="rows cut">${[...x.items].sort((a, b) => !!b.game - !!a.game).map(exRow).join("")}</div>` : (mine.length ? `<div class="cards three loot n${mine.length}">${mine.slice(0, EX_MAX).map(exCard).join("")}</div>` : discBox(none)) + more.replace("note top", "note") };
+  const none = ALERTS && !x.on ? `Switched off in <a href="#/settings/alerts">Settings → Alerts</a>.` : !n && !x.checked ? "Looking for in-game extras…" : !n ? "No in-game extras right now." : !x.library ? `Loot Radar doesn't know your games yet. Connect Steam in <a href="#/settings/setup">Settings</a> and the ones for your games show up here.` : all.some(i => i.game) ? "You have them all. New ones show up here." : "Nothing for your games right now. New ones show up here.";
+  discPut("x-top", discH(exAll ? ["All in-game extras", "The ones for your games come first."] : ["For your games", `Skins, packs and beta keys for games you already have.${x.error ? ` ${esc(x.error)}` : ""}`]));
+  discPut("x-list", exAll && n ? more + `<div class="rows cut">${[...all].sort((a, b) => !!b.game - !!a.game).map(exRow).join("")}</div>` : (mine.length ? `<div class="cards three loot n${mine.length}">${mine.map(exCard).join("")}</div>` : discBox(none)) + more.replace("note top", "note"));
+  discPut("x-note", x.checked ? `In-game extras by <a href="https://www.gamerpower.com/" target="_blank" rel="noopener">GamerPower.com</a>, checked ${esc(ago(x.checked))}.` : "");
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-ex-all], [data-ex-got]"); if (!b) return;
-  if (b.dataset.exAll !== undefined) { exAll = !exAll; renderFree(); const n = $("[data-ex-all]"); if (n) { n.focus({ preventScroll: true }); if (!exAll) $("#f-extras").scrollIntoView({ block: "start" }); } return; }
+  if (b.dataset.exAll !== undefined) { exAll = !exAll; renderExtras(); const n = $("[data-ex-all]"); if (n) { n.focus({ preventScroll: true }); $("#x-top").scrollIntoView({ block: "start" }); } return; }
   const id = +b.closest("[data-ex]").dataset.ex, on = b.dataset.exGot === "1";
-  try { await api("/api/extras/got", { id, on }); const i = ALERTS.extras.items.find(x => x.id === id); if (i) i.got = on; renderFree(); toast(on ? "Off your list. It's still under Show all, with Undo." : "Back on your list.", "ok"); }
+  try { await api("/api/extras/got", { id, on }); const i = ALERTS.extras.items.find(x => x.id === id); if (i) i.got = on; renderAlerts(); toast(on ? "Off your list. It's still under Show all, with Undo." : "Back on your list.", "ok"); }
   catch (err) { toast(err.message, "bad"); }
 });
 function alDay(ts) {
@@ -477,7 +478,9 @@ function renderAlerts() {  // a new answer from /api/alerts, or a filter you pre
   if (!S) return;
   if (homeOn()) return renderHome();
   if (AL.kind === "news") { loadTrailers(); loadRadar(); return renderDiscover(); }
+  if (feedOn()) exTab();
   if (AL.kind === "free") return renderFree();
+  if (AL.kind === "extra") return renderExtras();
   loadTrailers(); renderDeals();  // the trailers' answer has the sales in it
 }
 function renderFree() {
@@ -499,7 +502,6 @@ function renderFree() {
   const cards = l => `<div class="cards three loot n${l.length}">${l.join("")}</div>`, open = list.filter(i => !alMine(i) && !alKey(i)), keys = list.filter(alKey), mine = list.filter(alMine);
   const parts = [{ head: ["Games to keep", `Claim them before the date and they stay yours.${week.length ? ` <button class="lk" data-al-week>Play ${week.length === 1 ? "one" : week.length} free this weekend</button>` : ""}`],
     html: open.length ? cards(open.map(alFree)) : discBox(off ? `Switched off in <a href="#/settings/alerts">Settings → Alerts</a>.` : !free.length ? (d.checking || !d.checked ? "Looking for free games…" : "No free games right now. Loot Radar looks again every 3 hours.") : todo.length ? "Nothing matches these filters." : "You have them all. New ones show up here.") }];
-  const ex = exPart(d.extras); if (ex) parts.push(ex);
   if (week.length) parts.push({ id: "f-week", head: ["Play this weekend", "On Steam, free for a few days. Then it's a normal paid game again."], html: cards(week.map(alWeek)) });
   if (keys.length) parts.push({ head: ["Keys from other sites", "Free, but you sign up on another site to get the key. No alerts for these."], html: cards(keys.map(alFree)) });
   if (mine.length) parts.push({ head: ["Already yours", "They leave this list when the offer ends."], html: cards(mine.map(alFree)) });
@@ -507,7 +509,7 @@ function renderFree() {
   discPut("f-top", discH(top));
   if (DISC["f-list"] !== html) alPopClose();
   discPut("f-list", html);
-  $("#f-note").innerHTML = `Free games and in-game extras by <a href="https://www.gamerpower.com/" target="_blank" rel="noopener">GamerPower.com</a> and Epic, checked ${esc(ago(d.checked))}. Scores from Steam, IGDB and Metacritic.`;
+  $("#f-note").innerHTML = `Free games by <a href="https://www.gamerpower.com/" target="_blank" rel="noopener">GamerPower.com</a> and Epic, checked ${esc(ago(d.checked))}. Scores from Steam, IGDB and Metacritic.`;
   $$("#f-list [data-al]").forEach(el => alWatch && alWatch.observe(el));
 }
 /* An alert counts as seen once it has been on your screen for a moment. */
@@ -1022,7 +1024,7 @@ function hLook() {
   const coming = g => () => { RQ = { q: g.name, games: null, error: "" }; location.hash = "#/discover/radar"; rrFind(); };
   h.free.forEach(i => add(i.title, i.image, `Free to keep on ${i.platform === "Other" ? "its own site" : i.platform}`, at("loot/free")));
   ((ALERTS || {}).weekends || []).filter(w => w.end > nowS()).forEach(w => add(w.name, w.image, "Free this weekend", at("loot/free")));
-  (((ALERTS || {}).extras || {}).items || []).filter(i => i.game && !i.got).forEach(i => add(i.game, i.image, "In-game extra", at("loot/free")));
+  (((ALERTS || {}).extras || {}).items || []).filter(i => i.game && !i.got).forEach(i => add(i.game, i.image, "In-game extra", at("loot/extras")));
   (S.settings.deals_enabled ? (DEALS || {}).rows || [] : []).forEach(r => { const p = hPrice(r); add(r.name, r.image, p ? `${p.now} on Steam${p.off ? `, ${p.off}% off` : ""}` : "On your wishlist", () => dealShow(r.appid)); });
   (S.campaigns || []).filter(c => c.active).forEach(c => add(c.game_name, "", "Twitch drops", at("drops")));
   h.wait.forEach(g => add(g.name, igdb(g), g.left ? `${g.left} day${g.left === 1 ? "" : "s"} to go` : g.left === 0 ? "Out today" : "On your Release radar", at("discover/radar")));
