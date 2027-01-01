@@ -647,8 +647,8 @@ def api_alerts():
     free, state = data["free"], store.load_state()
     have = freegames.owned_index(cfg.get("games") or {})
     for i in data["items"].values():  # worked out fresh: you may have claimed or installed it since the last check
-        if i.get("kind") == "free":
-            i["owned"] = freegames.owned_in(i["title"], have, i.get("appid"))
+        if i.get("kind") == "free":  # or it was just found, and your list of games hears of it a moment later
+            i["owned"] = freegames.owned_in(i["title"], have, i.get("appid")) or i.get("owned") or ""
     names = {str(r["appid"]): r["name"] for r in (state.get("deals") or {}).get("rows") or []}
     waiting = sorted(names[str(a)] for a in deals.marked(cfg) if str(a) in names and f"deal:{a}" not in data["items"])
     return jsonify({"ok": True, "items": alerts.shown(data, cfg), "deals_waiting": waiting, "rev": _alerts_summary(cfg)["rev"], "weekends": weekends.on_now(), "extras": extras.page(cfg),
@@ -731,6 +731,7 @@ def api_alerts_got():
     data = request.get_json(force=True) or {}
     if not alerts.mark_got(str(data.get("id") or ""), bool(data.get("on", True))):
         return _err("That one isn't on the list anymore.", 404)
+    freegames.stop_claiming(str(data.get("id") or ""))
     return jsonify({"ok": True})
 
 
@@ -740,14 +741,21 @@ def api_alerts_claiming():
     return jsonify({"ok": True, "looking": freegames.claiming(str((request.get_json(force=True) or {}).get("id") or ""))})
 
 
+@app.post("/api/alerts/look")
+def api_alerts_look():
+    """You opened Free games or came back to it: a quick look in your libraries on this PC."""
+    return jsonify({"ok": True, "found": freegames.look() if alerts.wants("free", "app") else []})
+
+
 @app.post("/api/alerts/check")
 def api_alerts_check():
     if not alerts.wants("free", "app"):
         return _err("Free games are switched off in Settings > Alerts.")
+    found = freegames.look()  # the libraries on this PC answer straight away, the websites take a while
     _bg(freegames.check)
     if alerts.wants("extras", "app"):
         _bg(extras.check)
-    return jsonify({"ok": True})
+    return jsonify({"ok": True, "found": found})
 
 
 @app.post("/api/extras/got")

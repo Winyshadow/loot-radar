@@ -13,7 +13,7 @@ function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;",
 // Hidden: a background browser tab, or Loot Radar's own window closed to the tray (window.py
 // sets __lrHidden, since a hidden window doesn't always count as hidden for the browser engine).
 function pageHidden() { return document.hidden || window.__lrHidden === true; }
-window.lrVisible = () => { document.documentElement.classList.toggle("asleep", pageHidden()); if (!pageHidden()) { refresh(); loadNow(); } };
+window.lrVisible = () => { document.documentElement.classList.toggle("asleep", pageHidden()); if (!pageHidden()) { refresh(); loadNow(); alLook(); } };
 function toast(msg, kind = "") { const t = $("#toast"); t.textContent = msg; t.className = "toast " + kind; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 4200); }
 async function api(path, body) {
   const r = await fetch(path, { method: body === undefined ? "GET" : "POST", headers: {"Content-Type": "application/json"}, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -76,6 +76,7 @@ function route() {
   if (homeOn()) loadHome();
   if (AT !== was) AL_NEW.clear();
   if (feedOn() || discOn()) { if (ALERTS && S) renderAlerts(); loadAlerts(); }
+  alLook();
   if (!stay) scroller().scrollTo({ top: 0 });
   fitLists();
   if (p === "settings" && part) openSect("sec-" + part);
@@ -320,14 +321,16 @@ async function saveDeals(extra) {
 const AL_ROWS = [["free", "Free games", "Games you can claim for keeps"], ["weekends", "Free weekends", "Steam games to play free for a few days, each once"], ["extras", "In-game extras", "Skins, packs and beta keys for games you have"], ["deals", "Deals", "When a game costs your price or less"], ["news", "Steam news", "Posts about games you follow"], ["shows", "Game events", "Once, on the day a show or sale starts"], ["releases", "Releases", "Games you pressed Remind me on, on the day they're out"],
   ["drops", "Twitch drops", "Always under Drops"], ["login", "Twitch sign-in and links", "Once, when Twitch signs the miner out or drops your game links"], ["system", "System messages", "Always in System logs"]];
 let ALERTS = null, AL_NEW = new Set();  // AL_NEW: what was new when you came in; keeps its tag until you leave
-const alClaims = new Set();  // games you pressed Claim on: Loot Radar looks in that store's library for a while (freegames.py, claiming)
+const alClaims = new Map();  // games you pressed Claim on, and when: Loot Radar looks in that store's library for a while (freegames.py, claiming)
+let alLookAt = 0;
 let AL = { sort: "new", good: false, ...(store("lr-al") || {}), kind: "free", plat: "", game: "", sub: "trailers", show: "", on: "" };  // sort and "well rated" are remembered
 const alSave = () => store("lr-al", { sort: AL.sort, good: AL.good });
 async function loadAlerts() {
   if (!S) return;  // the page just opened: renderAlertBadge calls this again once the settings are in
   try { ALERTS = await api("/api/alerts"); } catch (e) { ALERTS = { ...(ALERTS || { items: [] }), error: e.message }; }
   ALERTS.items.forEach(i => { if (!i.seen && !alMine(i) && !alKey(i)) AL_NEW.add(i.id); });
-  if (!pageHidden()) ALERTS.items.filter(i => i.owned && alClaims.delete(i.id)).forEach(i => toast(`${i.title} is in your library. It moved to “Already yours”.`, "ok"));
+  const got = pageHidden() ? [] : ALERTS.items.filter(i => i.owned && alClaims.delete(i.id));
+  if (got.length) toast(got.length > 1 ? `${got.length} games are in your library. They moved to “Already yours”.` : `${got[0].title} is in your library. It moved to “Already yours”.`, "ok");
   renderAlerts();
   if (ALERTS.checking) setTimeout(() => { if (feedOn() || discOn() || homeOn()) loadAlerts(); }, 3000);
 }
@@ -341,10 +344,18 @@ function renderAlertBadge() {  // how many you haven't seen: on Discover and Loo
   });
   if ((feedOn() || discOn() || homeOn()) && (!ALERTS || (S.alerts || {}).rev !== ALERTS.rev)) loadAlerts();
 }
+function alFound(ids) { (ids || []).forEach(id => alClaims.set(id, 0)); return loadAlerts(); }
+async function alLook() {  // you opened the page or came back to it: did you claim something meanwhile?
+  if (!S || pageHidden() || !(AT === "loot/free" || homeOn()) || Date.now() - alLookAt < 3000) return;
+  alLookAt = Date.now();
+  try { const r = await api("/api/alerts/look", {}); if ((r.found || []).length) alFound(r.found); } catch {}
+}
+window.addEventListener("focus", alLook);
+setInterval(() => { if (!pageHidden() && [...alClaims.values()].some(at => Date.now() - at < 3e5)) refresh(); }, 1500);  // just claimed: don't wait for the next round
 const alClaim = i => !i.via && ["Steam", "Epic", "GOG"].includes(i.platform) ? ` data-claim="${esc(i.id)}"` : "";
 document.addEventListener("click", async e => {
   const a = e.target.closest("a[data-claim]"); if (!a) return;
-  try { if ((await api("/api/alerts/claiming", { id: a.dataset.claim })).looking) { alClaims.add(a.dataset.claim); toast("Once you've claimed it, it moves to “Already yours” by itself."); } } catch {}
+  try { if ((await api("/api/alerts/claiming", { id: a.dataset.claim })).looking) { alClaims.set(a.dataset.claim, Date.now()); toast("Once you've claimed it, it moves to “Already yours” by itself."); } } catch {}
 });
 const alMine = i => i.kind === "free" && !!(i.got || i.owned);  // yours already: goes to the bottom
 const alKey = i => i.kind === "free" && !!i.via && !alMine(i);  // a key from another site: its own part, never "new"
@@ -534,7 +545,7 @@ document.addEventListener("click", async e => {
   const chk = e.target.closest("[data-al-check]");
   if (chk) {
     e.preventDefault();
-    try { await api("/api/alerts/check", {}); toast("Looking for free games… this can take a minute."); setTimeout(loadAlerts, 1500); } catch (err) { toast(err.message, "bad"); }
+    try { const r = await api("/api/alerts/check", {}); toast("Looking for free games… this can take a minute."); await alFound(r.found); setTimeout(loadAlerts, 1500); } catch (err) { toast(err.message, "bad"); }
     return;
   }
   const b = e.target.closest(":is(#p-free, #p-disc) button"); if (!b) return;
@@ -546,7 +557,7 @@ document.addEventListener("click", async e => {
   else if (d.alWeek !== undefined) return $("#f-week").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   else if (d.alGot) {
     const id = b.closest("[data-al]").dataset.al, on = d.alGot === "1";
-    try { await api("/api/alerts/got", { id, on }); const i = ALERTS.items.find(x => x.id === id); if (i) { i.got = on; i.seen = true; } renderAlerts(); refresh();
+    try { await api("/api/alerts/got", { id, on }); alClaims.delete(id); const i = ALERTS.items.find(x => x.id === id); if (i) { i.got = on; i.seen = true; } renderAlerts(); refresh();
           toast(on ? "Moved to “Already yours” at the bottom." : "Back at the top.", "ok"); }
     catch (err) { toast(err.message, "bad"); }
     return;

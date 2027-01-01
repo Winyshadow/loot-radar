@@ -346,10 +346,21 @@ def epic_library() -> list[dict]:
     return out
 
 
-def libraries() -> list[dict]:
-    """Only the lists of games you own, installed or not: quick enough to look at right after a claim."""
+def epic_stamp() -> tuple | None:
+    """Changes when the launcher writes its list again (None: no such list)."""
+    try:
+        path = epic_list()
+        st = path.stat() if path else None
+    except OSError:  # being replaced right now
+        return ("busy",)
+    return (str(path), st.st_mtime_ns, st.st_size) if st else None
+
+
+def libraries(galaxy: bool = True) -> list[dict]:
+    """Only the lists of games you own, installed or not: quick enough to look at right after a claim.
+    Epic's list takes no time at all; Galaxy's is a copy of its whole database."""
     out = []
-    for reader in (gog_galaxy, epic_library):
+    for reader in (gog_galaxy, epic_library) if galaxy else (epic_library,):
         try:
             out += reader()
         except Exception:  # busy: the next look is moments away
@@ -395,11 +406,11 @@ def scan() -> tuple[list[dict], list[str]]:
     # Siege"): keep one, preferring the installed copy.
     import checks
     items = sorted(found.values(), key=lambda g: (not g.get("installed"), -len(g["name"])))
-    merged: list[dict] = []
+    merged = checks.SameGame()
     for g in items:
-        twin = next((m for m in merged if checks.same_game_suffix(m["name"], g["name"])), None)
+        twin = merged.find(g["name"])
         if twin is None:
-            merged.append(g)
+            merged.add(g["name"], g)
         else:
             twin["playtime_min"] = max(twin.get("playtime_min", 0), g.get("playtime_min", 0))
-    return merged, errors
+    return merged.items, errors

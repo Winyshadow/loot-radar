@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import threading
 import time
+from functools import lru_cache
 
 import alerts
 import linkwatch
@@ -47,6 +48,12 @@ def base_title(name: str) -> str:
         name = shorter
 
 
+@lru_cache(maxsize=20000)
+def plain(name: str) -> str:
+    """A game's name for comparing. Remembered, because the same few thousand names come by all the time."""
+    return norm(base_title(name))
+
+
 def match_game(games: dict, twitch_game: str, include_off: bool = False):
     """Find which watched game a Twitch campaign belongs to: exact names first, then names
     that only differ by an edition word. include_off also searches games set to Off."""
@@ -57,9 +64,9 @@ def match_game(games: dict, twitch_game: str, include_off: bool = False):
     for appid, g in watched:
         if norm(g.get("twitch_name") or "") == target or norm(g.get("name")) == target:
             return appid, g
-    target_base = norm(base_title(twitch_game))
+    target_base = plain(twitch_game)
     for appid, g in watched:
-        if not g.get("twitch_name") and norm(base_title(g.get("name"))) == target_base:
+        if not g.get("twitch_name") and plain(g.get("name")) == target_base:
             return appid, g
     for appid, g in watched:
         if not g.get("twitch_name") and same_game_suffix(g.get("name"), twitch_game):
@@ -71,16 +78,41 @@ def same_game_suffix(a: str, b: str) -> bool:
     """'Tom Clancy's Rainbow Six Siege' vs 'Rainbow Six Siege': one name is the other plus a
     publisher/series prefix. The shorter one needs 3+ words (or 14+ letters) and the same
     numbers, so 'Path of Exile' never matches 'Path of Exile 2'."""
-    a, b = norm(base_title(a)), norm(base_title(b))
+    a, b = plain(a), plain(b)
     if not a or not b or a == b:
         return a == b and bool(a)
     short, long_ = (a, b) if len(a) < len(b) else (b, a)
-    if not long_.endswith(" " + short):
-        return False
-    if len(short.split()) < 3 and len(short) < 14:
-        return False
-    digits = lambda s: {w for w in s.split() if w.isdigit()}
-    return digits(short) == digits(long_)
+    return long_.endswith(" " + short) and short in _tails(long_)
+
+
+@lru_cache(maxsize=20000)
+def _tails(name: str) -> tuple:
+    """The shorter names a (plain) name also goes by: 'tom clancy s rainbow six siege' -> 'rainbow six siege', ..."""
+    words = name.split()
+    digits = lambda ws: {w for w in ws if w.isdigit()}
+    return tuple(" ".join(words[i:]) for i in range(1, len(words))
+                 if (len(words) - i >= 3 or len(" ".join(words[i:])) >= 14) and digits(words[i:]) == digits(words))
+
+
+class SameGame:
+    """Find a name among many with same_game_suffix's rule, without comparing it with every one of them
+    (with a few thousand games that took half a minute)."""
+
+    def __init__(self):
+        self.items, self.full, self.short = [], {}, {}
+
+    def add(self, name: str, item) -> None:
+        n, at = plain(name), len(self.items)
+        self.items.append(item)
+        self.full.setdefault(n, at)
+        for t in _tails(n):
+            self.short.setdefault(t, at)
+
+    def find(self, name: str):
+        """The first one added that is the same game, or None."""
+        n = plain(name)
+        hits = [at for at in (self.full.get(n), self.short.get(n), *(self.full.get(t) for t in _tails(n))) if at is not None]
+        return self.items[min(hits)] if n and hits else None
 
 
 def possible_match(games: dict, twitch_game: str):
@@ -197,12 +229,14 @@ def _merge_scan(cfg: dict, found: list, gamescan, forget: bool = True) -> dict[s
     """Put the games a PC scan found into cfg["games"]. Returns how many per launcher.
     forget=False: a launcher couldn't be read, so "not found" doesn't mean it's gone."""
     games = cfg.get("games") or {}
-    steam_names = {norm(base_title(g["name"])) for k, g in games.items() if k.isdigit()}
+    on_steam = SameGame()
+    for k, g in games.items():
+        if k.isdigit():
+            on_steam.add(g["name"], k)
     seen = set()
     counts: dict[str, int] = {}
-    steam_list = [g["name"] for k, g in games.items() if k.isdigit()]
     for f in found:
-        if norm(base_title(f["name"])) in steam_names or any(same_game_suffix(f["name"], n) for n in steam_list):
+        if on_steam.find(f["name"]):
             continue
         key = f"{f['source']}:{gamescan.slug(f['name'])}"
         if key in seen:
