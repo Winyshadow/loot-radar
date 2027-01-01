@@ -183,7 +183,7 @@ def scan_pc() -> dict:
     import gamescan
     found, errors = gamescan.scan()
     with store.edit_config() as cfg:
-        counts = _merge_scan(cfg, found, gamescan)
+        counts = _merge_scan(cfg, found, gamescan, forget=not errors)
     store.patch_state(pc_scanned=int(time.time()))
     total = sum(counts.values())
     detail = ", ".join(f"{gamescan.SOURCES[s]} {n}" for s, n in sorted(counts.items(), key=lambda kv: -kv[1]))
@@ -193,8 +193,9 @@ def scan_pc() -> dict:
     return {"total": total, "by_source": counts}
 
 
-def _merge_scan(cfg: dict, found: list, gamescan) -> dict[str, int]:
-    """Put the games a PC scan found into cfg["games"]. Returns how many per launcher."""
+def _merge_scan(cfg: dict, found: list, gamescan, forget: bool = True) -> dict[str, int]:
+    """Put the games a PC scan found into cfg["games"]. Returns how many per launcher.
+    forget=False: a launcher couldn't be read, so "not found" doesn't mean it's gone."""
     games = cfg.get("games") or {}
     steam_names = {norm(base_title(g["name"])) for k, g in games.items() if k.isdigit()}
     seen = set()
@@ -217,7 +218,7 @@ def _merge_scan(cfg: dict, found: list, gamescan) -> dict[str, int]:
         }
         counts[f["source"]] = counts.get(f["source"], 0) + 1
     # games that were uninstalled: forget them, unless you set them up
-    for key in [k for k in games if ":" in k and k.split(":", 1)[0] in gamescan.SOURCES and k not in seen]:
+    for key in [k for k in games if forget and ":" in k and k.split(":", 1)[0] in gamescan.SOURCES and k not in seen]:
         if games[key].get("mode", "off") == "off":
             del games[key]
         else:

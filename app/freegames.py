@@ -28,6 +28,7 @@ import requests
 
 import alerts
 import checks
+import gamescan
 import notify
 import steam
 import store
@@ -341,22 +342,109 @@ def owned_index(games: dict) -> dict:
 
 
 def owned_in(title: str, index: dict, appid: int | None = None) -> str:
-    """Where you already have this game, "" if Loot Radar doesn't know of it. Steam and GOG Galaxy
-    (with the stores linked to it) mean your whole library; for the rest only installed games are known."""
+    """Where you already have this game, "" if Loot Radar doesn't know of it. Steam, GOG Galaxy (with the
+    stores linked to it) and Epic's new launcher mean your whole library; for the rest only installed
+    games are known."""
     return index.get(f"app:{appid}") or index.get(checks.norm(checks.base_title(title))) or ""
 
 
-def _refresh_steam(found: list[dict], cfg: dict) -> dict:
-    """The Steam library is normally read once a day. While a Steam giveaway is on, read it now, so a
-    game you claimed is recognised at the next check."""
+def _refresh_libraries(found: list[dict], cfg: dict) -> dict:
+    """The Steam library is normally read once a day and the others every 6 hours. While they give away a
+    game you don't have, read them now, so one you claimed is recognised at the next check."""
     index = owned_index(cfg.get("games") or {})
-    if cfg.get("steam_api_key") and cfg.get("steam_id") and any(g["platform"] == "Steam" and not owned_in(g["title"], index) for g in found):
+    todo = {g["platform"] for g in found if not g.get("via") and can_look(g["platform"], cfg) and not owned_in(g["title"], index)}
+    for read in [checks.refresh_library] * ("Steam" in todo) + [checks.scan_pc] * bool(todo - {"Steam"}):
         try:
-            checks.refresh_library()
-            return owned_index(store.load_config().get("games") or {})
+            read()
         except Exception:  # Steam is busy: the daily refresh reports real problems
             pass
-    return index
+    return owned_index(store.load_config().get("games") or {}) if todo else index
+
+
+# ------------------------------------------------------------------ did you just claim it?
+CLAIM_SECONDS = 20 * 60      # after you press Claim: how long to keep looking (you may have to sign in there first)
+CLAIM_FAST = (3 * 60, 15)    # the first 3 minutes every 15 seconds,
+CLAIM_SLOW = 60              # then every minute
+_claims: dict[str, float] = {}  # item id -> when you pressed Claim
+_claims_lock = threading.Lock()
+_claims_on = False
+
+
+def can_look(platform: str, cfg: dict) -> bool:
+    """Can Loot Radar see what you own in this store, also when it isn't installed?"""
+    if platform == "Steam":
+        return bool(cfg.get("steam_api_key") and cfg.get("steam_id"))
+    if platform == "GOG":
+        return gamescan.galaxy_db().exists()
+    return platform == "Epic" and bool(gamescan.epic_list() or any(  # or Galaxy knows your Epic games
+        g.get("source") == "epic" and not g.get("installed") and not g.get("removed") for g in (cfg.get("games") or {}).values()))
+
+
+def claiming(item_id: str) -> bool:
+    """You pressed Claim: look in that store's library for a while, so the game moves to "Already yours"
+    by itself. False: that store's library can't be seen, so "Got it" stays the way."""
+    global _claims_on
+    item = alerts.load()["items"].get(item_id)
+    if not item or item.get("kind") != "free" or item.get("via") or not can_look(item.get("platform"), store.load_config()):
+        return False
+    with _claims_lock:
+        _claims[item_id] = time.time()
+        if not _claims_on:
+            _claims_on = True
+            threading.Thread(target=_claim_loop, daemon=True).start()
+    return True
+
+
+def _claim_loop() -> None:
+    global _claims_on
+    while True:
+        with _claims_lock:
+            now = time.time()
+            for i in [i for i, at in _claims.items() if now - at > CLAIM_SECONDS]:
+                del _claims[i]
+            if not _claims:
+                _claims_on = False
+                return
+            wait = CLAIM_FAST[1] if now - max(_claims.values()) < CLAIM_FAST[0] else CLAIM_SLOW
+        time.sleep(wait)
+        try:
+            done = look_for(list(_claims))
+        except Exception:  # Steam or a launcher is busy: the next look is moments away
+            continue
+        with _claims_lock:
+            for i in done:
+                _claims.pop(i, None)
+
+
+def look_for(ids: list[str]) -> list[str]:
+    """Look for these free games in your libraries. Returns the ones that need no more looking."""
+    items = alerts.load()["items"]
+    done = [i for i in ids if i not in items or items[i].get("got")]
+    todo = [items[i] for i in ids if i not in done]
+    cfg, games = store.load_config(), {}
+    if any(i["platform"] != "Steam" for i in todo):
+        games.update({f"{g['source']}:{gamescan.slug(g['name'])}": g for g in gamescan.libraries()})
+    if any(i["platform"] == "Steam" for i in todo):
+        try:
+            games.update({g["appid"]: g for g in steam.owned_games(cfg["steam_api_key"], cfg["steam_id"])})
+        except (steam.SteamError, requests.RequestException):  # say nothing about Steam this time
+            pass
+    index = owned_index(games)
+    have = {i["id"]: where for i in todo if (where := owned_in(i["title"], index, i.get("appid")))}
+    if not have:
+        return done
+    # your list of games first, so the page agrees when it looks again
+    if "Steam" in have.values():
+        checks.refresh_library()
+    if set(have.values()) - {"Steam"}:
+        checks.scan_pc()
+    with alerts.edit() as data:
+        for i, where in have.items():
+            if i in data["items"]:
+                data["items"][i].update(owned=where, seen=True)
+    for i in have:
+        store.log(f"{items[i]['title']} is in your {have[i]} library now: moved to Already yours.")
+    return done + list(have)
 
 
 # ------------------------------------------------------------------ the check
@@ -447,7 +535,7 @@ def _check(now: float) -> None:
         if not g.get("image") and not c.get("appid") and c.get("at") and "image" not in c:
             c["image"] = gog_picture(g)
     igdb = igdb_scores()
-    have = _refresh_steam(found, cfg)
+    have = _refresh_libraries(found, cfg)
     first = not before["free"].get("ok")  # the very first list: everything is new, so don't pop up about it
 
     fresh, ending = [], []

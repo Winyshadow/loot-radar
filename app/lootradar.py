@@ -734,6 +734,12 @@ def api_alerts_got():
     return jsonify({"ok": True})
 
 
+@app.post("/api/alerts/claiming")
+def api_alerts_claiming():
+    """You pressed Claim on a free game: {"id": ...}. looking: it will move to "Already yours" by itself."""
+    return jsonify({"ok": True, "looking": freegames.claiming(str((request.get_json(force=True) or {}).get("id") or ""))})
+
+
 @app.post("/api/alerts/check")
 def api_alerts_check():
     if not alerts.wants("free", "app"):

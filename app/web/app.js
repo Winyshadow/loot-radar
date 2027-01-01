@@ -320,12 +320,14 @@ async function saveDeals(extra) {
 const AL_ROWS = [["free", "Free games", "Games you can claim for keeps"], ["weekends", "Free weekends", "Steam games to play free for a few days, each once"], ["extras", "In-game extras", "Skins, packs and beta keys for games you have"], ["deals", "Deals", "When a game costs your price or less"], ["news", "Steam news", "Posts about games you follow"], ["shows", "Game events", "Once, on the day a show or sale starts"], ["releases", "Releases", "Games you pressed Remind me on, on the day they're out"],
   ["drops", "Twitch drops", "Always under Drops"], ["login", "Twitch sign-in and links", "Once, when Twitch signs the miner out or drops your game links"], ["system", "System messages", "Always in System logs"]];
 let ALERTS = null, AL_NEW = new Set();  // AL_NEW: what was new when you came in; keeps its tag until you leave
+const alClaims = new Set();  // games you pressed Claim on: Loot Radar looks in that store's library for a while (freegames.py, claiming)
 let AL = { sort: "new", good: false, ...(store("lr-al") || {}), kind: "free", plat: "", game: "", sub: "trailers", show: "", on: "" };  // sort and "well rated" are remembered
 const alSave = () => store("lr-al", { sort: AL.sort, good: AL.good });
 async function loadAlerts() {
   if (!S) return;  // the page just opened: renderAlertBadge calls this again once the settings are in
   try { ALERTS = await api("/api/alerts"); } catch (e) { ALERTS = { ...(ALERTS || { items: [] }), error: e.message }; }
   ALERTS.items.forEach(i => { if (!i.seen && !alMine(i) && !alKey(i)) AL_NEW.add(i.id); });
+  if (!pageHidden()) ALERTS.items.filter(i => i.owned && alClaims.delete(i.id)).forEach(i => toast(`${i.title} is in your library. It moved to “Already yours”.`, "ok"));
   renderAlerts();
   if (ALERTS.checking) setTimeout(() => { if (feedOn() || discOn() || homeOn()) loadAlerts(); }, 3000);
 }
@@ -339,6 +341,11 @@ function renderAlertBadge() {  // how many you haven't seen: on Discover and Loo
   });
   if ((feedOn() || discOn() || homeOn()) && (!ALERTS || (S.alerts || {}).rev !== ALERTS.rev)) loadAlerts();
 }
+const alClaim = i => !i.via && ["Steam", "Epic", "GOG"].includes(i.platform) ? ` data-claim="${esc(i.id)}"` : "";
+document.addEventListener("click", async e => {
+  const a = e.target.closest("a[data-claim]"); if (!a) return;
+  try { if ((await api("/api/alerts/claiming", { id: a.dataset.claim })).looking) { alClaims.add(a.dataset.claim); toast("Once you've claimed it, it moves to “Already yours” by itself."); } } catch {}
+});
 const alMine = i => i.kind === "free" && !!(i.got || i.owned);  // yours already: goes to the bottom
 const alKey = i => i.kind === "free" && !!i.via && !alMine(i);  // a key from another site: its own part, never "new"
 function alCount(items, key) {
@@ -423,7 +430,7 @@ function alFree(i) {
       <small>${esc(from)}${i.worth ? `, normally ${esc(i.worth)}` : ""}</small>${key ? `<small>You need an account there${i.points ? ` and ${esc(i.points)}, points you earn on that site` : ""}</small>` : ""}
       <small>${alEnds(i)}</small></div>
     <div class="acts">${mine ? `<a class="btn" ${link}>Open page</a>${i.owned ? "" : `<button class="ghost" data-al-got="0">Undo</button>`}`
-      : `<a class="btn" ${link}>${key ? `Go to ${esc(there)}` : i.platform === "Other" ? "Claim it" : `Claim on ${esc(i.platform)}`}</a><button class="ghost" data-al-got="1">Got it</button>`}</div></div>`;
+      : `<a class="btn" ${link}${alClaim(i)}>${key ? `Go to ${esc(there)}` : i.platform === "Other" ? "Claim it" : `Claim on ${esc(i.platform)}`}</a><button class="ghost" data-al-got="1">Got it</button>`}</div></div>`;
 }
 /* Free weekends (weekends.py): play for a few days, not for keeps. */
 function alWeekEnd(end) {
@@ -620,7 +627,7 @@ document.addEventListener("click", async e => {  // Settings → Preferences →
   e.preventDefault();
   let opened = "";
   try { opened = (await api("/api/open-app", { url: a.href })).opened; } catch {}
-  if (opened) toast(`Opening it in ${opened}…`, "ok"); else window.open(a.href, "_blank", "noopener");
+  if (opened) toast(`Opening it in ${opened}…${alClaims.has(a.dataset.claim) ? " Once you've claimed it, it moves to “Already yours” by itself." : ""}`, "ok"); else window.open(a.href, "_blank", "noopener");
 });
 
 /* ---------------- news: trailers from the big game shows, and what's coming up (trailers.py) */
@@ -940,7 +947,7 @@ function renderHome() {
 
   discPut("h-free-top", discH(["Free to keep", `Claim them before the date and they stay yours.${all("loot/free", h.free.length > 3 ? `All ${h.free.length} free games` : "Free games")}`]));
   discPut("h-free-list", h.free.length ? `<div class="cards three loot hfree n${Math.min(3, h.free.length)}">${h.free.slice(0, 3).map(i => `<div class="gcard cut">${alShot(i.title, i.image)}<div class="t"><h3>${esc(i.title)}${i.seen ? "" : ` <span class="tag live">New</span>`}</h3><small>${i.platform === "Other" ? "" : esc(i.platform) + ". "}${alEnds(i)}</small></div>
-    <div class="acts"><a class="btn" href="${esc(i.url)}" target="_blank" rel="noopener"${["Steam", "Epic"].includes(i.platform) ? " data-app" : ""} aria-label="Get it: ${esc(i.title)}">Get it</a></div></div>`).join("")}</div>`
+    <div class="acts"><a class="btn" href="${esc(i.url)}" target="_blank" rel="noopener"${["Steam", "Epic"].includes(i.platform) ? " data-app" : ""}${alClaim(i)} aria-label="Get it: ${esc(i.title)}">Get it</a></div></div>`).join("")}</div>`
     : discBox(h.freeOff ? `Switched off in <a href="#/settings/alerts">Settings → Alerts</a>.` : !ALERTS || !ALERTS.checked ? "Looking for free games…" : items0(ALERTS) ? "You have them all. New ones show up here." : "No free games right now. Loot Radar looks again every 3 hours."));
 
   discPut("h-wish-top", discH(["On your wishlist", (!h.wish.length ? "" : h.sale.length ? `<b>${h.sale.length}</b> ${h.sale.length === 1 ? "game is" : "games are"} cheaper today.` : "At the price you set.") + all("loot/deals", "All deals")]));

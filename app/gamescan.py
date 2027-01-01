@@ -8,6 +8,8 @@ Sources:
   Xbox        - games in XboxGames folders (Xbox app / Game Pass)
   GOG Galaxy  - its library database, which also lists games from stores you linked to it,
                 including ones you own but haven't installed, and play time
+  Epic library- the list of your games that Epic's new launcher (2026) keeps on this PC. Never its
+                "auth" folder: that holds your sign-in
 Steam games are skipped here; Loot Radar already gets those from Steam.
 """
 
@@ -20,6 +22,7 @@ import shutil
 import sqlite3
 import string
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -233,13 +236,43 @@ GALAXY_PREFIX = {"gog": "gog", "epic": "epic", "origin": "ea", "uplay": "ubisoft
                  "xboxone": "xbox", "xbox": "xbox", "rockstar": "rockstar", "riot": "riot", "amazon": "amazon"}
 
 
+def galaxy_db() -> Path:
+    return Path(os.environ.get("LOOTRADAR_GALAXY_DB") or program_data() / "GOG.com" / "Galaxy" / "storage" / "galaxy-2.0.db")
+
+
+def _copy_galaxy(db: Path, tmp: Path) -> None:
+    """Galaxy keeps the file open, so read a copy. Its newest changes (a game you just claimed) are in a
+    second file, "-wal", until Galaxy works them into the first. The two only belong together while the
+    start of that second file stays the same; when it changed during copying, copy again."""
+    wal, mine = Path(f"{db}-wal"), Path(f"{tmp}-wal")
+
+    def start() -> bytes:
+        try:
+            with open(wal, "rb") as f:
+                return f.read(32)
+        except OSError:
+            return b""
+    for _ in range(3):
+        before = start()
+        shutil.copy2(db, tmp)
+        mine.unlink(missing_ok=True)
+        if not before:
+            return
+        shutil.copy2(wal, mine)
+        with open(mine, "rb") as f:
+            if f.read(32) == before:
+                return
+    mine.unlink(missing_ok=True)
+
+
 def gog_galaxy() -> list[dict]:
-    db = Path(os.environ.get("LOOTRADAR_GALAXY_DB") or program_data() / "GOG.com" / "Galaxy" / "storage" / "galaxy-2.0.db")
+    db = galaxy_db()
     if not db.exists():
         return []
     tmp = Path(tempfile.mkdtemp()) / "galaxy.db"
+    con = None
     try:
-        shutil.copy2(db, tmp)  # Galaxy keeps the file open; read a copy
+        _copy_galaxy(db, tmp)
         con = sqlite3.connect(str(tmp))
         rows = con.execute(
             "SELECT DISTINCT lr.releaseKey, gp.value FROM LibraryReleases lr "
@@ -250,10 +283,9 @@ def gog_galaxy() -> list[dict]:
             times = dict(con.execute("SELECT releaseKey, MAX(minutesInGame) FROM GameTimes GROUP BY releaseKey").fetchall())
         except sqlite3.Error:
             times = {}
-        con.close()
-    except (sqlite3.Error, OSError):
-        return []
     finally:
+        if con:
+            con.close()
         shutil.rmtree(tmp.parent, ignore_errors=True)
     out, seen = [], set()
     for key, value in rows:
@@ -272,8 +304,61 @@ def gog_galaxy() -> list[dict]:
     return out
 
 
+# ------------------------------------------------------------------ Epic's new launcher (owned)
+def epic_list() -> Path | None:
+    """The launcher's own list of your games (None: that launcher isn't on this PC). It writes it again
+    seconds after you claim something."""
+    base = Path(os.environ.get("LOOTRADAR_EPIC_DIR") or Path(os.environ.get("LOCALAPPDATA") or "") / "com.epicgames.eglv2")
+    lists = [(f.stat().st_mtime, f) for f in base.glob("cache/prod/account/*/library-cache.json")]
+    return max(lists)[1] if lists else None  # more than one account: the one used last
+
+
+def _read_json(path: Path):
+    for left in (2, 1, 0):  # the launcher may be writing it right now
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            if not left:
+                raise
+            time.sleep(.4)
+
+
+def epic_library() -> list[dict]:
+    path = epic_list()
+    if not path:
+        return []
+    items = _read_json(path)["items"]
+    try:  # what each one is: a game, an add-on, a tool
+        about = {c["item"]["id"]: c["item"] for c in _read_json(path.parents[2] / "catalog-cache.json")["items"].values()}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        about = {}
+    out = []
+    for i in items:
+        name, app = clean(i.get("title") or ""), i.get("appId") or {}
+        if not name or JUNK.search(name) or not i.get("owned") or i.get("recordType") != "APPLICATION":
+            continue
+        c = about.get(app.get("itemId"))
+        if c:
+            kinds = {(k.get("path") if isinstance(k, dict) else k) for k in c.get("categories") or []}
+            if c.get("mainGameItem") or "games" not in kinds or kinds & {"digitalextras", "engines", "software"}:
+                continue
+        out.append({"name": name, "source": "epic", "id": app.get("appName") or name, "owned_only": True, "playtime_min": 0})
+    return out
+
+
+def libraries() -> list[dict]:
+    """Only the lists of games you own, installed or not: quick enough to look at right after a claim."""
+    out = []
+    for reader in (gog_galaxy, epic_library):
+        try:
+            out += reader()
+        except Exception:  # busy: the next look is moments away
+            continue
+    return out
+
+
 # ------------------------------------------------------------------ all together
-READERS = (epic, from_installed_programs, ubisoft, xbox, gog_galaxy)
+READERS = (epic, from_installed_programs, ubisoft, xbox, gog_galaxy, epic_library)
 
 
 def norm(name: str) -> str:
@@ -283,6 +368,7 @@ def norm(name: str) -> str:
 def scan() -> tuple[list[dict], list[str]]:
     """All games found on this PC (one entry per game) and any readers that failed."""
     found: dict[str, dict] = {}
+    ids: dict[str, str] = {}  # Epic and Galaxy can spell one game's name differently, but its id is the same
     errors = []
     for reader in READERS:
         try:
@@ -294,6 +380,8 @@ def scan() -> tuple[list[dict], list[str]]:
             n = norm(g["name"])
             if not n:
                 continue
+            if g["source"] == "epic":
+                n = ids.setdefault(str(g["id"]).lower().removeprefix("epic_"), n)
             have = found.get(n)
             if have is None:
                 found[n] = {**g, "installed": not g.get("owned_only")}

@@ -31,7 +31,7 @@ Loot Radar finds the games you can keep for free, watches the prices of the game
 | Before you buy a key | Key shops are resellers, not official stores. Loot Radar reminds you to check DRM, region, and whether you get a key or an account, and hides prices that look fake |
 | Trailers and releases | Buttons under each game to wishlist it on Steam or compare its prices |
 | Alerts | Pick what you hear about: in Loot Radar, as a Windows pop-up or in a Discord channel, with quiet hours |
-| Your games | Your Steam library plus games installed with Epic, EA app, Battle.net, Ubisoft Connect, Xbox, Rockstar, Riot and GOG (no logins needed) |
+| Your games | Your Steam library plus games installed with Epic, EA app, Battle.net, Ubisoft Connect, Xbox, Rockstar, Riot and GOG, and everything you own in GOG Galaxy and Epic's new launcher (no logins needed) |
 | Twitch drops | For each game: **Off**, **Alerts**, **Auto-mine** (collects in the background with the built-in drop miner) or **Muted** (plays a real stream, muted and at the lowest quality, in its own window of Brave, Chrome, Edge or Vivaldi). See what's being mined, how long it still takes, and why a game isn't mining yet |
 | On your phone | Optional: scan a QR code to use Loot Radar on your phone, at home or anywhere with Tailscale. Protected with a PIN; the phone never sees your keys or passwords |
 | In the background | Runs next to the clock, and can start with Windows. New versions of Loot Radar and the miner install with one click |

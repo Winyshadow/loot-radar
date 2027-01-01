@@ -30,6 +30,8 @@ Loot Radar has a new look and a new layout. Everything you could do is still the
 - **New: K.U.R.A. on Home**, on the PC. Open our game library app from there, or get it if you don't have it yet.
 - **Games that are out now always have a button**: Compare prices, or the store you play on.
 - **New: an archive for last year's trailers.** From 1 February, the Trailers page starts with this year's shows. Last year's stay together at the bottom of the show menu until the next 1 February.
+- **New: games you claim move to "Already yours" by themselves.** After you press Claim, Loot Radar looks in your Epic, GOG or Steam library until the game is there, usually within a minute of claiming it. This needs Epic's new launcher, GOG Galaxy, or Steam connected in Settings. For other stores, press **Got it**.
+- **New: your whole Epic library counts**, not only installed games, with Epic's new launcher.
 - **Pre-orders are easier to spot.** When they're open, the trailer or Release radar card has a big **Compare prices** button.
 - **Fixed: after an update, the trailers and the Release radar could show the older lists for up to 6 hours.** Now they're fetched as soon as the new version starts.
 - **Fixed: prices in rand** could show as "38.70 R". Now they always look like Steam's: R 38.70.
