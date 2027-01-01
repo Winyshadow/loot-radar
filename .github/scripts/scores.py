@@ -18,6 +18,8 @@ import checks  # noqa: E402  the same name matching the app uses
 import freegames  # noqa: E402
 
 KEEP_SECONDS = 30 * 86400
+TRIES, PAUSE = 3, 20
+freegames.TIMEOUT = 60  # GamerPower sometimes takes 20 seconds or more, and nobody is waiting for this job
 FIELDS = "name,aggregated_rating,aggregated_rating_count,rating,rating_count"
 
 
@@ -32,6 +34,18 @@ def entry(g: dict, now: int) -> dict:
     # IGDB sometimes gives a round score (70, 80) from 0 ratings: that isn't a score
     return {"critic": round(g.get("aggregated_rating") or 0) if critics else 0, "critic_count": critics,
             "player": round(g.get("rating") or 0) if players else 0, "player_count": players, "at": now}
+
+
+def titles_from(name: str, ask) -> set[str] | None:
+    """The games one site gives away now, or None when it doesn't answer."""
+    for n in range(1, TRIES + 1):
+        try:
+            return {g["title"] for g in ask()}
+        except (requests.RequestException, ValueError) as e:
+            print(f"{name} didn't answer, try {n} of {TRIES}: {type(e).__name__}")
+            if n < TRIES:
+                time.sleep(PAUSE)
+    return None
 
 
 def main(old_file: str, new_file: str) -> int:
@@ -53,7 +67,11 @@ def main(old_file: str, new_file: str) -> int:
         return 1
     headers = {"Client-ID": client, "Authorization": f"Bearer {r.json()['access_token']}"}
 
-    titles = {g["title"] for g in freegames.from_gamerpower()} | {g["title"] for g in freegames.from_epic(now)}
+    lists = [titles_from("GamerPower", freegames.from_gamerpower), titles_from("Epic", lambda: freegames.from_epic(now))]
+    if lists == [None, None]:
+        print("No list of free games this time: the scores from last time stay.")
+        return 1
+    titles = set().union(*(t for t in lists if t))
     found = 0
     for title in sorted(titles):
         words = title.replace("\\", " ").replace('"', " ")

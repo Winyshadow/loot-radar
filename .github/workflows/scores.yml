@@ -23,17 +23,20 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install requests
-      - name: Look up the scores
-        env:
-          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
-          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+      # Everything from last time goes in first, so a part that fails below keeps its old list and never holds up the others.
+      - name: Get the ones from last time
         run: |
           mkdir -p "$RUNNER_TEMP/out"
-          git fetch origin scores && git show FETCH_HEAD:scores.json > "$RUNNER_TEMP/old.json" || echo "No earlier scores."
+          git fetch origin scores && git show FETCH_HEAD:scores.json > "$RUNNER_TEMP/old.json" && cp "$RUNNER_TEMP/old.json" "$RUNNER_TEMP/out/scores.json" || echo "No earlier scores."
           git show FETCH_HEAD:trailers.json > "$RUNNER_TEMP/old-trailers.json" && cp "$RUNNER_TEMP/old-trailers.json" "$RUNNER_TEMP/out/trailers.json" || echo "No earlier trailers."
           git show FETCH_HEAD:releases.json > "$RUNNER_TEMP/old-releases.json" && cp "$RUNNER_TEMP/old-releases.json" "$RUNNER_TEMP/out/releases.json" || echo "No earlier releases."
           git show FETCH_HEAD:weekends.json > "$RUNNER_TEMP/old-weekends.json" && cp "$RUNNER_TEMP/old-weekends.json" "$RUNNER_TEMP/out/weekends.json" || echo "No earlier free weekends."
-          python .github/scripts/scores.py "$RUNNER_TEMP/old.json" "$RUNNER_TEMP/out/scores.json"
+      - name: Look up the scores
+        continue-on-error: true  # the ones from last time stay
+        env:
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+        run: python .github/scripts/scores.py "$RUNNER_TEMP/old.json" "$RUNNER_TEMP/out/scores.json"
       - name: Collect the trailers
         continue-on-error: true  # the ones from last time stay
         env:
