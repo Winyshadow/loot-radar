@@ -639,14 +639,15 @@ function shopMain(g) {  // a game's own page before a search in the store
   return buy[pool.find(p => buy[p].exact) || pool[0]] || null;
 }
 /* Steam is for the wishlist only: a game that's for sale gets "Compare prices", our own Deals page (key shops too) */
-const shopPrice = (b, g, cls, say) => `<a class="${cls}" href="#/loot/deals" data-price="${b.app}" data-name="${esc(g.name)}" aria-label="${esc(say + ": " + g.name)}">${say}</a>`;
+const shopPrice = (b, g, cls, say, over = "") => `<a class="${cls}" href="#/loot/deals" data-price="${b.app}" data-name="${esc(g.name)}" aria-label="${esc((over ? over + ". " : "") + say + ": " + g.name)}">${over ? `<small>${over}</small>` : ""}${say}</a>`;
 const shopTicked = b => !!b && b.wish && b.say.startsWith("Wishlist");
 const shopBtn = (g, b = shopMain(g)) => !b ? "" : b.sale === "out" ? shopPrice(b, g, "btn", "Compare prices") : `<a class="btn${shopTicked(b) ? " on" : ""}" href="${esc(b.url)}" target="_blank" rel="noopener" aria-label="${esc((shopTicked(b) ? "On your Steam wishlist, open its page" : b.say) + ": " + g.name)}">${shopTicked(b) ? "✓ On your wishlist" : esc(b.say)}</a>`;
 const shopNames = (names, g) => names.map(p => { const b = (g.buy || {})[p]; return b ? `<a class="shop" href="${esc(b.url)}" target="_blank" rel="noopener" title="${esc(b.say)}">${esc(p)}</a>` : esc(p); }).join(", ");
 const shopLine = g => {
-  const pc = (g.buy || {}).PC || {}, main = shopMain(g);
-  return (pc.wish && !shopTicked(main) ? `<small class="gold">✓ On your Steam wishlist</small>` : "") + (main === pc && pc.sale === "pre" ? `<small class="pre">Pre-orders are open: ${shopPrice(pc, g, "", "compare prices")}</small>` : "");
+  const pc = (g.buy || {}).PC || {};
+  return pc.wish && !shopTicked(shopMain(g)) ? `<small class="gold">✓ On your Steam wishlist</small>` : "";
 };
+const shopPre = (g, b = shopMain(g)) => b && b.sale === "pre" ? shopPrice(b, g, "btn lime pre", "Compare prices", "Pre-orders are open") : "";  // across the card, above the other buttons
 let shopLooked = 0, shopWent = false;
 async function shopLook(every) {  // anything new on your Steam wishlist? Asked now and then, and when you come back from Steam
   if (!S || !S.settings.steam_id || Date.now() - shopLooked < every) return;
@@ -712,7 +713,7 @@ const shot = g => `<em aria-hidden="true">${esc(g.name)}</em>${/^\w+$/.test(g.pi
 function trCard(g, n) {
   const many = g.videos.length > 1, yt = S.settings.trailers_in === "youtube", link = v => `href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener"`;
   const [tag, does, say] = yt ? ["a", link(g.videos[0]), "Watch on YouTube"] : ["button", `data-tr-play="${n}"`, many ? `${g.videos.length} trailers` : "Play"];
-  const acts = (trOut(g) ? "" : rrBtn(g)) + shopBtn(g);
+  const acts = shopPre(g) + (trOut(g) ? "" : rrBtn(g)) + shopBtn(g);
   return `<div class="gcard cut"><${tag} class="shot" ${does} aria-label="Watch the trailer of ${esc(g.name)}${yt ? " on YouTube" : ""}">${shot(g)}<span class="play cut">${say}</span></${tag}>
     <div class="t"><h3>${esc(g.name)}</h3><small>${shopNames(g.on, g) || "Platforms not announced"}</small><small>${esc(trWhen(g))}</small>${shopLine(g)}${yt && many ? `<small>Also: ${g.videos.slice(1).map(v => `<a ${link(v)}>${esc(v.name)}</a>`).join(", ")}</small>` : ""}${acts ? `<div class="acts">${acts}</div>` : ""}</div></div>`;
 }
@@ -798,7 +799,7 @@ function rrCard(g) {
   return `<div class="gcard cut${g.left === 0 && !g.off ? " today" : ""}"><div class="shot">${shot(g)}</div>
     <div class="t">${big ? `<div class="n say">${esc(big)}</div>` : `<div class="n">${g.left} <i>days</i></div>`}<h3>${esc(g.name)}</h3>${g.day && !g.off ? `<small>${esc(rrNice(g.said))}</small>` : ""}<small>${on}</small>${
     g.was && !out && !g.off ? `<small class="pre">Moved, it was ${esc(rrNice(g.was))}</small>` : ""}${shopLine(g)}
-    <div class="acts">${out || g.off ? `<button data-rr="${g.id}">Remove</button>` : rrBtn(g)}${shopBtn(g) || (g.url && out && !g.off ? `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Open its page</a>` : "")}</div></div></div>`;
+    <div class="acts">${g.off ? "" : shopPre(g)}${out || g.off ? `<button data-rr="${g.id}">Remove</button>` : rrBtn(g)}${shopBtn(g) || (g.url && out && !g.off ? `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Open its page</a>` : "")}</div></div></div>`;
 }
 function rrList() {
   const cards = l => `<div class="cards">${l.map(rrCard).join("")}</div>`, soonH = ["Coming soon", "You get one alert on the day it's out"];

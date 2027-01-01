@@ -269,10 +269,11 @@ html.asleep .layers img { animation-play-state: paused; }  /* the window is clos
 .gcard .play { --cut: 9px; position: absolute; right: 14px; bottom: 14px; display: grid; place-items: center; min-width: 64px; height: 38px; padding: 0 15px; background: var(--lime); color: var(--on-gold); font-size: 13.5px; font-weight: 800; transition: transform .25s; } .shot:hover .play { transform: scale(1.08); }
 .gcard .t { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 16px 20px 20px; overflow-wrap: anywhere; } .gcard .t > * { max-width: 100%; }
 .gcard h3 { margin: 0; font-size: 17px; line-height: 1.3; } .gcard small { display: block; margin-top: 3px; } .gcard small.pre { color: var(--text); } .gcard small.gold { color: var(--lime); }
-.gcard small a.shop { color: var(--text); text-decoration: underline; text-decoration-color: var(--lime2); text-underline-offset: 3px; } .gcard small a.shop:hover { color: var(--lime); } .gcard .pre a { font-weight: 700; }
+.gcard small a.shop { color: var(--text); text-decoration: underline; text-decoration-color: var(--lime2); text-underline-offset: 3px; } .gcard small a.shop:hover { color: var(--lime); }
 .gcard .n { margin-bottom: 10px; font: 700 38px/1 var(--display); color: var(--lime); } .gcard .n i { font-size: 14px; font-style: normal; letter-spacing: .1em; text-transform: uppercase; } .gcard .n.say { font-size: 24px; line-height: 38px; }
-.gcard.today .t { background: rgba(232, 197, 71, .1); } .v3 .gcard.today .acts :is(button, a.btn):not(:hover) { background: rgba(239, 232, 220, .13); }
+.gcard.today .t { background: rgba(232, 197, 71, .1); } .v3 .gcard.today .acts :is(button, a.btn):not(:hover, .lime) { background: rgba(239, 232, 220, .13); }
 .v3 .gcard .acts { justify-content: flex-start; margin-top: auto; padding-top: 14px; } .v3 .gcard .acts :is(button, a.btn) { padding: 8px 13px; }
+.v3 .gcard .acts a.pre { flex: 1 0 100%; flex-direction: column; gap: 0; min-height: 54px; font-size: 15.5px; font-weight: 800; } .v3 .gcard .acts:has(a.pre) > :not(.pre) { flex: 1 0 auto; padding-inline: 8px; } .v3 .gcard .acts a.pre small { margin: 0; color: inherit; font-size: 13px; font-weight: 600; }
 .v3 .gcard .acts .on { background: rgba(232, 197, 71, .18); color: var(--lime); } .v3 .gcard .acts .on:hover { background: var(--lime); color: var(--on-gold); }
 
 /* ---------- Discover: the events, the filters, news, the player */
