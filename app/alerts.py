@@ -1,4 +1,4 @@
-"""Alerts: the one list behind the Alerts page (free games, deals, news), and who gets told about it.
+"""Alerts: the one list behind Free games, deal alerts and Steam news, and who gets told about it.
 
 Everything worth knowing goes into this list first. A Windows pop-up and a Discord message are extra
 ways to pass it on, chosen per type in Settings > Alerts (CHANNELS below); nothing depends on them.
@@ -25,8 +25,8 @@ DEFAULT = {"items": {}, "scores": {}, "free": {}}
 NEWS_KEEP_SECONDS = 45 * 86400
 NEWS_KEEP = 200
 
-# Which alerts go where. "app" is the Alerts page (extras: their block under Free games); weekends, shows, releases, drops, sign-in and system messages
-# have their own places (Free games, News, Overview, System logs), so they only have the other two.
+# Which alerts go where. "app" is inside Loot Radar (Loot and Discover; extras: their block under Free games); weekends, shows, releases, drops, sign-in and system messages
+# have their own places (Free games, Discover, Drops, System logs), so they only have the other two.
 CHANNELS = {
     "free":   {"app": True, "windows": True, "discord": False},
     "weekends": {"windows": True, "discord": False},
@@ -127,7 +127,7 @@ def ended(item: dict, now: float | None = None) -> bool:
 
 
 def shown(data: dict, cfg: dict) -> list[dict]:
-    """What the Alerts page shows, newest first: only the types you want there, nothing that's over."""
+    """What Loot and Discover show, newest first: only the types you want there, nothing that's over."""
     ch = channels(cfg)
     if not cfg.get("deals_enabled"):
         ch["deals"]["app"] = False  # nobody refreshes them then

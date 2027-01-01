@@ -1,30 +1,39 @@
 # Loot Radar
 
-Never miss a Twitch drop for the games you actually play.
+Free games, better prices and what's coming out, all in one place on your PC.
 
 *Made by **solitary_samurai**.*
 
-Loot Radar reads your Steam library and the games installed from your other launchers, watches the games you pick for Twitch drop campaigns and official Steam news, finds free games and deals, and collects the drops for you in the background.
+Loot Radar finds the games you can keep for free, watches the prices of the games you want, tells you when a game you're waiting for is out, and can collect Twitch drops for you. It doesn't sell anything: it's there to save you money.
 
-![Loot Radar overview](docs/screenshot.png)
+![Loot Radar's Home page](docs/screenshot.jpg)
 
-## What it does
+*Home, with example data.*
+
+## What's in it
+
+| Page | What you can do there |
+|---|---|
+| **Home** | The best of today: what's free, what's cheaper on your wishlist, what's coming out, new trailers and your drops. Search any game to see its price |
+| **Discover** | Trailers from the big game shows, for every platform. The **Release radar** gives you one alert on the day a game is out. Official Steam news for your games |
+| **Loot** | Every game you can claim for free right now, with player and critic scores, and your wishlist's prices on Steam and at key shops |
+| **Drops** | Every Twitch drop campaign, and the drops for your games, collected in the background if you want that |
+| **Settings** | Everything is optional. A setup guide helps you the first time |
+
+## The details
 
 | Feature | Details |
 |---|---|
-| Game library | Your Steam library (with hours played) plus games installed with Epic, EA app, Battle.net, Ubisoft Connect, Xbox, Rockstar, Riot and GOG (no logins needed). Set each game to **Off**, **Alerts**, **Auto-mine** or **Muted** |
-| Any Twitch drop | **Browse drops** lists every campaign on Twitch, so you can add events and games that aren't on Steam (e.g. ExileCon) |
-| Alerts | Every game you can claim for free right now (Epic, GOG, Steam, itch.io, IndieGala and more) with player and critic scores, deals on the games you mark, and official Steam announcements, each in its own tab. News also has the trailers from the big shows and a Release radar, with buttons to wishlist a game or compare its prices |
-| Pop-ups and Discord | Settings → Alerts: choose which alerts also show as a Windows pop-up or go to a Discord channel (both optional), with quiet hours |
-| Auto-mine | Collects drops in the background with the built-in drop miner |
-| Muted mode | Opens a real live stream, muted and at the lowest quality, in its own window of your default browser (Brave, Chrome, Edge or Vivaldi; otherwise Edge), and switches channel when it ends |
-| Overview | Totals, the drop being mined right now with a live countdown, the channel and your channel points, collapsible running drops per game (with why a game isn't mining yet, like "only counts on these channels, both offline", and a Twitch button for each campaign), and a completed-drops list you can clear |
-| System tray | Runs quietly next to the clock: double-click the icon to open the dashboard, right-click to restart or quit |
-| Start with Windows | Optional tick box in Settings → Preferences: Loot Radar starts in the tray when you sign in |
-| Game deals | Optional (Settings → Game deals): search any game on Steam and see its Steam and key-shop prices for every edition (add-ons listed apart), add it with **+ Watch**, and watches your Steam wishlist for Steam sales and, with a free GG.deals key, the cheapest key-shop price (with an estimate in your own currency at the latest exchange rate, and a reminder to check DRM, region and account/key); **Good price?** says how today's price compares with the lowest ever; press **Set my price** on a game for one alert when it costs that or less |
-| Phone access | Optional (Settings → Phone access): scan a QR code to see your drops on your phone, on home Wi-Fi or anywhere with Tailscale. PIN-protected; the phone never sees your keys or passwords |
-| Updates | Checks GitHub every 6 hours for new versions of Loot Radar and the miner; one click to update |
-| Memory guard | Restarts the miner if it ever uses too much memory |
+| Free games | Everything you can keep from Epic, GOG, Steam, itch.io, IndieGala and more, with the end date and scores. Steam's free weekends have their own block. **In-game extras** are free skins, packs and beta keys for games you have |
+| Prices | Your Steam wishlist, and any game you add, with Steam's price and, with a free GG.deals key, the cheapest key shop. Search any game and see every edition, with add-ons listed apart |
+| Is it a good price? | **Good price?** compares today's price with the lowest it has ever been. **Set my price** gives you one alert when a game costs that or less. You also see when the next big Steam sale starts |
+| Before you buy a key | Key shops are resellers, not official stores. Loot Radar reminds you to check DRM, region, and whether you get a key or an account, and hides prices that look fake |
+| Trailers and releases | Buttons under each game to wishlist it on Steam or compare its prices |
+| Alerts | Pick what you hear about: in Loot Radar, as a Windows pop-up or in a Discord channel, with quiet hours |
+| Your games | Your Steam library plus games installed with Epic, EA app, Battle.net, Ubisoft Connect, Xbox, Rockstar, Riot and GOG (no logins needed) |
+| Twitch drops | For each game: **Off**, **Alerts**, **Auto-mine** (collects in the background with the built-in drop miner) or **Muted** (plays a real stream, muted and at the lowest quality, in its own window of Brave, Chrome, Edge or Vivaldi). See what's being mined, how long it still takes, and why a game isn't mining yet |
+| On your phone | Optional: scan a QR code to use Loot Radar on your phone, at home or anywhere with Tailscale. Protected with a PIN; the phone never sees your keys or passwords |
+| In the background | Runs next to the clock, and can start with Windows. New versions of Loot Radar and the miner install with one click |
 
 ## Install (Windows 10 or 11)
 
@@ -46,20 +55,19 @@ Already using the zip? **Settings → Updates → Switch to the installer versio
 
 ## Set up (about 10 minutes, once)
 
-The first time Loot Radar starts, a **setup guide** walks you through these steps one at a time (skip the optional ones). You can run it again from **Settings → Setup**, or do it all yourself in **Settings**:
+The first time Loot Radar starts, a **setup guide** walks you through these steps one at a time. They're all optional: free games, trailers and the Release radar work without any of them. You can run the guide again from the top of **Settings**, or do it all yourself under **Settings → Setup**:
 
-| Step | What to do |
-|---|---|
-| 1. Steam | Get a key at [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) (domain: `localhost`, click Register **once**, then approve the request in the Steam app on your phone under 🔔 notifications), paste it with your profile link. Your Steam profile's **Game details** must be **Public** |
-| 2. Discord (optional) | Sends your alerts to a Discord channel too. In your server: channel ⚙️ → **Integrations → Webhooks → New Webhook → Copy Webhook URL**. Paste it and press **Send test** |
-| 3. Drop miner | Press **Install miner**, then **Log the miner in to Twitch** and sign in |
-| 4. Link games | Link your game accounts at [twitch.tv/drops/campaigns](https://www.twitch.tv/drops/campaigns), or drops never arrive |
-
-Then go to **Library** or **Browse drops** and pick your games.
+| Step | What it's for | What to do |
+|---|---|---|
+| Steam | Your wishlist's prices and your games | Get a key at [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) (domain: `localhost`, click Register **once**, then approve the request in the Steam app on your phone under 🔔 notifications), paste it with your profile link. Your Steam profile's **Game details** must be **Public** |
+| GG.deals | Key shop prices and **Good price?** | Get a free key at [gg.deals/api](https://gg.deals/api/) and paste it under **Settings → Game deals** |
+| Drop miner | Collecting Twitch drops | Press **Install miner**, then **Log the miner in to Twitch** and sign in |
+| Link games | Twitch drops | Link your game accounts at [twitch.tv/drops/campaigns](https://www.twitch.tv/drops/campaigns), or drops never arrive. Then pick your games under **Drops → Browse** or **My games** |
+| Discord | Alerts in a Discord channel too | In your server: channel ⚙️ → **Integrations → Webhooks → New Webhook → Copy Webhook URL**. Paste it and press **Send test** |
 
 ## Updating
 
-Loot Radar tells you (on the dashboard, and in Discord if you use it) when there's a new version of itself or of the miner. Press the button in **Settings → Updates** and it updates and restarts by itself. Your settings are kept.
+Loot Radar tells you (in the app, and in Discord if you use it) when there's a new version of itself or of the miner. Press the button in **Settings → Updates** and it updates and restarts by itself. Your settings are kept.
 
 ## Good to know
 
@@ -67,7 +75,7 @@ Loot Radar tells you (on the dashboard, and in Discord if you use it) when there
 - Something wrong? Tray icon → **Show log**. (Zip copy: run `START.bat console` from a command prompt to see the log live.)
 - Prefer your browser over Loot Radar's own window? Settings → Preferences → **Open the dashboard in my browser instead**.
 - Everything personal (Steam key, Discord webhook, Twitch sign-in) stays on your PC: in `%LOCALAPPDATA%\Loot Radar` (zip copy: `app\data`) and `%APPDATA%\TwitchDropsMiner`. It's never uploaded.
-- Free games come from [GamerPower.com](https://www.gamerpower.com/) and the Epic store. To find scores, Loot Radar looks up the names of those free games on Steam. [IGDB.com](https://www.igdb.com/) scores, game shows, trailers, release dates and Steam's free weekends come ready-made from this project's GitHub page. Pictures on the News page load from IGDB, and a trailer plays from YouTube only after you press **Watch**. It doesn't send anything about you or your library.
+- Free games and in-game extras come from [GamerPower.com](https://www.gamerpower.com/) and the Epic store. To find scores, Loot Radar looks up the names of those free games on Steam. [IGDB.com](https://www.igdb.com/) scores, game shows, trailers, release dates and Steam's free weekends come ready-made from this project's GitHub page. Prices come from Steam and [GG.deals](https://gg.deals/): Loot Radar asks them about the games on your list. Pictures of trailers load from IGDB, and a trailer plays from YouTube only after you press **Play**. Nothing about you or your library goes to the maker of Loot Radar, unless you write it in the Feedback form.
 - Auto-mine uses [Twitch Drops Miner](https://github.com/SimpliAj/twitchdropsminer), which earns watch time without playing the video. That goes against Twitch's rules on cheating rewards, so there's some risk to the Twitch account you use with it. Muted mode really watches the stream.
 
 ## Credits

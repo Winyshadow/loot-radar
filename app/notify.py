@@ -54,7 +54,7 @@ def _rel(iso: str) -> str:
 
 
 MODE_TEXT = {
-    "off": "🎮 You have this game, but it isn't set up in Loot Radar. Open Loot Radar → Browse drops and pick Auto-mine to collect it.",
+    "off": "🎮 You have this game, but it isn't set up in Loot Radar. Open Loot Radar → Drops → Browse and pick Auto-mine to collect it.",
     "alerts": "🔔 Alerts only — watch it yourself if you want it.",
     "miner": "🤖 Auto-mining is on — the miner will collect this for you.",
     "muted": "🔇 Muted-stream mode — Loot Radar will open a muted live stream for you.",

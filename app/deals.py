@@ -569,7 +569,7 @@ def own_money(v: float, cur: str) -> str:
 
 
 def own_item(row: dict, want: dict, offer: dict, now: int) -> dict:
-    """A game at your price, as an entry on the Alerts page."""
+    """A game at your price, as an entry on the list of alerts."""
     price = f"about {own_money(round(offer['price']) if offer['price'] >= 10 else offer['price'], want['currency'])}" if offer["about"] else own_money(offer["price"], want["currency"])
     where = "on Steam" if offer["at"] == "steam" else "at a key shop"
     text = f"{price} {where}. You asked for {own_money(want['price'], want['currency'])} or less."
@@ -663,7 +663,7 @@ def remember(why: list[str], row: dict, last: dict | None, pinged: bool, now: in
 
 
 def alert_item(row: dict, why: list[str], now: int) -> dict:
-    """This deal as an entry on the Alerts page."""
+    """This deal as an entry on the list of alerts."""
     s, g = row.get("steam") or {}, row.get("gg") or {}
     bits = []
     if s.get("discount"):
@@ -679,7 +679,7 @@ def alert_item(row: dict, why: list[str], now: int) -> dict:
 
 
 def update_alert_list(rows: list[dict], pinged: set[int], now: int, loaded: bool, marks: set[int], own: dict | None = None) -> None:
-    """Bring the Alerts page's deals in line with this check: new ones on top, prices refreshed,
+    """Bring the deals on the list of alerts in line with this check: new ones on top, prices refreshed,
     ended ones gone. Only games you marked (`marks`). `loaded`: every price source answered (else nothing is taken off).
     `own`: {appid: its alert, or None when it's above your price} for the games with your own price."""
     with alert_list.edit() as data:

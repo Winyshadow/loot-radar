@@ -479,7 +479,7 @@ html.in-app ::-webkit-scrollbar-thumb:active { background-color: rgba(232, 197, 
 html.asleep :is(.obj::after, .dial .beam) { animation-play-state: paused; }  /* the window is closed to the tray */
 @media (prefers-reduced-motion: reduce) {
   .obj::after { animation: none; opacity: .6; } .dial .beam { display: none; } .dial .lit { opacity: .85; }
-  :is(.page, .pane).on, .dot.live i, .float, .spin, .blink { animation: none !important; } .tabs::before { transition: none; }
+  :is(.page, .pane).on, .dot.live i, .float, .spin, .blink, .blip, .bonsai .glow { animation: none !important; } .blip:not(.none) { opacity: .8; } .tabs::before { transition: none; }
 }
 @media (max-width: 760px) {
   .sect > summary { flex-wrap: wrap; padding: 16px 18px; } .sect .stitle { flex: 1; } .sect > summary::after { order: 1; margin: 0; } .sect .ssub { order: 2; flex: 1 0 100%; } .sect .sst { order: 3; margin: 0; flex: 1 0 100%; text-align: left; } .sect:has(.sst:not(:empty)) .ssub { display: none; }

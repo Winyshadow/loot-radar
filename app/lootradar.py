@@ -318,7 +318,7 @@ _points_cache: dict[str, tuple[float, int]] = {}
 @app.get("/api/now")
 def api_now():
     """What's being mined right now: current drop with exact time left, the channel being
-    watched (viewers, logo) and channel points. Polled every few seconds by the Overview."""
+    watched (viewers, logo) and channel points. Polled every few seconds by Drops and Home."""
     cfg = store.load_config()
     m = Miner(cfg["miner_url"], cfg.get("miner_password", ""))
     out = {"ok": True, "online": False, "muted": watcher.status if watcher else {"state": "off"}}
@@ -642,7 +642,7 @@ def api_deals_alert():
 
 @app.get("/api/alerts")
 def api_alerts():
-    """The Alerts page: free games, deals and news, newest first (alerts.py)."""
+    """The list of alerts (free games, deals and news), newest first (alerts.py)."""
     cfg, data = store.load_config(), alerts.load()
     free, state = data["free"], store.load_state()
     have = freegames.owned_index(cfg.get("games") or {})

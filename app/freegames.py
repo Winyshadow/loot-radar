@@ -1,4 +1,4 @@
-"""Free games: everything you can claim for keeps right now, for the Alerts page.
+"""Free games: everything you can claim for keeps right now, for Loot: Free games.
 
 Every 3 hours it asks
   * GamerPower (https://www.gamerpower.com/api-read; free, no key, needs a link back) for every live
@@ -494,7 +494,7 @@ def _check(now: float) -> None:
     if errors:
         store.log("Free games check: " + " ".join(errors), "warn")
     if fresh:
-        store.log(f"Free games: {len(fresh)} new on the Alerts page.")
+        store.log(f"Free games: {len(fresh)} new under Loot.")
     if first:
         return
     mine = [i for i in fresh if not i["owned"] and wanted(i, cfg)]

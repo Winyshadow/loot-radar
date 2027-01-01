@@ -1,4 +1,4 @@
-"""Why a running drop isn't being mined right now, so the Overview can say it in plain words.
+"""Why a running drop isn't being mined right now, so Drops can say it in plain words.
 
 The miner already skips a game with no live stream and mines the next one that has one, and Twitch
 tells it the moment a channel goes live. What it doesn't say is *why* a game is waiting. Common

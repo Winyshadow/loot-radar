@@ -2,7 +2,7 @@
 
 Changing your Twitch password, for example, can make Twitch forget every game account you linked. Every
 game then says "Link account" with no reason given. This compares each check with the one before. When
-several links are gone at once, it says so once (alert row "login"), and the Overview lists what to
+several links are gone at once, it says so once (alert row "login"), and Drops lists what to
 link again, the most urgent first. One link less is normal (you unlinked it) and stays quiet.
 
 State "links": {"user": Twitch name, "known": {campaign id: game} that were linked last time,

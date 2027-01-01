@@ -107,7 +107,7 @@ function openSect(id) {
 }
 window.addEventListener("hashchange", route);
 
-/* ---------------- long lists (Browse drops, Library, the log) reach down to the bottom of the window,
+/* ---------------- long lists (Drops: Browse and My games, the log) reach down to the bottom of the window,
    so a big screen shows more rows instead of a fixed-height box with empty space under it */
 function fitLists() {
   const lists = $$(".pane.on .scroll, .page.on .log");
@@ -144,13 +144,14 @@ async function loadDeals() {
   clearTimeout(dealsPoll);
   if (DEALS.checking) dealsPoll = setTimeout(loadDeals, 3000);  // a check is running: refresh when it's done
 }
+const RAND = { ZAR: "en" };  // rand always reads "R 38.70", like Steam writes it; some Windows regions turn it into "38.70 R"
 function money(v, cur) {
   if (v === null || v === undefined) return "—";
-  try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur || "USD" }).format(v); }
+  try { return new Intl.NumberFormat(RAND[cur], { style: "currency", currency: cur || "USD", ...(RAND[cur] ? { currencyDisplay: "narrowSymbol" } : {}) }).format(v); }
   catch { return (cur ? cur + " " : "") + Number(v).toFixed(2); }
 }
 function symMoney(v, cur, dp) {  // "R 165" / "$1" (short symbol, fixed decimals)
-  try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur, currencyDisplay: "narrowSymbol", minimumFractionDigits: dp, maximumFractionDigits: dp }).format(v); }
+  try { return new Intl.NumberFormat(RAND[cur], { style: "currency", currency: cur, currencyDisplay: "narrowSymbol", minimumFractionDigits: dp, maximumFractionDigits: dp }).format(v); }
   catch { return `${cur} ${Number(v).toFixed(dp)}`; }
 }
 function approx(v, fx) {  // GG.deals price → estimate in your currency ("≈ R 165")
@@ -278,7 +279,7 @@ function dealRow(r, o) {
 }
 /* Deals search: any game on Steam, with its Steam and key-shop prices. Watch adds it to the list. */
 let DEAL_SEARCH = null, dealSearchN = 0;
-async function searchDeals(link, name) {  // link: one game, from Compare prices on the News page
+async function searchDeals(link, name) {  // link: one game, from Compare prices on Discover
   const q = link || $("#deal-q").value.trim().replace(/\s+/g, " ");
   if (q.length < 2) { toast("Type at least 2 letters of a game's name.", "bad"); $("#deal-q").focus(); return; }
   const n = ++dealSearchN;  // only the newest search gets shown
@@ -611,7 +612,7 @@ function renderAlertTable() {  // Settings → Alerts
   t.innerHTML = `<thead><tr><th></th>${cols.map(([, n]) => `<th>${n}</th>`).join("")}</tr></thead><tbody>` + AL_ROWS.map(([k, name, about]) =>
     `<tr><td><b>${name}</b><small>${about}</small></td>${cols.map(([c, n]) => c in (ch[k] || {}) ? `<td><input type="checkbox" data-alch="${k}.${c}" aria-label="${name}: ${n}"${ch[k][c] ? " checked" : ""}></td>` : `<td class="faint">–</td>`).join("")}</tr>`).join("") + "</tbody>";
 }
-document.addEventListener("click", async e => {  // Settings → Alerts → Open Steam and Epic pages in: their app first, else the browser
+document.addEventListener("click", async e => {  // Settings → Preferences → Open Steam and Epic pages in: their app first, else the browser
   const a = e.target.closest('a[data-app], a[href^="https://store.steampowered.com/"], a[href^="https://steamcommunity.com/"], a[href^="https://store.epicgames.com/"]');
   if (!a || !S || S.remote || S.settings.open_in === "browser" || a.href.includes("/dev/")) return;
   e.preventDefault();
@@ -1249,7 +1250,7 @@ function render() {
   $("#setup-banner").style.display = !mOk || optional.length ? "" : "none";
   $("#setup-title").textContent = mOk ? "Optional extras" : "Finish setting up";
   $("#setup-missing").textContent = !mOk
-    ? "Start with the drop miner (step 1): install it and log it in to Twitch." + (optional.length ? " Steam is optional." : "")
+    ? "To collect Twitch drops, install the drop miner and log it in to Twitch." + (optional.length ? " Steam is optional." : "")
     : `You can connect Steam, or tick "Skip for now" in Settings to hide this.`;
   ["st-steam", "st-discord", "st-miner"].forEach((id, i) => $("#" + id).classList.toggle("isset", [steamOk, hookOk, mOk][i]));
   $("#sum-steam").textContent = steamOk ? "Connected" : steamSkip ? "Skipped" : "Optional. Your wishlist's prices, and drops for games you own";
@@ -1969,12 +1970,12 @@ function tickNow() {
 setInterval(tickNow, 1000);
 
 function waitForRestart() {
-  const startVersion = S && S.version; let seenDown = false, tries = 0;
+  const startVersion = S && S.version; let seenDown = false, tries = 0, fresh = 0;  // the version changes a moment before the restart: wait for that
   const t = setInterval(async () => {
     tries++;
     try { const r = await fetch("/api/state"); if (!r.ok) throw 0;
       const j = await r.json();
-      if (seenDown || j.version !== startVersion) { clearInterval(t); location.reload(); }
+      if (seenDown || (j.version !== startVersion && ++fresh > 10)) { clearInterval(t); location.reload(); }
     } catch { seenDown = true; }
     if (tries > 120) clearInterval(t);
   }, 1500);
@@ -1988,7 +1989,7 @@ async function refresh() {
 /* ---------------- first-start setup guide */
 // Opens by itself the first time (brand-new install only), one step at a time, and remembers the
 // step in this browser so it carries on after a reload. Closing it ("Finish later" or Finish) marks
-// setup as done; Settings → Setup has "Run the setup guide again".
+// setup as done; the top of Settings has "Run the setup guide again".
 const WIZ_STEPS = ["welcome", "steam", "extras", "miner", "link", "games"];
 let WIZ = null, wizSig = "";
 

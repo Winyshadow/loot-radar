@@ -6,9 +6,29 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
-## 2.11.1 (2026-12-30)
+## 3.0.0 (2027-01-01)
 
-- **Fixed: after an update, the trailers and the Release radar could show the older lists for up to 6 hours**, so new buttons like Compare prices weren't there yet. Now they're fetched as soon as the new version starts.
+Loot Radar has a new look and a new layout. Everything you could do is still there, and your settings, games and reminders stay as they are.
+
+**Where things are now**
+
+| It was | It's now |
+|---|---|
+| Overview | **Drops** → Overview |
+| Browse drops, Library | **Drops** → Browse, and **Drops** → My games |
+| Alerts → Free games, and Deals | **Loot** |
+| Alerts → News | **Discover**: trailers, the Release radar and Steam news for your games |
+| (new) | **Home**: today's best of everything |
+
+- **New: Home.** What's free, what's cheaper on your wishlist, what's coming out, the new trailers and your drops. You can search any game's price there too.
+- **New: Set my price.** Loot → Deals: type what you want to pay for a game, and you get one alert when Steam or a key shop goes that low. It replaces "Alert me". Games you marked before keep their alert for every sale until you set a price or press Stop.
+- **New: Good price?** Says how today's price compares with the lowest it has ever been. Needs the free GG.deals key.
+- **New: In-game extras.** Free skins, packs and beta keys for games you have, under Loot → Free games. Pop-ups are off until you turn them on in Settings → Alerts.
+- **New: the next big Steam sales**, with their dates, so you know when waiting is worth it.
+- **The menu stays on screen**, with the status of Steam, Discord, the miner and muted mode. Long pages have a **Top** button.
+- **Clearer settings.** Every part says how it's set before you open it. The setup guide now starts with what each page is for.
+- **Fixed: after an update, the trailers and the Release radar could show the older lists for up to 6 hours.** Now they're fetched as soon as the new version starts.
+- **Fixed: prices in rand** could show as "38.70 R". Now they always look like Steam's: R 38.70.
 
 ## 2.11.0 (2026-12-30)
 
