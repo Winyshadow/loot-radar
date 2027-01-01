@@ -279,7 +279,7 @@ function dealRow(r, o) {
 }
 /* Deals search: any game on Steam, with its Steam and key-shop prices. Watch adds it to the list. */
 let DEAL_SEARCH = null, dealSearchN = 0;
-async function searchDeals(link, name) {  // link: one game, from Compare prices on Discover
+async function searchDeals(link, name) {  // link: one game (or its name), from Compare prices on Discover
   const q = link || $("#deal-q").value.trim().replace(/\s+/g, " ");
   if (q.length < 2) { toast("Type at least 2 letters of a game's name.", "bad"); $("#deal-q").focus(); return; }
   const n = ++dealSearchN;  // only the newest search gets shown
@@ -297,7 +297,7 @@ function renderDealSearch() {
   keyHelp();
   if (!r) { box.innerHTML = ""; return; }
   const keyshops = !S || S.settings.deals_keyshops !== false;
-  const head = `<div class="fhead">${r.name && shopFrom ? `<button class="sm" data-deal-back>← Back to ${shopFrom.say}</button>` : ""}<div><b>${r.name ? `Prices for ${esc(r.name)}` : `Search: “${esc(r.query)}”`}</b>${r.loading ? `<small>Searching…</small>` : r.error || r.name ? "" : `<small>${r.rows.length} game${r.rows.length === 1 ? "" : "s"}</small>`}</div><button class="sm" data-act="deal-search-close">Close</button></div>`;
+  const head = `<div class="fhead">${shopFrom ? `<button class="sm" data-deal-back>← Back to ${shopFrom.say}</button>` : ""}<div><b>${r.name ? `Prices for ${esc(r.name)}` : `Search: “${esc(r.query)}”`}</b>${r.loading ? `<small>Searching…</small>` : r.error || r.name ? "" : `<small>${r.rows.length} game${r.rows.length === 1 ? "" : "s"}</small>`}</div><button class="sm" data-act="deal-search-close">Close</button></div>`;
   let body;
   if (r.loading) body = "";
   else if (r.error) body = `<div class="empty">⚠️ ${esc(r.error)}</div>`;
@@ -668,10 +668,10 @@ async function shopLook(every) {  // anything new on your Steam wishlist? Asked 
 }
 let shopFrom = null;  // where you pressed Compare prices, for the way back
 document.addEventListener("click", e => {
-  const a = e.target.closest("[data-price]"), back = e.target.closest("[data-deal-back]");
+  const a = e.target.closest("[data-price], [data-find]"), back = e.target.closest("[data-deal-back]");
   if (a) {
     e.preventDefault(); shopFrom = { hash: location.hash, top: scroller().scrollTop ?? scrollY, say: AL.sub === "radar" ? "Release radar" : "Trailers", al: { ...AL }, rq: { ...RQ } };
-    location.hash = "#/loot/deals"; searchDeals(`https://store.steampowered.com/app/${a.dataset.price}/`, a.dataset.name);
+    location.hash = "#/loot/deals"; a.dataset.price ? searchDeals(`https://store.steampowered.com/app/${a.dataset.price}/`, a.dataset.name) : searchDeals(a.dataset.find);  // no Steam page known: by name
   } else if (back && shopFrom) {
     const f = shopFrom; shopFrom = null; DEAL_SEARCH = null; dealSearchN++; renderDealSearch(); location.hash = f.hash;
     setTimeout(() => { Object.assign(AL, f.al); RQ = f.rq; if ($("#rr-q")) $("#rr-q").value = RQ.q; renderAlerts(); requestAnimationFrame(() => scroller().scrollTo({ top: f.top })); }, 60);
@@ -805,12 +805,13 @@ const rrBtn = g => { const on = rrHas(g.id); return `<button${on ? ` class="on"`
 const rrNice = said => said.replace(/ 0(\d),/, " $1,"), rrAnd = l => l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : l[0] || "";
 function rrCard(g) {
   const out = g.left !== null && g.left <= 0;
+  if (out) g = { ...g, buy: Object.fromEntries(Object.entries(g.buy || {}).filter(([p]) => g.places.includes(p))) };  // only stores where you can get it now
   const big = g.off ? "Cancelled" : g.left === 0 ? "Out today" : out ? "Out now" : g.left === 1 ? "Tomorrow" : g.left ? "" : g.said ? rrNice(g.said) : "No date yet";
   const on = shopNames(g.places, g) || (g.only ? esc(`Only announced for ${rrAnd(g.on)}`) : shopNames(g.on, g) || "Platforms not announced");
   return `<div class="gcard cut${g.left === 0 && !g.off ? " today" : ""}"><div class="shot">${shot(g)}</div>
     <div class="t">${big ? `<div class="n say">${esc(big)}</div>` : `<div class="n">${g.left} <i>days</i></div>`}<h3>${esc(g.name)}</h3>${g.day && !g.off ? `<small>${esc(rrNice(g.said))}</small>` : ""}<small>${on}</small>${
     g.was && !out && !g.off ? `<small class="pre">Moved, it was ${esc(rrNice(g.was))}</small>` : ""}${shopLine(g)}
-    <div class="acts">${g.off ? "" : shopPre(g)}${out || g.off ? `<button data-rr="${g.id}">Remove</button>` : rrBtn(g)}${shopBtn(g) || (g.url && out && !g.off ? `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Open its page</a>` : "")}</div></div></div>`;
+    <div class="acts">${g.off ? "" : shopPre(g)}${out || g.off ? `<button data-rr="${g.id}">Remove</button>` : rrBtn(g)}${shopBtn(g) || (out && !g.off && g.places.includes("PC") ? `<a class="btn" href="#/loot/deals" data-find="${esc(g.name)}" aria-label="Compare prices: ${esc(g.name)}">Compare prices</a>` : g.url && out && !g.off ? `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Open its page</a>` : "")}</div></div></div>`;
 }
 function rrList() {
   const cards = l => `<div class="cards">${l.map(rrCard).join("")}</div>`, soonH = ["Coming soon", "You get one alert on the day it's out"];

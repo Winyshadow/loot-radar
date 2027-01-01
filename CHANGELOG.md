@@ -27,6 +27,8 @@ Loot Radar has a new look and a new layout. Everything you could do is still the
 - **New: the next big Steam sales**, with their dates, so you know when waiting is worth it.
 - **The menu stays on screen**, with the status of Steam, Discord, the miner and muted mode. Long pages have a **Top** button.
 - **Clearer settings.** Every part says how it's set before you open it. The setup guide now starts with what each page is for.
+- **New: K.U.R.A. on Home**, on the PC. Open our game library app from there, or get it if you don't have it yet.
+- **Games that are out now always have a button**: Compare prices, or the store you play on.
 - **New: an archive for last year's trailers.** From 1 February, the Trailers page starts with this year's shows. Last year's stay together at the bottom of the show menu until the next 1 February.
 - **Pre-orders are easier to spot.** When they're open, the trailer or Release radar card has a big **Compare prices** button.
 - **Fixed: after an update, the trailers and the Release radar could show the older lists for up to 6 hours.** Now they're fetched as soon as the new version starts.

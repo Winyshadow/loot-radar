@@ -1,4 +1,4 @@
-"""Release radar (Alerts > News): games you're waiting for, and one alert on the day each of them is out.
+"""Release radar (Discover > Release radar): games you're waiting for, and one alert on the day each of them is out.
 
 The games and their dates come from releases.json, made by our GitHub job from IGDB.com
 (.github/scripts/releases.py). Searching happens in our copy of that file, so what you look for and
@@ -158,6 +158,8 @@ def public(g: dict, play: list[str], today: date, wish: set[int] | None = None) 
     p = pick(g, play)
     out, was, steam, slug = day_of(p["day"]), g.get("was") or {}, g.get("steam"), str(g.get("slug") or "")
     url = f"https://store.steampowered.com/app/{int(steam)}/" if steam and (not play or "PC" in play) else f"https://www.igdb.com/games/{slug}" if re.fullmatch(r"[\w-]+", slug) else ""
+    if out and out <= today and "PC" in p["places"]:  # it's out: our list may still say pre-order or wishlist for some hours
+        g = {**g, "sale": {"pre": "out", "soon": ""}.get(g.get("sale"), g.get("sale"))}
     return {"id": g["id"], "name": g["name"], "pic": g.get("pic") or "", "on": g.get("on") or [], "url": url, "off": bool(g.get("off")), **p,
             "buy": {} if g.get("off") else shops.buttons(g, shops.wished() if wish is None else wish),
             "left": (out - today).days if out else None, "was": next((was[n] for n in p["places"] if n in was and was[n] != p["said"]), "")}
