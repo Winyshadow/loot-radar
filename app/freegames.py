@@ -44,6 +44,7 @@ HEADERS = {"User-Agent": "LootRadar (desktop app; free games check)"}
 TIMEOUT = 25
 CHECK_SECONDS = 3 * 3600
 RETRY_SECONDS = 30 * 60
+OWN_RULE = 1                # what counts as "already yours" changed (3.0.1): check once, straight after the update
 SCORE_SECONDS = 3 * 86400   # look a game's scores up again after this long
 SCORES_PER_CHECK = 60
 WARN_SECONDS = 24 * 3600    # "ends soon"
@@ -327,32 +328,38 @@ STORE_NAMES = {"steam": "Steam", "epic": "Epic", "gog": "GOG", "ea": "EA", "ubis
                "battlenet": "Battle.net", "amazon": "Amazon"}
 
 
-def owned_index(games: dict) -> dict:
-    """Every game you have, by Steam app ID and by name -> where ("Steam", "Epic", ...)."""
+def owned_index(games: dict, lists: dict | None = None) -> dict[str, set]:
+    """What's yours in each store: {"Steam": {"app:620", "portal 2"}, "Epic": {...}}. The Steam games come from
+    `games`, the rest from `lists` (names per store; normally what the last PC scan found)."""
     out = {}
+    lists = checks.owned_lists() if lists is None else lists
     for key, g in games.items():
-        if key.startswith("tw:") or g.get("removed"):  # only on your list for its Twitch drops
-            continue
-        src = str(g.get("source") or ("steam" if key.isdigit() else key.split(":")[0]))
-        where = STORE_NAMES.get(src, src.title())
-        for k in (key if key.isdigit() else "", checks.plain(g.get("name"))):
-            if k:
-                out.setdefault(k if k != key else f"app:{k}", where)
+        if key.isdigit():
+            out.setdefault("Steam", set()).update((f"app:{key}", checks.plain(g.get("name"))))
+        elif lists is None and g.get("source") in STORE_NAMES and not g.get("removed") and gamescan.yours({**g, "owned_only": not g.get("installed")}):
+            out.setdefault(STORE_NAMES[g["source"]], set()).add(checks.plain(g.get("name")))  # no scan yet since the update
+    for src, names in (lists or {}).items():
+        out.setdefault(STORE_NAMES.get(src, src.title()), set()).update(map(checks.plain, names))
     return out
 
 
-def owned_in(title: str, index: dict, appid: int | None = None) -> str:
-    """Where you already have this game, "" if Loot Radar doesn't know of it. Steam, GOG Galaxy (with the
-    stores linked to it) and Epic's new launcher mean your whole library; for the rest only installed
-    games are known."""
-    return index.get(f"app:{appid}") or index.get(checks.plain(title)) or ""
+def stores_of(item: dict) -> list[str]:
+    """The stores you'd have this giveaway in: where it's free, or Steam for a Steam key from another site."""
+    return [item.get("platform") or "", *(["Steam"] if item.get("via") and item.get("steam_key") else [])]
+
+
+def owned_in(item: dict, index: dict) -> str:
+    """The store, if you already have the game in the one that gives it away, else "". Having it somewhere else
+    never counts: you may want it here too (the owner missed a free game on Epic that way)."""
+    name, app = checks.plain(item.get("title")), f"app:{item.get('appid')}"
+    return next((s for s in stores_of(item) if name and name in index.get(s, ()) or s == "Steam" and app in index.get(s, ())), "")
 
 
 def _refresh_libraries(found: list[dict], cfg: dict) -> dict:
     """The Steam library is normally read once a day and the others every 6 hours. While they give away a
     game you don't have, read them now, so one you claimed is recognised at the next check."""
     index = owned_index(cfg.get("games") or {})
-    todo = {g["platform"] for g in found if not g.get("via") and can_look(g["platform"], cfg) and not owned_in(g["title"], index)}
+    todo = {g["platform"] for g in found if not g.get("via") and can_look(g["platform"], cfg) and not owned_in(g, index)}
     for read in [checks.refresh_library] * ("Steam" in todo) + [checks.scan_pc] * bool(todo - {"Steam"}):
         try:
             read()
@@ -445,7 +452,7 @@ def look(steam_too: bool = False) -> list[str]:
     data, cfg = alerts.load(), store.load_config()
     index = owned_index(cfg.get("games") or {})
     todo = [i for i in data["items"].values() if i.get("kind") == "free" and not i.get("via") and not i.get("got")
-            and not owned_in(i["title"], index, i.get("appid")) and can_look(i["platform"], cfg) and (steam_too or i["platform"] != "Steam")]
+            and not owned_in(i, index) and can_look(i["platform"], cfg) and (steam_too or i["platform"] != "Steam")]
     with _claims_lock:
         due = {p for p in {i["platform"] for i in todo} if steam_too or _due(p, LOOK_SECONDS)}
     found = [i for i in todo if i["platform"] in due]
@@ -458,17 +465,18 @@ def look_for(ids: list[str]) -> list[str]:
     items = alerts.load()["items"]
     done = [i for i in ids if i not in items or items[i].get("got")]
     todo = [items[i] for i in ids if i not in done]
-    cfg, games = store.load_config(), {}
+    cfg, games, lists = store.load_config(), {}, {}
     others = {i["platform"] for i in todo} - {"Steam"}
     if others:  # Epic's own list is enough when there is one: then Galaxy's database can stay closed
-        games.update({f"{g['source']}:{gamescan.slug(g['name'])}": g for g in gamescan.libraries(galaxy=others != {"Epic"} or not gamescan.epic_list())})
+        for g in filter(gamescan.yours, gamescan.libraries(galaxy=others != {"Epic"} or not gamescan.epic_list())):
+            lists.setdefault(g["source"], []).append(g["name"])
     if any(i["platform"] == "Steam" for i in todo):
         try:
             games.update({g["appid"]: g for g in steam.owned_games(cfg["steam_api_key"], cfg["steam_id"])})
         except (steam.SteamError, requests.RequestException):  # say nothing about Steam this time
             pass
-    index = owned_index(games)
-    have = {i["id"]: where for i in todo if (where := owned_in(i["title"], index, i.get("appid")))}
+    index = owned_index(games, lists)
+    have = {i["id"]: where for i in todo if (where := owned_in(i, index))}
     if not have:
         return done
     with alerts.edit() as data:  # first, so the page shows it straight away
@@ -506,6 +514,8 @@ def due() -> bool:
     data, now = alerts.load(), time.time()
     info = data["free"]
     checked = info.get("checked") or 0
+    if info.get("own_rule") != OWN_RULE:  # straight after the update: some free games were hidden
+        return True
     every = RETRY_SECONDS if info.get("errors") else CHECK_SECONDS
     return now - checked > every or any(checked < t <= now for t in next_looks(data))
 
@@ -519,6 +529,8 @@ def check() -> None:
         return
     try:
         try:  # your libraries first: the websites can take half a minute
+            if checks.owned_lists() is None:
+                checks.scan_pc()
             look(steam_too=True)
         except Exception:
             pass
@@ -565,7 +577,7 @@ def _check(now: float) -> None:
         errors.append(f"Epic didn't answer ({exc.__class__.__name__}).")
     if gp is None and epic is None:
         with alerts.edit() as data:
-            data["free"].update(checked=int(now), errors=errors)
+            data["free"].update(checked=int(now), errors=errors, own_rule=OWN_RULE)
         store.log("Free games check: " + " ".join(errors), "warn")
         return
 
@@ -589,7 +601,8 @@ def _check(now: float) -> None:
             sc = scores_for(g["title"], cache, igdb)
             official = bool(g.get("official"))
             g.update(kind="free", game=g["title"], scores=sc, official=official, rating=rating(sc, official),
-                     appid=c.get("appid"), owned=owned_in(g["title"], have, c.get("appid")), missed=0)
+                     appid=c.get("appid"), missed=0)
+            g["owned"] = owned_in(g, have)
             if not g.get("image"):  # GamerPower's own pictures aren't covered by its API terms
                 g["image"] = c.get("image") or (HEADER_IMG.format(c["appid"]) if c.get("appid") else "")
             g["text"] = _text(g, now)
@@ -598,9 +611,13 @@ def _check(now: float) -> None:
                          and checks.norm(i["title"]) == checks.norm(g["title"])), None)
             if twin and g["id"] not in items:
                 g["id"] = twin["id"]
+            was = items.get(g["id"]) or {}
             new = alerts.add(items, g)
             item = items[g["id"]]
-            if new:
+            hidden = bool(was.get("owned") and was["owned"] not in stores_of(g) and not item["owned"] and not item["got"])
+            if hidden:  # before 3.0.1 a game you had in any other store never got its alert
+                item["seen"] = False
+            if new or hidden:
                 fresh.append(item)
             if item.get("ends") and item["ends"] - now < WARN_SECONDS and not item.get("warned"):
                 item["warned"] = True
@@ -619,7 +636,7 @@ def _check(now: float) -> None:
             if now - i["missed"] >= gone_wait(len(gone)):
                 items.pop(i["id"])
         data["scores"] = cache
-        data["free"].update(checked=int(now), errors=errors, ok=int(now), epic=known)
+        data["free"].update(checked=int(now), errors=errors, ok=int(now), epic=known, own_rule=OWN_RULE)
         fresh, ending = [dict(i) for i in fresh], [dict(i) for i in ending]
 
     if errors:

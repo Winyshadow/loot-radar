@@ -648,7 +648,8 @@ def api_alerts():
     have = freegames.owned_index(cfg.get("games") or {})
     for i in data["items"].values():  # worked out fresh: you may have claimed or installed it since the last check
         if i.get("kind") == "free":  # or it was just found, and your list of games hears of it a moment later
-            i["owned"] = freegames.owned_in(i["title"], have, i.get("appid")) or i.get("owned") or ""
+            was = i.get("owned") or ""
+            i["owned"] = freegames.owned_in(i, have) or (was if was in freegames.stores_of(i) else "")
     names = {str(r["appid"]): r["name"] for r in (state.get("deals") or {}).get("rows") or []}
     waiting = sorted(names[str(a)] for a in deals.marked(cfg) if str(a) in names and f"deal:{a}" not in data["items"])
     return jsonify({"ok": True, "items": alerts.shown(data, cfg), "deals_waiting": waiting, "rev": _alerts_summary(cfg)["rev"], "weekends": weekends.on_now(), "extras": extras.page(cfg),

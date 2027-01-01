@@ -6,6 +6,15 @@ All notable changes to Loot Radar. Versions follow `MAJOR.MINOR.PATCH`:
 - **Minor** (1.0.x → 1.1.0): a new feature.
 - **Major** (1.x → 2.0.0): a big overhaul.
 
+## 3.0.1 (2027-01-01)
+
+Some free games were hidden under "Already yours" while you didn't have them. That's fixed.
+
+- **Only the store that gives it away counts.** Free on Epic? Then a game is "Already yours" only when you have it on Epic. Having it on Steam, or anywhere else, no longer hides it.
+- **Game Pass games aren't yours.** GOG Galaxy lists every Xbox game you ever started as if you own it, also when your Game Pass ended. Loot Radar doesn't count those any more, and the same goes for EA Play. On Drops they now say "Played on Xbox".
+- **Did it hide one from you?** It's back at the top of Loot → Free games, and you get the alert you missed, once (if your alerts include that game).
+- Free weekends on Steam follow the same rule: they're only left out when you have the game on Steam.
+
 ## 3.0.0 (2027-01-01)
 
 Loot Radar has a new look and a new layout. Everything you could do is still there, and your settings, games and reminders stay as they are.

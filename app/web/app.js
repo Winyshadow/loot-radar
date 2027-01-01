@@ -1754,7 +1754,7 @@ function renderGames() {
       x.last_played ? "last played " + new Date(x.last_played * 1000).toLocaleDateString() : ""].filter(Boolean).join(", ");
     return `<div class="it lib" data-appid="${esc(x.appid)}"><span class="nr">${i + 1}</span>
       ${tw ? `<span class="cap">${img(boxArt(x.box_art, 108, 144), "")}</span>` : steam ? `<span class="cap">${img(`https://cdn.cloudflare.steamstatic.com/steam/apps/${x.appid}/capsule_184x69.jpg`, "")}</span>` : `<span class="tile">${esc(where)}</span>`}
-      <div class="nm"><b>${esc(x.name)}</b><small>${esc(facts)}</small>${!steam && !tw && x.removed ? '<small class="bad">Not installed any more</small>' : !steam && !tw && x.installed === false ? "<small>Owned, not installed (GOG Galaxy)</small>" : ""}</div>
+      <div class="nm"><b>${esc(x.name)}</b><small>${esc(facts)}</small>${!steam && !tw && x.removed ? '<small class="bad">Not installed any more</small>' : !steam && !tw && x.installed === false ? `<small>${src === "xbox" ? "Played on Xbox" : "Owned"}, not installed (GOG Galaxy)</small>` : ""}</div>
       ${tw ? "<span></span>" : `<input class="tw" value="${esc(x.twitch_name || "")}" placeholder="Same name on Twitch" title="Is the game called something else on Twitch? Type that name here." aria-label="Twitch name of ${esc(x.name)}">`}
       <div class="seg cut">${modeButtons(x.mode)}</div></div>`;
   }).join("");
@@ -1791,7 +1791,7 @@ function renderAllDrops() {
         ${c.sub_only ? '<span class="tag" title="Every drop here needs a paid sub to a streamer; Loot Radar never mines these">Sub only</span>' : ""}
         <small>Ends ${esc(when(c.ends_at))}${c.total_drops ? `, ${c.claimed_drops || 0} of ${c.total_drops} claimed` : ""}</small>
         <small>${c.rewards.slice(0, 6).map(esc).join(", ")}${c.rewards.length > 6 ? ` and ${c.rewards.length - 6} more` : ""}</small></div>`).join("");
-    const owned = !x.owned ? "" : `<small>${x.source === "steam" ? "On Steam" : (x.installed === false ? "Owned, " : "Installed, ") + esc(STORE[x.source] || x.source)}${!same(x.owned, x.game_name) ? ` as ${esc(x.owned)}` : ""}</small>`;
+    const owned = !x.owned ? "" : `<small>${x.source === "steam" ? "On Steam" : (x.installed !== false ? "Installed, " : x.source === "xbox" ? "Played on " : "Owned, ") + esc(STORE[x.source] || x.source)}${!same(x.owned, x.game_name) ? ` as ${esc(x.owned)}` : ""}</small>`;
     return `<div class="it all" data-appid="${esc(x.appid || "")}" data-game="${esc(x.game_name)}" data-art="${esc(x.box_art)}"><span class="nr">${i + 1}</span>
       ${img(boxArt(x.box_art, 108, 144), "art")}
       <div class="nm"><b>${esc(x.game_name)}</b>${owned}</div>

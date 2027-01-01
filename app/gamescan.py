@@ -31,6 +31,16 @@ SOURCES = {
     "xbox": "Xbox", "rockstar": "Rockstar", "riot": "Riot", "gog": "GOG", "amazon": "Amazon",
 }
 
+# A game here can come from a subscription (Game Pass, EA Play, Ubisoft+), also one that ended long ago: GOG
+# Galaxy lists every Xbox game you ever started as if you own it. So these never prove that you own a game.
+SUBSCRIPTIONS = {"xbox", "ea"}
+
+
+def yours(g: dict) -> bool:
+    """Is this game really yours in its store, not just played or installed?"""
+    return g["source"] not in SUBSCRIPTIONS and (g["source"] != "ubisoft" or bool(g.get("owned_only")))
+
+
 # Things in the installed-programs list that belong to a launcher but aren't games.
 JUNK = re.compile(
     r"launcher|anti-?cheat|vanguard|redist|runtime|directx|vc_?redist|visual c\+\+|social club|"
@@ -376,9 +386,11 @@ def norm(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", clean(name).lower().replace("&", " and ")).strip()
 
 
-def scan() -> tuple[list[dict], list[str]]:
-    """All games found on this PC (one entry per game) and any readers that failed."""
+def scan() -> tuple[list[dict], list[str], dict[str, list[str]]]:
+    """All games found on this PC (one entry per game), any readers that failed, and the names of the games
+    that are yours per store. That last one keeps both when you have a game in two stores."""
     found: dict[str, dict] = {}
+    own: dict[str, set] = {}
     ids: dict[str, str] = {}  # Epic and Galaxy can spell one game's name differently, but its id is the same
     errors = []
     for reader in READERS:
@@ -391,6 +403,8 @@ def scan() -> tuple[list[dict], list[str]]:
             n = norm(g["name"])
             if not n:
                 continue
+            if yours(g):
+                own.setdefault(g["source"], set()).add(g["name"])
             if g["source"] == "epic":
                 n = ids.setdefault(str(g["id"]).lower().removeprefix("epic_"), n)
             have = found.get(n)
@@ -413,4 +427,4 @@ def scan() -> tuple[list[dict], list[str]]:
             merged.add(g["name"], g)
         else:
             twin["playtime_min"] = max(twin.get("playtime_min", 0), g.get("playtime_min", 0))
-    return merged.items, errors
+    return merged.items, errors, {s: sorted(names) for s, names in own.items()}

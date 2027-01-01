@@ -72,7 +72,7 @@ def check() -> None:
 
 
 def look_at(now: float) -> None:
-    """Do you have this game already? Only asked the first time it's on the list: while you play it for free,
+    """Do you have this game on Steam already? Only asked the first time it's on the list: while you play it for free,
     Steam shows it in your library too, and then it would vanish from the page halfway through the weekend."""
     index = freegames.owned_index(store.load_config().get("games") or {})
     with store._lock:  # nothing else may save in between
@@ -80,14 +80,14 @@ def look_at(now: float) -> None:
         known, had = ({k: v for k, v in saved[key].items() if v > now} for key in ("known", "had"))
         for g in _games(saved):
             key = str(g["appid"])
-            if key in had or (key not in known and freegames.owned_in(g["name"], index, g["appid"])):
+            if key in had or (key not in known and freegames.owned_in({"title": g["name"], "platform": "Steam", "appid": g["appid"]}, index)):
                 had[key] = g["end"]
             known[key] = g["end"]
         _save(known=known, had=had, told={k: v for k, v in saved["told"].items() if v > now - 86400})
 
 
 def on_now(now: float | None = None) -> list[dict]:
-    """The free weekends that are on at this moment, for games you don't have."""
+    """The free weekends that are on at this moment, for games you don't have on Steam."""
     saved, now = load(), now or time.time()
     return [{**g, "start": g.get("start") or 0, "url": f"https://store.steampowered.com/app/{g['appid']}/"} for g in _games(saved)
             if (g.get("start") or 0) <= now < g["end"] and str(g["appid"]) not in saved["had"]]

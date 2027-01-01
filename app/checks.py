@@ -15,6 +15,7 @@ import store
 import tray
 from miner import Miner, MinerError, linked
 
+OWNED = store.DATA_DIR / "owned.json"  # {"stores": {"epic": [names], "gog": [names], ...}}: what's yours in each store, except Steam
 _cycle_lock = threading.Lock()
 
 
@@ -213,7 +214,12 @@ def scan_pc() -> dict:
     """Add games from Epic, EA, Battle.net, Ubisoft, Xbox, Rockstar, Riot, GOG to the library.
     Games you already have on Steam are skipped. New ones start as Off."""
     import gamescan
-    found, errors = gamescan.scan()
+    found, errors, own = gamescan.scan()
+    if errors:  # a launcher couldn't be read: that doesn't mean its games are gone
+        before = owned_lists() or {}
+        own = {s: sorted({*before.get(s, []), *own.get(s, [])}) for s in {*before, *own}}
+    with store._lock:
+        store._write(OWNED, {"stores": own})
     with store.edit_config() as cfg:
         counts = _merge_scan(cfg, found, gamescan, forget=not errors)
     store.patch_state(pc_scanned=int(time.time()))
@@ -223,6 +229,12 @@ def scan_pc() -> dict:
     for e in errors:
         store.log(f"PC scan: {e}", "warn")
     return {"total": total, "by_source": counts}
+
+
+def owned_lists() -> dict[str, list[str]] | None:
+    """The games that are yours per store (not Steam). None: not looked since this file exists (3.0.1)."""
+    with store._lock:
+        return store._read(OWNED, {"stores": None})["stores"]
 
 
 def _merge_scan(cfg: dict, found: list, gamescan, forget: bool = True) -> dict[str, int]:
